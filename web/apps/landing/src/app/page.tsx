@@ -4,11 +4,9 @@ import { FAQ_ITEMS } from "@/components/faqItems";
 import { JoinForm } from "@/components/JoinForm";
 import { LandingStateProvider } from "@/components/LandingState";
 import { Plans } from "@/components/Plans";
+import { APP_STORE_URL, VENUE_DASHBOARD_URL } from "@/lib/links";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { Check, Star, X } from "lucide-react";
-
-/** The iPhone app on the App Store (no country in the link, so it opens in each visitor's own store). */
-const APP_STORE_URL = "https://apps.apple.com/app/id6835570535";
 
 const toArabicDigits = (v: string | number) => String(v).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
@@ -107,7 +105,7 @@ export default function LandingPage() {
                 <a href="#venues">لأصحاب الملاعب</a>
                 <a href="#faq">أسئلة</a>
               </div>
-              <a href="#venues" className="nav-venue hide-m">
+              <a href={VENUE_DASHBOARD_URL} className="nav-venue hide-m">
                 سجّل ملعبك
               </a>
               <a href="#join" className="nav-cta">
