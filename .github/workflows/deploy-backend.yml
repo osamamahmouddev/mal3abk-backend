@@ -92,6 +92,9 @@ jobs:
           SECURITY_TURNSTILE_SECRET: ${{ secrets.MALABAK_SECURITY_TURNSTILE_SECRET }}
           OTP_SLACK_WEBHOOK: ${{ secrets.MALABAK_OTP_SLACK_WEBHOOK }}
           OTP_WHATSAPP_API_KEY: ${{ secrets.MALABAK_OTP_WHATSAPP_API_KEY }}
+          # HMAC keys for booking quotes and signed media links; the live server (Staging mode) refuses to run without them.
+          BOOKING_QUOTE_SIGNING_KEY: ${{ secrets.MALABAK_BOOKING_QUOTE_SIGNING_KEY }}
+          MEDIA_SIGNING_KEY: ${{ secrets.MALABAK_MEDIA_SIGNING_KEY }}
         run: |
           python3 - << 'EOF'
           import os, sys, time, ftplib, io, json, re, html, urllib.request, urllib.error
@@ -127,30 +130,81 @@ jobs:
           if "SSL Mode=" not in postgres_conn and "sslmode=" not in postgres_conn.lower():
               postgres_conn = postgres_conn.rstrip(";") + ";SSL Mode=Require;Trust Server Certificate=true;"
 
+          # The live server must never run as Development: that mode accepts fixed OTP codes and "dev:" Firebase
+          # tokens for any phone, logs OTP codes, skips Turnstile and seeds demo data. It runs as Staging (strict
+          # secrets, no shortcuts) until the AWS KMS, S3 and ClamAV setup that Production requires exists.
+          # The staging server keeps Development for the team's testing shortcuts.
+          is_live = target_env == "production"
+          aspnet_env = "Staging" if is_live else "Development"
+          dev_shortcuts = "false" if is_live else "true"
+          print(f"==> ASPNETCORE_ENVIRONMENT: {aspnet_env}")
+
+          booking_quote_key = os.environ.get("BOOKING_QUOTE_SIGNING_KEY", "")
+          media_signing_key = os.environ.get("MEDIA_SIGNING_KEY", "")
+
+          if is_live:
+              # Mirror the API's startup checks here, so a missing or weak secret fails this job before the server is
+              # touched instead of taking the live API down. Only secret names are printed, never values.
+              def secret_length(name):
+                  return len(os.environ.get(name, "").strip().encode("utf-8"))
+
+              turnstile_test_keys = {
+                  "1x0000000000000000000000000000000AA",
+                  "2x0000000000000000000000000000000AA",
+                  "3x0000000000000000000000000000000AA",
+              }
+              problems = []
+              for env_name, secret_name in [
+                  ("SECURITY_JWT_PRIVATE_KEY_PEM", "MALABAK_SECURITY_JWT_PRIVATE_KEY_PEM"),
+                  ("ENCRYPTION_KEK_DEV_1", "MALABAK_ENCRYPTION_KEK_DEV_1"),
+                  ("ENCRYPTION_BLIND_INDEX_KEY", "MALABAK_ENCRYPTION_BLIND_INDEX_KEY"),
+                  ("OTP_WHATSAPP_API_KEY", "MALABAK_OTP_WHATSAPP_API_KEY"),
+              ]:
+                  if secret_length(env_name) == 0:
+                      problems.append(f"{secret_name} is not set")
+              for env_name, secret_name in [
+                  ("SECURITY_OTP_HMAC_SECRET", "MALABAK_SECURITY_OTP_HMAC_SECRET"),
+                  ("SECURITY_STEPUP_SECRET", "MALABAK_SECURITY_STEPUP_SECRET"),
+                  ("BOOKING_QUOTE_SIGNING_KEY", "MALABAK_BOOKING_QUOTE_SIGNING_KEY"),
+                  ("MEDIA_SIGNING_KEY", "MALABAK_MEDIA_SIGNING_KEY"),
+              ]:
+                  if secret_length(env_name) < 32:
+                      problems.append(f"{secret_name} must be set and at least 32 characters")
+              turnstile_secret = os.environ.get("SECURITY_TURNSTILE_SECRET", "").strip()
+              if not turnstile_secret or turnstile_secret in turnstile_test_keys:
+                  problems.append("MALABAK_SECURITY_TURNSTILE_SECRET must be a real Cloudflare secret key, not empty or a test key")
+              if problems:
+                  for problem in problems:
+                      print(f"::error::{problem}")
+                  print("Error: the live server was not touched.")
+                  sys.exit(1)
+
           local_dir = "publish"
           remote_root = "/wwwroot"
 
-          # Configure appsettings.Development.json before deployment
-          development_settings_path = os.path.join(local_dir, "appsettings.Development.json")
-          with open(development_settings_path, encoding="utf-8") as stream:
-              development_settings = json.load(stream)
+          # Configure the settings file of the environment the server runs as (appsettings.<env>.json)
+          settings_path = os.path.join(local_dir, f"appsettings.{aspnet_env}.json")
+          environment_settings = {}
+          if os.path.exists(settings_path):
+              with open(settings_path, encoding="utf-8") as stream:
+                  environment_settings = json.load(stream)
 
-          development_settings.setdefault("ConnectionStrings", {})["Postgres"] = postgres_conn
-          development_settings.setdefault("Database", {})["ConnectionString"] = postgres_conn
-          development_settings.setdefault("Database", {})["ResetOnStartup"] = False
-          development_settings.setdefault("Database", {})["SeedOnStartup"] = True
+          environment_settings.setdefault("ConnectionStrings", {})["Postgres"] = postgres_conn
+          environment_settings.setdefault("Database", {})["ConnectionString"] = postgres_conn
+          environment_settings["Database"]["ResetOnStartup"] = False
+          environment_settings["Database"]["SeedOnStartup"] = not is_live
 
           if redis_conn:
-              development_settings.setdefault("ConnectionStrings", {})["Redis"] = redis_conn
-              development_settings.setdefault("Redis", {})["ConnectionString"] = redis_conn
-              development_settings["Redis"]["Ssl"] = True
+              environment_settings.setdefault("ConnectionStrings", {})["Redis"] = redis_conn
+              environment_settings.setdefault("Redis", {})["ConnectionString"] = redis_conn
+              environment_settings["Redis"]["Ssl"] = True
 
-          development_settings.setdefault("Identity", {}).setdefault("OtpDelivery", {})["Provider"] = "WhatsApp"
-          development_settings["Identity"]["OtpDelivery"].setdefault("WhatsApp", {})["ApiKey"] = os.environ.get("OTP_WHATSAPP_API_KEY", "")
-          development_settings["Identity"]["OtpDelivery"].setdefault("Slack", {})["WebhookUrl"] = os.environ.get("OTP_SLACK_WEBHOOK", "")
+          environment_settings.setdefault("Identity", {}).setdefault("OtpDelivery", {})["Provider"] = "WhatsApp"
+          environment_settings["Identity"]["OtpDelivery"].setdefault("WhatsApp", {})["ApiKey"] = os.environ.get("OTP_WHATSAPP_API_KEY", "")
+          environment_settings["Identity"]["OtpDelivery"].setdefault("Slack", {})["WebhookUrl"] = os.environ.get("OTP_SLACK_WEBHOOK", "")
 
-          with open(development_settings_path, "w", encoding="utf-8") as stream:
-              json.dump(development_settings, stream, ensure_ascii=False, indent=2)
+          with open(settings_path, "w", encoding="utf-8") as stream:
+              json.dump(environment_settings, stream, ensure_ascii=False, indent=2)
 
           def get_ftp():
               ftp = ftplib.FTP(host, timeout=30)
@@ -227,7 +281,7 @@ jobs:
           web_config = re.sub(r'hostingModel="[^"]*"', 'hostingModel="OutOfProcess" startupTimeLimit="180"', web_config)
           if 'hostingModel="OutOfProcess"' not in web_config:
               web_config = re.sub(r'<aspNetCore\b', '<aspNetCore hostingModel="OutOfProcess" startupTimeLimit="180"', web_config, count=1)
-          web_config = patch_environment_variable(web_config, "ASPNETCORE_ENVIRONMENT", "Development")
+          web_config = patch_environment_variable(web_config, "ASPNETCORE_ENVIRONMENT", aspnet_env)
           web_config = patch_environment_variable(web_config, "Database__MigrateOnStartup", "true")
           web_config = patch_environment_variable(web_config, "Hangfire__Enabled", "false")
           web_config = patch_environment_variable(web_config, "ConnectionStrings__Postgres", postgres_conn)
@@ -250,9 +304,14 @@ jobs:
           web_config = patch_environment_variable(web_config, "Security__Otp__HmacSecret", os.environ.get("SECURITY_OTP_HMAC_SECRET", ""))
           web_config = patch_environment_variable(web_config, "Security__StepUp__SecretKey", os.environ.get("SECURITY_STEPUP_SECRET", ""))
           web_config = patch_environment_variable(web_config, "Security__Turnstile__SecretKey", os.environ.get("SECURITY_TURNSTILE_SECRET", ""))
-          web_config = patch_environment_variable(web_config, "Security__Turnstile__BypassInDevelopment", "true")
+          web_config = patch_environment_variable(web_config, "Security__Turnstile__BypassInDevelopment", dev_shortcuts)
+          web_config = patch_environment_variable(web_config, "Hangfire__BypassDashboardAuthInDevelopment", dev_shortcuts)
           web_config = patch_environment_variable(web_config, "Database__ResetOnStartup", "false")
-          web_config = patch_environment_variable(web_config, "Database__SeedOnStartup", "true")
+          web_config = patch_environment_variable(web_config, "Database__SeedOnStartup", dev_shortcuts)
+          if booking_quote_key:
+              web_config = patch_environment_variable(web_config, "Booking__QuoteSigningKey", booking_quote_key)
+          if media_signing_key:
+              web_config = patch_environment_variable(web_config, "Media__SigningKey", media_signing_key)
           web_config = patch_environment_variable(web_config, "Identity__OtpDelivery__Provider", "WhatsApp")
           web_config = patch_environment_variable(web_config, "Identity__OtpDelivery__WhatsApp__ApiKey", os.environ.get("OTP_WHATSAPP_API_KEY", ""))
           web_config = patch_environment_variable(web_config, "Identity__OtpDelivery__Slack__WebhookUrl", os.environ.get("OTP_SLACK_WEBHOOK", ""))
