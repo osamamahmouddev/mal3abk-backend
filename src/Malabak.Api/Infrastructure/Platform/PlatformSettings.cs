@@ -33,6 +33,7 @@ public static class PlatformCatalog
         new(PlatformSettingKeys.RankingDrawPoints, SettingType.Integer, "1", "نقاط تصنيف الفرق عند التعادل.", 0, 10),
         new(PlatformSettingKeys.RankingLossPoints, SettingType.Integer, "0", "نقاط تصنيف الفرق عند الخسارة.", 0, 10),
         new(PlatformSettingKeys.MaintenanceEnabled, SettingType.Boolean, "false", "وضع الصيانة: إيقاف طلبات المستخدمين وعرض رسالة الصيانة في التطبيقات."),
+        new(PlatformSettingKeys.MetaTestEventCode, SettingType.Text, "", "كود اختبار أحداث Meta (من Events Manager). اتركه فاضي في التشغيل العادي.", MaxLength: 40),
         new(PlatformSettingKeys.MaintenanceMessage, SettingType.Text, "نعمل على تحسين الخدمة وهنرجع قريب.", "نص الرسالة المعروضة للمستخدمين أثناء فترة الصيانة.", MaxLength: 300),
         new(PlatformSettingKeys.DefaultHourlyCommission, SettingType.Decimal, "50.00", "عمولة المنصة الافتراضية لكل ساعة حجز بالجنيه المصري.", 0, 10000),
         new(PlatformSettingKeys.PlatformDepositEnabled, SettingType.Boolean, "true", "تفعيل استلام العربون مركزياً على حسابات المنصة بدلاً من حسابات الملعب المباشرة."),
@@ -52,6 +53,7 @@ public static class PlatformCatalog
         new(FeatureFlagKeys.Tournaments, "نظام البطولات والدوريات.", Public: true),
         new(FeatureFlagKeys.Reviews, "تقييمات ومراجعات الملاعب.", Public: true),
         new(FeatureFlagKeys.Referrals, "برنامج ومكافآت الإحالة.", Public: true),
+        new(FeatureFlagKeys.MetaConversions, "إرسال أحداث التسجيل لـ Meta من السيرفر (Conversions API) لقياس الإعلانات."),
     ];
 
     private static string BoolText(bool value) => value ? "true" : "false";
@@ -103,6 +105,7 @@ public sealed class PlatformDbContext : DbContext
     public DbSet<PlatformSetting> Settings => Set<PlatformSetting>();
     public DbSet<FeatureFlag> Flags => Set<FeatureFlag>();
     public DbSet<TrashEntry> TrashEntries => Set<TrashEntry>();
+    public DbSet<Malabak.Api.Infrastructure.Marketing.MetaEventRecord> MetaEvents => Set<Malabak.Api.Infrastructure.Marketing.MetaEventRecord>();
 
     public PlatformDbContext(DbContextOptions<PlatformDbContext> options)
         : base(options)
@@ -124,6 +127,18 @@ public sealed class PlatformDbContext : DbContext
             b.ToTable("feature_flags");
             b.HasKey(f => f.Key);
             b.Property(f => f.Key).HasMaxLength(100);
+        });
+        modelBuilder.Entity<Malabak.Api.Infrastructure.Marketing.MetaEventRecord>(b =>
+        {
+            b.ToTable("meta_events");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedNever();
+            b.Property(e => e.EventName).HasMaxLength(50).IsRequired();
+            b.Property(e => e.EventId).HasMaxLength(64).IsRequired();
+            b.Property(e => e.Source).HasMaxLength(30).IsRequired();
+            b.Property(e => e.Status).HasMaxLength(10).IsRequired();
+            b.Property(e => e.Error).HasMaxLength(300);
+            b.HasIndex(e => e.CreatedAtUtc);
         });
         modelBuilder.Entity<TrashEntry>(b =>
         {

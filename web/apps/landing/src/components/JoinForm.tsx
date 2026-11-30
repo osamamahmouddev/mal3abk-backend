@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useLandingState } from "./LandingState";
 import { Check } from "lucide-react";
+import { hasAdsConsent, newEventId, trackLead } from "./MetaPixel";
 
 const toArabicDigits = (v: string) => v.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
@@ -27,6 +28,9 @@ export function JoinForm() {
     setLoading(true);
     setPhoneErr(null);
 
+    // One id for the browser and server copies of this sign-up, so Meta counts it once.
+    const eventId = newEventId();
+    const consent = hasAdsConsent();
     try {
       const res = await fetch("/api/waitlist", {
         method: "POST",
@@ -35,6 +39,9 @@ export function JoinForm() {
           phone: digits,
           audience,
           chosenPlan: isVenue ? plan : null,
+          marketingConsent: consent,
+          eventId,
+          sourceUrl: window.location.href,
         }),
       });
 
@@ -46,6 +53,7 @@ export function JoinForm() {
       }
 
       setJoined(true);
+      trackLead(eventId);
     } catch {
       setPhoneErr("حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة لاحقاً.");
     } finally {

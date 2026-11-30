@@ -26,6 +26,10 @@ public sealed class DenyByDefaultSecurityTests : IClassFixture<WebApplicationFac
         // Platform & Health
         "/",
         "/.well-known/security.txt",
+        // Android App Links verification file: a fixed JSON naming the app package and its signing certificate, no data.
+        "/.well-known/assetlinks.json",
+        // iOS Universal Links verification file: a fixed JSON naming the app and the /join paths it opens, no data.
+        "/.well-known/apple-app-site-association",
         "/health/live",
         "/health/ready",
         "/api/v{version:apiVersion}/ping",
