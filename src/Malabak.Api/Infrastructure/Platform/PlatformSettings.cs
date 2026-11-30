@@ -106,6 +106,7 @@ public sealed class PlatformDbContext : DbContext
     public DbSet<FeatureFlag> Flags => Set<FeatureFlag>();
     public DbSet<TrashEntry> TrashEntries => Set<TrashEntry>();
     public DbSet<Malabak.Api.Infrastructure.Marketing.MetaEventRecord> MetaEvents => Set<Malabak.Api.Infrastructure.Marketing.MetaEventRecord>();
+    public DbSet<Malabak.Api.Infrastructure.Marketing.LandingEvent> LandingEvents => Set<Malabak.Api.Infrastructure.Marketing.LandingEvent>();
 
     public PlatformDbContext(DbContextOptions<PlatformDbContext> options)
         : base(options)
@@ -127,6 +128,20 @@ public sealed class PlatformDbContext : DbContext
             b.ToTable("feature_flags");
             b.HasKey(f => f.Key);
             b.Property(f => f.Key).HasMaxLength(100);
+        });
+        modelBuilder.Entity<Malabak.Api.Infrastructure.Marketing.LandingEvent>(b =>
+        {
+            b.ToTable("landing_events");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).ValueGeneratedNever();
+            b.Property(e => e.SessionId).HasMaxLength(40).IsRequired();
+            b.Property(e => e.Name).HasMaxLength(20).IsRequired();
+            b.Property(e => e.Target).HasMaxLength(60);
+            b.Property(e => e.Device).HasMaxLength(10).IsRequired();
+            b.Property(e => e.ReferrerHost).HasMaxLength(80);
+            b.Property(e => e.UtmSource).HasMaxLength(60);
+            b.Property(e => e.UtmCampaign).HasMaxLength(60);
+            b.HasIndex(e => e.CreatedAtUtc);
         });
         modelBuilder.Entity<Malabak.Api.Infrastructure.Marketing.MetaEventRecord>(b =>
         {
