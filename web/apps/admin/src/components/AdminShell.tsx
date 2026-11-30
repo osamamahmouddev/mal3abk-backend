@@ -11,7 +11,7 @@ import { api, unwrap } from "@/lib/api";
 import { SessionGate } from "./SessionGate";
 import { TopProgressBar } from "./TopProgressBar";
 import { Pitch } from "./icons";
-import { BadgeCheck, ChartColumn, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
+import { BadgeCheck, ChartColumn, ChartNoAxesCombined, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
 
 /** Admin app sections, keyed by the navigation keys the API returns for the signed-in staff member's permissions. */
 const SECTIONS: Record<string, { title: string; href: string; icon: LucideIcon | typeof Pitch }[]> = {
@@ -32,6 +32,7 @@ const SECTIONS: Record<string, { title: string; href: string; icon: LucideIcon |
   invoices: [{ title: "الإيرادات والتقارير", href: "/reports", icon: ChartColumn }],
   featured: [{ title: "ملاعب مميزة", href: "/featured", icon: Sparkles }],
   meta: [{ title: "إعلانات Meta", href: "/meta", icon: Megaphone }],
+  analytics: [{ title: "تحليلات صفحة الهبوط", href: "/landing-analytics", icon: ChartNoAxesCombined }],
   settings: [{ title: "إعدادات المنصة", href: "/settings", icon: Settings }, { title: "المناطق", href: "/areas", icon: MapPin }],
   accounts: [{ title: "حسابات الفريق", href: "/accounts", icon: UserCog }],
   audit: [{ title: "سجل التدقيق", href: "/audit", icon: ScrollText }],

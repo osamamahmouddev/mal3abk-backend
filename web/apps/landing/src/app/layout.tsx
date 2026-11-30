@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { MetaPixel } from "@/components/MetaPixel";
+import { LandingAnalytics } from "@/components/LandingAnalytics";
 
 const arabic = localFont({
   src: [
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <MetaPixel />
+        <LandingAnalytics />
       </body>
     </html>
   );
