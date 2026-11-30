@@ -64,6 +64,31 @@ public sealed class AdminFinancialSummaryTests
         (venueDeposits + row.TotalDueAtVenueCash + row.PlatformOwesVenue - row.CommissionOutstanding).Should().Be(row.TotalVenueNetAmount);
     }
 
+    [Fact]
+    public async Task FullyPaidManualBooking_CountsUnderDueAtVenueCash_NotDepositOrVenueDepositShareAsync()
+    {
+        await using var db = new BookingDbContext(new DbContextOptionsBuilder<BookingDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+
+        // Fully paid manual booking: CreateManualBookingHandler sets DepositAmount = TotalPrice (12650).
+        // Because the venue collected all of it directly on-site, platform deposit & deposit share must be 0,
+        // and the full 12650 must appear under TotalDueAtVenueCash.
+        var manual = BookingEntity.CreateManual(Guid.NewGuid(), "MLB-MAN", _venue, Guid.NewGuid(), Guid.NewGuid(), "Walk-in", "+201000000000",
+            _now.AddDays(-1), _now.AddDays(-1).AddHours(1), Money.From(12650), Money.From(12650), true, null, _now).Value;
+
+        db.Bookings.Add(manual);
+        await db.SaveChangesAsync();
+
+        var row = (await Service(db).GetVenuesFinancialSummaryAsync(_now.AddDays(-7), _now)).Value.Single();
+
+        row.ManualBookings.Should().Be(1);
+        row.TotalGrossAmount.Should().Be(12650);
+        row.TotalDepositAmount.Should().Be(0);
+        row.TotalPlatformCommission.Should().Be(0);
+        row.VenueDepositShare.Should().Be(0);
+        row.TotalDueAtVenueCash.Should().Be(12650);
+        row.TotalVenueNetAmount.Should().Be(12650);
+    }
+
     private BookingEntity Online(string reference, DateTime start) =>
         BookingEntity.Create(Guid.NewGuid(), reference, _venue, Guid.NewGuid(), Guid.NewGuid(), start, start.AddHours(1), Money.From(400), Money.From(100),
             _now.AddMinutes(30), null, null, _now.AddDays(-5), "p").Value;
