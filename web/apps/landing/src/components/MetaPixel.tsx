@@ -78,10 +78,10 @@ export function MetaPixel() {
             <a href="/privacy">سياسة الخصوصية</a>
           </p>
           <div className="consent-actions">
-            <button type="button" className="consent-yes" onClick={() => decide("granted")}>
+            <button type="button" className="consent-yes" data-track="consent:accept" onClick={() => decide("granted")}>
               موافق
             </button>
-            <button type="button" className="consent-no" onClick={() => decide("denied")}>
+            <button type="button" className="consent-no" data-track="consent:decline" onClick={() => decide("denied")}>
               لا شكراً
             </button>
           </div>

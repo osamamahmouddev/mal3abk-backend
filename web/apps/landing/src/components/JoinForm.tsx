@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useLandingState } from "./LandingState";
 import { Check } from "lucide-react";
 import { hasAdsConsent, newEventId, trackLead } from "./MetaPixel";
+import { trackLanding } from "./LandingAnalytics";
 
 const toArabicDigits = (v: string) => v.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
@@ -54,6 +55,7 @@ export function JoinForm() {
 
       setJoined(true);
       trackLead(eventId);
+      trackLanding("signup", audience);
     } catch {
       setPhoneErr("حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة لاحقاً.");
     } finally {

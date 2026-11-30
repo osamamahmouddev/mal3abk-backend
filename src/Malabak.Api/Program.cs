@@ -274,6 +274,8 @@ builder.Services.AddHttpClient<Malabak.Api.Infrastructure.Marketing.MetaConversi
 builder.Services.AddSingleton<Malabak.Api.Infrastructure.Marketing.MetaEventQueue>();
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.Marketing.MetaEventSender>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Marketing.MetaTracker>();
+builder.Services.AddScoped<Malabak.Api.Infrastructure.Marketing.LandingAnalyticsService>();
+builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Marketing.LandingEventRetention>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Marketing.MetaEventRetention>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Platform.DataRetentionJob>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Platform.OutboxRetention<Malabak.Modules.Identity.Infrastructure.IdentityDbContext>>();
@@ -598,6 +600,7 @@ app.MapAdminVenueBookingEndpoints(apiVersionSet);
 app.MapVenuePayoutEndpoints(apiVersionSet);
 app.MapAdminCrmEndpoints(apiVersionSet);
 app.MapAdminMetaEndpoints(apiVersionSet);
+app.MapLandingAnalyticsEndpoints(apiVersionSet);
 app.MapAdminTrashEndpoints(apiVersionSet);
 app.MapSupportEndpoints(apiVersionSet);
 app.MapDisputeEndpoints(apiVersionSet);
