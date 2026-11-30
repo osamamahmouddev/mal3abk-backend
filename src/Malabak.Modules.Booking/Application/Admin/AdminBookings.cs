@@ -602,12 +602,22 @@ public sealed class AdminBookingService
                 .Where(r => bookingVenueMap.TryGetValue(r.BookingId, out var mappedId) && mappedId == vId)
                 .ToList();
 
+            // Money only counts once a booking is confirmed or played. The deposit of a booking still waiting for its proof has
+            // not been paid yet, so it is never reported as collected. Per confirmed booking:
+            //   manual booking: all money is collected directly at the venue, so platform deposit = 0, commission = 0,
+            //   and the full price counts under TotalDueAtVenueCash.
+            //   platform booking: commission C, online paid O (Paymob, held by the platform),
+            //   venue net = total - C, cash at the venue = total - deposit,
+            //   platform owes the venue max(0, O - C), the venue owes the platform the commission O did not cover.
             venueCommissions.TryGetValue(vId, out var comm);
             var rows = confirmed.Select(b =>
             {
                 var commission = CalculateEffectiveCommission(b.TotalPrice, b.PlatformCommission, b.StartUtc, b.EndUtc, comm, b.IsManualBooking, b.HasPriceSnapshot);
+                var effectiveDeposit = b.IsManualBooking ? 0m : b.DepositAmount;
+                var dueAtVenueCash = b.IsManualBooking ? b.TotalPrice : Math.Max(0m, b.TotalPrice - b.DepositAmount);
                 var collected = Math.Min(commission, b.OnlinePaidAmount);
-                return (b.TotalPrice, b.DepositAmount, Commission: commission, Online: b.OnlinePaidAmount, Collected: collected,
+                return (b.TotalPrice, EffectiveDeposit: effectiveDeposit, DueAtVenueCash: dueAtVenueCash,
+                    Commission: commission, Online: b.OnlinePaidAmount, Collected: collected,
                     OwedToVenue: Math.Max(0m, b.OnlinePaidAmount - commission));
             }).ToList();
 
@@ -622,15 +632,15 @@ public sealed class AdminBookingService
                 cancelled.Count,
                 pending.Count,
                 TotalGrossAmount: rows.Sum(r => r.TotalPrice),
-                TotalDepositAmount: rows.Sum(r => r.DepositAmount),
+                TotalDepositAmount: rows.Sum(r => r.EffectiveDeposit),
                 TotalPlatformCommission: totalCommission,
                 TotalVenueNetAmount: rows.Sum(r => r.TotalPrice - r.Commission),
-                TotalDueAtVenueCash: rows.Sum(r => Math.Max(0m, r.TotalPrice - r.DepositAmount)),
+                TotalDueAtVenueCash: rows.Sum(r => r.DueAtVenueCash),
                 PendingRefundsCount: vRefunds.Count,
                 PendingRefundsAmount: vRefunds.Sum(r => r.ExpectedRefundAmount),
                 // Deposit minus commission, signed: negative when the commission is larger than the deposits. With the cash due at
                 // the venue it always adds up to the venue's net.
-                VenueDepositShare: rows.Sum(r => r.DepositAmount - r.Commission),
+                VenueDepositShare: rows.Sum(r => r.EffectiveDeposit - r.Commission),
                 Currency: "EGP",
                 ManualBookings: confirmed.Count(b => b.IsManualBooking),
                 PlatformCollectedOnline: rows.Sum(r => r.Online),
