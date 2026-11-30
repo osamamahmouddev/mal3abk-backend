@@ -13,7 +13,10 @@ public sealed record WaitlistApiRequest(
     string Phone,
     string Audience,
     string? ChosenPlan,
-    string? TurnstileToken);
+    string? TurnstileToken,
+    bool? MarketingConsent = null,
+    string? EventId = null,
+    string? SourceUrl = null);
 
 public static class WaitlistEndpoints
 {
@@ -25,6 +28,8 @@ public static class WaitlistEndpoints
             HttpContext http,
             IWaitlistService waitlist,
             ITurnstileValidator turnstile,
+            Malabak.Api.Infrastructure.Marketing.MetaTracker meta,
+            Malabak.Modules.Identity.Application.Common.IPhoneNumberNormalizer phones,
             CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(request.Phone))
@@ -61,6 +66,12 @@ public static class WaitlistEndpoints
             if (result.IsFailure)
             {
                 return Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            // Ad measurement only with the visitor's consent (Law 151/2020); the number leaves only as a SHA-256 hash.
+            if (result.Value.IsNew && request.MarketingConsent == true && phones.Normalize(request.Phone) is { IsSuccess: true } normalized)
+            {
+                await meta.TrackLeadAsync(normalized.Value, request.EventId, request.SourceUrl, remoteIp, userAgent, ct);
             }
 
             return Results.Ok(new

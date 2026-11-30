@@ -15,6 +15,9 @@ public static class FeatureFlagKeys
     public const string Tournaments = "tournaments";
     public const string Reviews = "reviews";
     public const string Referrals = "referrals";
+
+    /// <summary>Server-side Meta Conversions API events (the landing pixel itself is always on after consent).</summary>
+    public const string MetaConversions = "marketing.meta_capi";
 }
 
 /// <summary>Typed platform settings changed by admins at runtime (TASK-712). Values always fall back to code defaults.</summary>
@@ -41,6 +44,9 @@ public static class PlatformSettingKeys
     public const string RankingLossPoints = "ranking.loss_points";
     public const string MaintenanceEnabled = "maintenance.enabled";
     public const string MaintenanceMessage = "maintenance.message";
+
+    /// <summary>Meta Events Manager test code: while set, server events show under «Test events» instead of counting.</summary>
+    public const string MetaTestEventCode = "marketing.meta_test_event_code";
     public const string DefaultHourlyCommission = "pricing.default_hourly_commission";
     public const string PlatformDepositEnabled = "platform.deposit.enabled";
     public const string PlatformInstaPayAddress = "platform.deposit.instapay_address";

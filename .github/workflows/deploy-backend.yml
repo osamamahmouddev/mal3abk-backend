@@ -92,6 +92,9 @@ jobs:
           SECURITY_TURNSTILE_SECRET: ${{ secrets.MALABAK_SECURITY_TURNSTILE_SECRET }}
           OTP_SLACK_WEBHOOK: ${{ secrets.MALABAK_OTP_SLACK_WEBHOOK }}
           OTP_WHATSAPP_API_KEY: ${{ secrets.MALABAK_OTP_WHATSAPP_API_KEY }}
+          META_CONVERSIONS_API_TOKEN: ${{ secrets.MALABAK_META_CONVERSIONS_API_TOKEN }}
+          # Full Firebase service account JSON (project mal3abk-bd95c) for FCM push; push stays off when empty.
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.MALABAK_FCM_SERVICE_ACCOUNT_JSON }}
         run: |
           python3 - << 'EOF'
           import os, sys, time, ftplib, io, json, re, html, urllib.request, urllib.error
@@ -256,6 +259,26 @@ jobs:
           web_config = patch_environment_variable(web_config, "Identity__OtpDelivery__Provider", "WhatsApp")
           web_config = patch_environment_variable(web_config, "Identity__OtpDelivery__WhatsApp__ApiKey", os.environ.get("OTP_WHATSAPP_API_KEY", ""))
           web_config = patch_environment_variable(web_config, "Identity__OtpDelivery__Slack__WebhookUrl", os.environ.get("OTP_SLACK_WEBHOOK", ""))
+          # Meta Conversions API token (secret MALABAK_META_CONVERSIONS_API_TOKEN); empty leaves server events off.
+          web_config = patch_environment_variable(web_config, "Meta__ConversionsApiToken", os.environ.get("META_CONVERSIONS_API_TOKEN", ""))
+
+          # Firebase push (FCM). The values are never printed; a missing or unreadable secret leaves push off.
+          fcm_json = os.environ.get("FCM_SERVICE_ACCOUNT_JSON", "").strip()
+          fcm_account = None
+          if fcm_json:
+              try:
+                  fcm_account = json.loads(fcm_json)
+              except ValueError:
+                  fcm_account = None
+          if isinstance(fcm_account, dict) and all(fcm_account.get(k) for k in ("project_id", "client_email", "private_key")):
+              web_config = patch_environment_variable(web_config, "Push__Fcm__ProjectId", fcm_account["project_id"])
+              web_config = patch_environment_variable(web_config, "Push__Fcm__ClientEmail", fcm_account["client_email"])
+              web_config = patch_environment_variable(web_config, "Push__Fcm__PrivateKeyPem", fcm_account["private_key"])
+              print("    Firebase push configured.")
+          elif fcm_json:
+              print("::warning::MALABAK_FCM_SERVICE_ACCOUNT_JSON is not a valid service account JSON; push notifications stay off.")
+          else:
+              print("::warning::MALABAK_FCM_SERVICE_ACCOUNT_JSON is not set; push notifications stay off.")
 
           ftp.storbinary("STOR web.config", io.BytesIO(web_config.encode("utf-8")))
           try:
