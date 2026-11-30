@@ -107,6 +107,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/analytics/landing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visitors, sign-ups, sections reached and where visits stop, scroll depth, top clicks, sources, devices, per day */
+        get: operations["AdminLandingAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/areas": {
         parameters: {
             query?: never;
@@ -1665,6 +1682,23 @@ export interface paths {
         post?: never;
         /** Delete a waitlist entry */
         delete: operations["DeleteAdminWaitlistEntry"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/landing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anonymous landing page events (view, section, scroll, click, signup, leave); unknown events are dropped */
+        post: operations["RecordLandingEvents"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7304,6 +7338,64 @@ export interface components {
          * @enum {integer}
          */
         JoinRequestStatus: 1 | 2 | 3 | 4;
+        LandingAnalyticsDto: {
+            /** Format: int32 */
+            days: number;
+            /** Format: int32 */
+            visitors: number;
+            /** Format: int32 */
+            signups: number;
+            /** Format: double */
+            conversionRate: number;
+            /** Format: int32 */
+            medianEngagedSeconds: number;
+            sectionsReached: components["schemas"]["LandingCount"][];
+            stoppedAt: components["schemas"]["LandingCount"][];
+            scrollDepth: components["schemas"]["LandingCount"][];
+            topClicks: components["schemas"]["LandingClick"][];
+            sources: components["schemas"]["LandingCount"][];
+            devices: components["schemas"]["LandingCount"][];
+            daily: components["schemas"]["LandingDay"][];
+        };
+        LandingBatchInput: {
+            sessionId?: string | null;
+            context?: components["schemas"]["LandingContextInput"];
+            events?: components["schemas"]["LandingEventInput"][] | null;
+        };
+        LandingClick: {
+            target: string;
+            /** Format: int32 */
+            clicks: number;
+            /** Format: int32 */
+            sessions: number;
+        };
+        LandingContextInput: {
+            device?: string | null;
+            referrerHost?: string | null;
+            utmSource?: string | null;
+            utmCampaign?: string | null;
+        };
+        LandingCount: {
+            key: string;
+            /** Format: int32 */
+            sessions: number;
+            /** Format: int32 */
+            signups: number;
+        };
+        LandingDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            visitors: number;
+            /** Format: int32 */
+            signups: number;
+        };
+        LandingEventInput: {
+            name?: string | null;
+            target?: string | null;
+            /** Format: int32 */
+            value?: number | null;
+        };
         LanguageApiRequest: {
             language: string;
         };
@@ -9988,6 +10080,91 @@ export interface operations {
                 };
             };
             /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity (Business rule violation or payload mismatch) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests (Rate limit exceeded, check Retry-After header) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminLandingAnalytics: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandingAnalyticsDto"];
+                };
+            };
+            /** @description Bad Request (Validation failure, invalid inputs) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized (Missing or expired JWT access token) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden (Insufficient role or permissions) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found (Resource does not exist) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict (Concurrent update or duplicate idempotency in flight) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18505,6 +18682,91 @@ export interface operations {
                 };
             };
             /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict (Concurrent update or duplicate idempotency in flight) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity (Business rule violation or payload mismatch) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests (Rate limit exceeded, check Retry-After header) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RecordLandingEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LandingBatchInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request (Validation failure, invalid inputs) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized (Missing or expired JWT access token) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden (Insufficient role or permissions) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found (Resource does not exist) */
             404: {
                 headers: {
                     [name: string]: unknown;
