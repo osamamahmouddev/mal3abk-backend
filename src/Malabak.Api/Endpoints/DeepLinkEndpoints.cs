@@ -40,46 +40,5 @@ public static class DeepLinkEndpoints
                 }
             }
         }, contentType: "application/json")).AllowAnonymous();
-
-        app.MapGet("/join/{code}", (string code) => Results.Content(JoinPageHtml(code), "text/html"))
-            .WithName("TeamInviteJoinPage")
-            .WithSummary("Bridge page for a shared team invite link: opens the app, or offers the stores")
-            .AllowAnonymous();
-    }
-
-    private static string JoinPageHtml(string code)
-    {
-        var safeCode = System.Net.WebUtility.HtmlEncode(code);
-        return $$"""
-            <!DOCTYPE html>
-            <html lang="ar" dir="rtl">
-            <head>
-                <meta charset="utf-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1">
-                <title>دعوة فريق - ملعبك</title>
-                <meta http-equiv="refresh" content="0; url=malabak://app/join/{{safeCode}}">
-                <style>
-                    body { font-family: -apple-system, system-ui, sans-serif; background: #0F1B3D; color: #fff;
-                           display: flex; min-height: 100vh; align-items: center; justify-content: center;
-                           margin: 0; padding: 24px; text-align: center; }
-                    .card { max-width: 360px; }
-                    h1 { font-size: 20px; margin-bottom: 8px; }
-                    p { color: #C5CCDB; font-size: 14px; line-height: 1.6; }
-                    a.btn { display: inline-block; margin-top: 16px; padding: 12px 24px; background: #D63B2F;
-                            color: #fff; text-decoration: none; border-radius: 12px; font-weight: 700; }
-                </style>
-                <script>
-                    location.href = "malabak://app/join/{{safeCode}}";
-                </script>
-            </head>
-            <body>
-                <div class="card">
-                    <h1>بتفتح دعوة الفريق…</h1>
-                    <p>لو التطبيق متثبت هيفتح دلوقتي. لو مفتحش، نزّل تطبيق ملعبك وافتح اللينك تاني.</p>
-                    <a class="btn" href="malabak://app/join/{{safeCode}}">افتح التطبيق</a>
-                </div>
-            </body>
-            </html>
-            """;
     }
 }

@@ -44,10 +44,23 @@ public sealed class DeepLinkEndpointsTests : IClassFixture<WebApplicationFactory
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/join/ABTL01");
+        // Invite codes use the unambiguous alphabet (no 0/O, 1/I).
+        var response = await client.GetAsync("/join/ABTL23");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadAsStringAsync();
-        body.Should().Contain("malabak://app/join/ABTL01");
+        body.Should().Contain("malabak://app/join/ABTL23");
+        body.Should().NotContain("<script", "the page runs no script");
+        response.Headers.GetValues("Content-Security-Policy").Single().Should().StartWith("default-src 'none'");
+    }
+
+    [Fact]
+    public async Task JoinPage_ForSomethingThatIsNotAnInviteCode_IsNotFoundAsync()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/join/%3Cscript%3E");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
