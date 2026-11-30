@@ -266,6 +266,15 @@ builder.Services.AddSingleton<Malabak.Api.Infrastructure.Security.CloudflareAcce
 
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Platform.TrashService>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Platform.TrashPurgeJob>();
+
+// Meta ads measurement: the token only comes from the environment (Meta__ConversionsApiToken), never from a file.
+builder.Services.Configure<Malabak.Api.Infrastructure.Marketing.MetaOptions>(
+    builder.Configuration.GetSection(Malabak.Api.Infrastructure.Marketing.MetaOptions.SectionName));
+builder.Services.AddHttpClient<Malabak.Api.Infrastructure.Marketing.MetaConversionsClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<Malabak.Api.Infrastructure.Marketing.MetaEventQueue>();
+builder.Services.AddHostedService<Malabak.Api.Infrastructure.Marketing.MetaEventSender>();
+builder.Services.AddScoped<Malabak.Api.Infrastructure.Marketing.MetaTracker>();
+builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Marketing.MetaEventRetention>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Platform.DataRetentionJob>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Platform.OutboxRetention<Malabak.Modules.Identity.Infrastructure.IdentityDbContext>>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Platform.OutboxRetention<Malabak.Modules.Venues.Infrastructure.VenuesDbContext>>();
@@ -588,6 +597,7 @@ app.MapAdminUserEndpoints(apiVersionSet);
 app.MapAdminVenueBookingEndpoints(apiVersionSet);
 app.MapVenuePayoutEndpoints(apiVersionSet);
 app.MapAdminCrmEndpoints(apiVersionSet);
+app.MapAdminMetaEndpoints(apiVersionSet);
 app.MapAdminTrashEndpoints(apiVersionSet);
 app.MapSupportEndpoints(apiVersionSet);
 app.MapDisputeEndpoints(apiVersionSet);
