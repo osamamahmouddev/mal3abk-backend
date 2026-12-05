@@ -508,7 +508,8 @@ function Rules({
   const [form, setForm] = useState({
     minDurationMinutes: current?.minDurationMinutes ?? 60,
     maxDurationMinutes: current?.maxDurationMinutes ?? 120,
-    incrementMinutes: current?.incrementMinutes ?? 30,
+    // Bookings are whole hours on the hour, so the step is always an hour.
+    incrementMinutes: 60,
     minNoticeMinutes: current?.minNoticeMinutes ?? 60,
     maxAdvanceDays: current?.maxAdvanceDays ?? 14,
   });
@@ -538,17 +539,13 @@ function Rules({
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
         {option("minDurationMinutes", "أقل مدة حجز", [
           [60, "ساعة"],
-          [90, "ساعة ونص"],
           [120, "ساعتين"],
+          [180, "٣ ساعات"],
         ])}
         {option("maxDurationMinutes", "أطول مدة حجز", [
           [60, "ساعة"],
           [120, "ساعتين"],
           [180, "٣ ساعات"],
-        ])}
-        {option("incrementMinutes", "الحجز بيزيد كل", [
-          [30, "نص ساعة"],
-          [60, "ساعة"],
         ])}
         {option("minNoticeMinutes", "أقل مهلة للحجز", [
           [0, "فوراً"],

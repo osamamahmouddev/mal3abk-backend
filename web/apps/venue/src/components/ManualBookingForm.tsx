@@ -16,7 +16,8 @@ export interface ManualBookingDefaults {
   startMinutes?: number;
 }
 
-const DURATIONS = [60, 90, 120] as const;
+/** Whole hours only: bookings start on the hour and last whole hours. */
+const DURATIONS = [60, 120, 180] as const;
 
 /** Grid hours: 08:00 to 02:00 next day (matches venue calendar operation window). */
 const FIRST_HOUR = 8;
@@ -85,7 +86,7 @@ function ArabicTimePicker({
   onChange: (minutes: number) => void;
   error?: string;
 }) {
-  const { hour12, minute, period } = parseStartMinutes(valueMinutes);
+  const { hour12, period } = parseStartMinutes(valueMinutes);
 
   const quickChips = [
     { label: "8:00 بليل", mins: 20 * 60 },
@@ -108,7 +109,7 @@ function ArabicTimePicker({
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
         {/* Hour */}
-        <div className="sm:col-span-5 flex flex-col gap-1">
+        <div className="sm:col-span-8 flex flex-col gap-1">
           <label htmlFor="arabic-time-hour" className="text-xs font-semibold text-slate-600">
             الساعة
           </label>
@@ -117,7 +118,8 @@ function ArabicTimePicker({
             value={hour12}
             onChange={(e) => {
               const newH = Number(e.target.value);
-              onChange(computeStartMinutes(newH, minute, period));
+              // Bookings start on the hour.
+              onChange(computeStartMinutes(newH, 0, period));
             }}
             className={`${inputClass} bg-white font-bold text-slate-900`}
           >
@@ -136,34 +138,13 @@ function ArabicTimePicker({
           </select>
         </div>
 
-        {/* Minute */}
-        <div className="sm:col-span-3 flex flex-col gap-1">
-          <label htmlFor="arabic-time-minute" className="text-xs font-semibold text-slate-600">
-            الدقيقة
-          </label>
-          <select
-            id="arabic-time-minute"
-            value={minute}
-            onChange={(e) => {
-              const newM = Number(e.target.value);
-              onChange(computeStartMinutes(hour12, newM, period));
-            }}
-            className={`${inputClass} bg-white text-slate-900`}
-          >
-            <option value={0}>:00 (على رأس الساعة)</option>
-            <option value={15}>:15 (وربع)</option>
-            <option value={30}>:30 (ونصف)</option>
-            <option value={45}>:45 (إلا ربع)</option>
-          </select>
-        </div>
-
         {/* Period (الصبح أو بليل) */}
         <div className="sm:col-span-4 flex flex-col gap-1">
           <span className="text-xs font-semibold text-slate-600">الفترة</span>
           <div className="grid grid-cols-2 gap-1.5 h-[42px]" role="group" aria-label="فترة الحجز">
             <button
               type="button"
-              onClick={() => onChange(computeStartMinutes(hour12, minute, "night"))}
+              onClick={() => onChange(computeStartMinutes(hour12, 0, "night"))}
               className={`rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 period === "night"
                   ? "bg-navy-900 text-white shadow-xs"
@@ -175,7 +156,7 @@ function ArabicTimePicker({
             </button>
             <button
               type="button"
-              onClick={() => onChange(computeStartMinutes(hour12, minute, "day"))}
+              onClick={() => onChange(computeStartMinutes(hour12, 0, "day"))}
               className={`rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 period === "day"
                   ? "bg-amber-600 text-white shadow-xs"
@@ -554,7 +535,7 @@ export function ManualBookingForm({
                 onClick={() => setDuration(d)}
                 className={`flex-1 min-h-[44px] rounded-xl border text-sm ${duration === d ? "bg-navy-900 text-white border-navy-900 font-bold shadow-xs" : "bg-white border-[#C9CFD9] hover:bg-slate-50"}`}
               >
-                {d === 60 ? "ساعة" : d === 90 ? "ساعة ونص" : "ساعتين"}
+                {d === 60 ? "ساعة" : d === 120 ? "ساعتين" : "٣ ساعات"}
               </button>
             ))}
           </div>
