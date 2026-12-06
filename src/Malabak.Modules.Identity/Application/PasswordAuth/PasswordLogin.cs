@@ -79,7 +79,7 @@ public sealed class PasswordLoginHandler : ICommandHandler<PasswordLoginCommand,
 
         if (user.IsLoginThrottled(nowUtc))
         {
-            return Result.Failure<PasswordLoginResponse>(PasswordAuthErrors.Throttled);
+            return Result.Failure<PasswordLoginResponse>(PasswordAuthErrors.ThrottledUntil(user.LoginThrottledUntilUtc, nowUtc));
         }
 
         if (user.FailedLoginCount >= User.CaptchaAfterFailures

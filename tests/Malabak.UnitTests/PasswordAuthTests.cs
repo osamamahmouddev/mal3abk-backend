@@ -196,7 +196,10 @@ public sealed class PasswordAuthTests
         _turnstile.Allow = true;
         await login.HandleAsync(LoginCmd() with { Password = "wrong wrong wrong" });
         await login.HandleAsync(LoginCmd() with { Password = "wrong wrong wrong" });
-        (await login.HandleAsync(LoginCmd())).Error.Should().Be(PasswordAuthErrors.Throttled, "even the right password waits out the delay");
+        var throttled = (await login.HandleAsync(LoginCmd())).Error;
+        throttled.Code.Should().Be(PasswordAuthErrors.Throttled.Code, "even the right password waits out the delay");
+        throttled.RetryAfter.Should().BeGreaterThan(TimeSpan.Zero, "the page counts down the time left")
+            .And.BeLessThanOrEqualTo(User.MaxThrottle);
 
         _clock.UtcNow = _clock.UtcNow.AddMinutes(2);
         (await login.HandleAsync(LoginCmd())).IsSuccess.Should().BeTrue();

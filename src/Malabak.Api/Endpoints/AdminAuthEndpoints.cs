@@ -124,7 +124,7 @@ public static class AdminAuthEndpoints
             "Identity.InvalidCredentials" or "Identity.InvalidTotpCode" or "Identity.InvalidRefreshToken" => StatusCodes.Status401Unauthorized,
             _ => StatusCodes.Status400BadRequest
         };
-        return Results.Problem(title: error.Code, detail: error.Description, statusCode: status);
+        return Malabak.Api.Infrastructure.Errors.ProblemResults.For(error, status);
     }
 
     public sealed record AdminLoginApiRequest(string Email, string Password, string? TotpCode, string? RecoveryCode, string? TurnstileToken);

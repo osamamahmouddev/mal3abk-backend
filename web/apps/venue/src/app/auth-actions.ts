@@ -9,6 +9,8 @@ export interface ActionResult {
   ok: boolean;
   code?: string;
   message?: string;
+  /** For a locked sign-in: seconds until another try is allowed. */
+  retryAfterSeconds?: number;
 }
 
 const messages: Record<string, string> = {
@@ -32,7 +34,13 @@ function failure(problem: Record<string, unknown>): ActionResult {
   const code = String(problem.title ?? "Error");
   const errors = problem.errors as Record<string, string[]> | undefined;
   const fieldError = errors ? Object.values(errors).flat()[0] : undefined;
-  return { ok: false, code, message: messages[code] ?? fieldError ?? String(problem.detail ?? "حصل خطأ، حاول تاني.") };
+  const wait = Number(problem.retryAfterSeconds);
+  return {
+    ok: false,
+    code,
+    message: messages[code] ?? fieldError ?? String(problem.detail ?? "حصل خطأ، حاول تاني."),
+    ...(Number.isFinite(wait) && wait > 0 ? { retryAfterSeconds: Math.ceil(wait) } : {}),
+  };
 }
 
 export async function login(input: { email: string; password: string; totpCode?: string; turnstileToken?: string }): Promise<ActionResult> {
