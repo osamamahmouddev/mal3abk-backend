@@ -88,6 +88,19 @@ public static class AdminAuthEndpoints
         })
         .RequireAuthorization(MalabakAuthorization.AdminSessionPolicy).WithName("AdminLogout");
 
+        auth.MapPost("/password/change", async ([FromBody] AdminChangePasswordApiRequest request, ClaimsPrincipal user,
+            ICommandHandler<ChangePasswordCommand, Result> handler, HttpContext http, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new ChangePasswordCommand(user.GetUserId()!.Value, request.CurrentPassword, request.NewPassword), ct);
+            return NoStore(http, result.IsSuccess ? Results.NoContent() : ToProblem(result.Error));
+        })
+        .RequireAuthorization(MalabakAuthorization.AdminSessionPolicy)
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status401Unauthorized)
+        .WithName("AdminChangePassword")
+        .WithSummary("Change admin password; revokes all active refresh tokens and sessions");
+
         var sessions = app.MapGroup("/api/v{version:apiVersion}/admin/sessions")
             .WithApiVersionSet(apiVersionSet)
             .MapToApiVersion(1, 0)
@@ -136,6 +149,8 @@ public static class AdminAuthEndpoints
     public sealed record RefreshApiRequest(string RefreshToken);
 
     public sealed record DisableTotpApiRequest(string? TotpCode, string? RecoveryCode);
+
+    public sealed record AdminChangePasswordApiRequest(string CurrentPassword, string NewPassword);
 
     public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);
 }
