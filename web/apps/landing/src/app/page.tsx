@@ -4,7 +4,7 @@ import { FAQ_ITEMS } from "@/components/faqItems";
 import { JoinForm } from "@/components/JoinForm";
 import { LandingStateProvider } from "@/components/LandingState";
 import { Plans } from "@/components/Plans";
-import { APP_STORE_URL, VENUE_DASHBOARD_URL } from "@/lib/links";
+import { APP_STORE_URL, GOOGLE_PLAY_URL, VENUE_DASHBOARD_URL } from "@/lib/links";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { Check, Star, X } from "lucide-react";
 
@@ -142,7 +142,13 @@ export default function LandingPage() {
                       <b>App Store</b>
                     </span>
                   </a>
-                  <a href="#join" className="store">
+                  <a
+                    href={GOOGLE_PLAY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="store primary"
+                    aria-label="حمّل ملعبك من Google Play"
+                  >
                     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M4 2.8 13.6 12 4 21.2c-.3-.2-.5-.6-.5-1V3.8c0-.4.2-.8.5-1z" fill="#2EC4B6" />
                       <path d="m16.8 8.8-3.2 3.2L4 2.8c.2-.1.5-.1.8 0l12 6z" fill="#F5B62B" />
@@ -150,7 +156,7 @@ export default function LandingPage() {
                       <path d="M20.2 11c.7.4.7 1.6 0 2l-3.4 2.2-3.2-3.2 3.2-3.2 3.4 2.2z" fill="#FFFFFF" />
                     </svg>
                     <span>
-                      <small>قريباً على</small>
+                      <small>حمّله من</small>
                       <b>Google Play</b>
                     </span>
                   </a>
