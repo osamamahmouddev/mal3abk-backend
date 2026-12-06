@@ -53,6 +53,9 @@ internal static class IntegrationTestEnvironment
         Set("Redis__ConnectionString", redis);
         Set("Security__Turnstile__SecretKey", _turnstileTestSecretKey);
         Set("Security__Turnstile__SiteKey", _turnstileTestSiteKey);
+        // Tests create venues and search them straight away: read the explore catalog on every request.
+        Set("Explore__CatalogCacheSeconds", "0");
+        Set("MALABAK_Explore__CatalogCacheSeconds", "0");
 
         // The host runs as Development, which loads the developer's user secrets after plain environment variables,
         // so with secrets set up (scripts/setup-dev-secrets.sh) the connection strings above would lose to the local

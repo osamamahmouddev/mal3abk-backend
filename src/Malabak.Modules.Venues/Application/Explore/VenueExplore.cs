@@ -99,7 +99,6 @@ public static class ExploreErrors
 /// </summary>
 public sealed partial class VenueExplore
 {
-    public const int MaxCandidates = 500;
     public const int MaxAvailabilityChecks = 60;
     public const double DefaultRadiusKm = 25;
     public const double MaxBoundsSpanDegrees = 2;
@@ -112,13 +111,16 @@ public sealed partial class VenueExplore
     private readonly VenuesDbContext _dbContext;
     private readonly CachedVenueAvailability _availability;
     private readonly IClock _clock;
+    private readonly VenueCatalogCache? _catalog;
     private int _availabilityBudget = AvailabilityBudgetPerRequest;
 
-    public VenueExplore(VenuesDbContext dbContext, CachedVenueAvailability availability, IClock clock)
+    /// <param name="catalog">Shared in-memory catalog of searchable venues; without it the catalog is read per request.</param>
+    public VenueExplore(VenuesDbContext dbContext, CachedVenueAvailability availability, IClock clock, VenueCatalogCache? catalog = null)
     {
         _dbContext = dbContext;
         _availability = availability;
         _clock = clock;
+        _catalog = catalog;
     }
 
     /// <summary>Paged venue cards. <paramref name="userId"/> (optional) adds the favorite flag.</summary>
@@ -255,79 +257,50 @@ public sealed partial class VenueExplore
         return query.Date is { } date ? await KeepAvailableAsync(cards, date, query, cancellationToken) : cards;
     }
 
+    /// <summary>
+    /// Searchable venues matching the place part of the query (bounds, radius box, ids, city and area), filtered in memory
+    /// from the shared catalog. Every searchable venue is considered: there is no cap on how many a city can have.
+    /// </summary>
     private async Task<List<VenueCandidate>> LoadCandidatesAsync(ExploreQuery query, CancellationToken cancellationToken)
     {
-        var venues = _dbContext.Venues.AsNoTracking()
-            .Where(v => v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished && !v.IsDeleted);
+        IEnumerable<VenueCandidate> venues = _catalog is null
+            ? await VenueCatalogCache.LoadAsync(_dbContext, _clock.CairoToday, cancellationToken)
+            : await _catalog.GetAsync(_dbContext, _clock, cancellationToken);
 
         if (query.Bounds is { } bounds)
         {
-            venues = venues.Where(v => v.Latitude != null && v.Longitude != null
-                && v.Latitude >= bounds.South && v.Latitude <= bounds.North
-                && v.Longitude >= bounds.West && v.Longitude <= bounds.East);
+            venues = venues.Where(v => v.Latitude is { } lat && v.Longitude is { } lng
+                && lat >= bounds.South && lat <= bounds.North && lng >= bounds.West && lng <= bounds.East);
         }
         else if (query.Latitude is { } lat && query.Longitude is { } lng)
         {
             var box = GeoMath.BoundingBox(lat, lng, query.RadiusKm ?? DefaultRadiusKm);
             // Venues without coordinates (e.g. created from the dashboard) stay candidates: they are returned without a
             // distance, after the located ones. Only venues with coordinates outside the box are dropped.
-            venues = venues.Where(v => v.Latitude == null || v.Longitude == null
-                || (v.Latitude >= box.MinLatitude && v.Latitude <= box.MaxLatitude
-                    && v.Longitude >= box.MinLongitude && v.Longitude <= box.MaxLongitude));
+            venues = venues.Where(v => v.Latitude is not { } vLat || v.Longitude is not { } vLng
+                || (vLat >= box.MinLatitude && vLat <= box.MaxLatitude && vLng >= box.MinLongitude && vLng <= box.MaxLongitude));
         }
 
         if (query.VenueIds is { } venueIds)
         {
-            venues = venues.Where(v => venueIds.Contains(v.Id));
+            var wanted = venueIds.ToHashSet();
+            venues = venues.Where(v => wanted.Contains(v.Id));
         }
 
         var (cities, areas) = PlaceVariants(query.City, query.Area);
         if (cities is not null)
         {
-            venues = venues.Where(v => cities.Contains(v.City.ToLower()));
+            var wantedCities = cities.ToHashSet(StringComparer.Ordinal);
+            venues = venues.Where(v => wantedCities.Contains(v.CityKey));
         }
 
         if (areas is not null)
         {
-            venues = venues.Where(v => areas.Contains(v.Area.ToLower()));
+            var wantedAreas = areas.ToHashSet(StringComparer.Ordinal);
+            venues = venues.Where(v => wantedAreas.Contains(v.AreaKey));
         }
 
-        var list = await venues
-            .OrderBy(v => v.Id)
-            .Take(MaxCandidates)
-            .Select(v => new { v.Id, v.Name, v.Slug, v.City, v.Area, v.Latitude, v.Longitude, v.Facilities, v.Photos })
-            .ToListAsync(cancellationToken);
-        var ids = list.Select(v => v.Id).ToList();
-
-        var pitches = await _dbContext.Pitches.AsNoTracking()
-            .Where(p => ids.Contains(p.VenueId) && p.IsActive && !p.IsDeleted)
-            .Select(p => new PitchCandidate(p.Id, p.VenueId, p.Capacity, p.TurfType))
-            .ToListAsync(cancellationToken);
-        var baseRules = await _dbContext.PriceRules.AsNoTracking()
-            .Where(r => ids.Contains(r.VenueId) && r.Kind == PriceRuleKind.Base && r.IsActive && !r.IsDeleted)
-            .Select(r => new { r.VenueId, r.PitchId, r.Amount, r.Currency })
-            .ToListAsync(cancellationToken);
-        var offers = await _dbContext.PriceRules.AsNoTracking()
-            .CurrentDiscounts(ids, _clock.CairoToday)
-            .ToListAsync(cancellationToken);
-        var favorites = await _dbContext.FavoriteVenues.AsNoTracking()
-            .Where(f => ids.Contains(f.VenueId))
-            .GroupBy(f => f.VenueId)
-            .Select(g => new { VenueId = g.Key, Count = g.Count() })
-            .ToListAsync(cancellationToken);
-
-        // Lookups keep assembly linear in the candidate count (was venues x pitches/rules/favorites scans).
-        var pitchesByVenue = pitches.ToLookup(p => p.VenueId);
-        var rulesByVenue = baseRules.ToLookup(r => r.VenueId);
-        var favoritesByVenue = favorites.ToDictionary(f => f.VenueId, f => f.Count);
-        var offersByVenue = offers.ToLookup(o => o.VenueId);
-        return list.Select(v => new VenueCandidate(
-            v.Id, v.Name, v.Slug, v.City, v.Area, v.Latitude, v.Longitude, v.Facilities, v.Photos,
-            pitchesByVenue[v.Id].ToList(),
-            rulesByVenue[v.Id].Select(r => (r.PitchId, r.Amount ?? 0m)).ToList(),
-            rulesByVenue[v.Id].FirstOrDefault()?.Currency ?? Money.DefaultCurrency,
-            favoritesByVenue.GetValueOrDefault(v.Id),
-            offersByVenue[v.Id].ToList())).ToList();
+        return venues.ToList();
     }
 
     /// <summary>Keeps venues with an available slot on the date (inside the optional local time range) and records the first one.</summary>
@@ -574,12 +547,6 @@ public sealed partial class VenueExplore
     [GeneratedRegex("^(\\d+)v\\d+$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 100)]
     private static partial Regex PitchTypeRegex();
 
-    private sealed record PitchCandidate(Guid Id, Guid VenueId, int Capacity, string TurfType);
-
-    private sealed record VenueCandidate(
-        Guid Id, string Name, string Slug, string City, string Area, double? Latitude, double? Longitude,
-        IReadOnlyCollection<string> Facilities, IReadOnlyCollection<string> Photos, List<PitchCandidate> Pitches,
-        List<(Guid? PitchId, decimal Amount)> BaseRates, string Currency, int FavoritesCount, List<OfferRule> Offers);
 }
 
 /// <summary>Great-circle distance and bounding boxes (WGS84 sphere approximation, accurate to well under 1% for city distances).</summary>

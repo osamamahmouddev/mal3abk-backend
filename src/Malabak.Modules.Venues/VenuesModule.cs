@@ -124,6 +124,7 @@ public static class VenuesModule
         services.AddScoped<Application.Pricing.PriceRuleManagement>();
         services.AddScoped<Application.Availability.VenueAvailabilityQuery>();
         services.AddScoped<Application.Availability.CachedVenueAvailability>();
+        services.AddSingleton<Application.Explore.VenueCatalogCache>();
         services.AddScoped<Application.Explore.VenueExplore>();
         services.AddScoped<Application.Details.VenueDetailsQuery>();
         services.AddScoped<Application.Home.HomeFeed>();
