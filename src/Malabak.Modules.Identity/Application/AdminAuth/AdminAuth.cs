@@ -136,7 +136,7 @@ public sealed class AdminAuthHandlers :
 
         if (user.IsLoginThrottled(nowUtc))
         {
-            return Result.Failure<AdminLoginResponse>(PasswordAuthErrors.Throttled);
+            return Result.Failure<AdminLoginResponse>(PasswordAuthErrors.ThrottledUntil(user.LoginThrottledUntilUtc, nowUtc));
         }
 
         if (user.FailedLoginCount >= User.CaptchaAfterFailures
@@ -218,7 +218,7 @@ public sealed class AdminAuthHandlers :
 
         if (user.IsLoginThrottled(nowUtc))
         {
-            return Result.Failure(PasswordAuthErrors.Throttled);
+            return Result.Failure(PasswordAuthErrors.ThrottledUntil(user.LoginThrottledUntilUtc, nowUtc));
         }
 
         // Turning the second factor off needs that factor: a stolen session or password alone can't remove it.

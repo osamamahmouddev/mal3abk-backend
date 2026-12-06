@@ -124,7 +124,7 @@ public sealed class StepUpHandlers :
 
         if (user.IsLoginThrottled(nowUtc))
         {
-            return Result.Failure<StepUpTokenResponse>(PasswordAuthErrors.Throttled);
+            return Result.Failure<StepUpTokenResponse>(PasswordAuthErrors.ThrottledUntil(user.LoginThrottledUntilUtc, nowUtc));
         }
 
         // Destructive admin actions need the strongest factor the admin has: the authenticator once it's on, the

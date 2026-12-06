@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState, useTransition } from "react";
+import React, { Suspense, useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
@@ -28,6 +28,28 @@ function AdminLogin() {
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
   const [codeErr, setCodeErr] = useState<string | null>(null);
+  // After too many wrong tries the account is locked for a while: count it down and keep "متابعة" off until then.
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const t = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= lockedUntil) setLockedUntil(null);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lockedUntil]);
+  const lockedSeconds = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - now) / 1000)) : 0;
+  const lockNotice = lockedSeconds > 0 ? `محاولات كتير غلط. جرّب تاني بعد ${countdown(lockedSeconds)}.` : null;
+  /** Starts the countdown when the API says the account is locked; returns true when it did. */
+  const lockFrom = (result: { retryAfterSeconds?: number }) => {
+    if (!result.retryAfterSeconds) return false;
+    const current = Date.now();
+    setNow(current);
+    setLockedUntil(current + result.retryAfterSeconds * 1000);
+    return true;
+  };
   const [enrollment, setEnrollment] = useState<{ secret: string; provisioningUri: string } | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [enrolledCode, setEnrolledCode] = useState("");
@@ -65,6 +87,7 @@ function AdminLogin() {
         setStep("otp");
         return;
       }
+      if (lockFrom(result)) return setCredErr(null);
       setCredErr(result.message ?? null);
     });
   };
@@ -96,6 +119,7 @@ function AdminLogin() {
         useRecovery ? { email: email.trim(), password: pass, recoveryCode: value } : { email: email.trim(), password: pass, totpCode: value },
       );
       if (result.ok) return next();
+      if (lockFrom(result)) return setCodeErr(null);
       setCodeErr(result.message ?? null);
     });
   };
@@ -243,12 +267,12 @@ function AdminLogin() {
                 </button>
               </div>
             </div>
-            {credErr && (
-              <div role="alert" className="bg-[#FDECEA] text-[#A8261C] rounded-xl px-3 py-2.5 text-[13px]">
-                {credErr}
+            {(lockNotice ?? credErr) && (
+              <div role="alert" aria-live="polite" className="bg-[#FDECEA] text-[#A8261C] rounded-xl px-3 py-2.5 text-[13px]">
+                {lockNotice ?? credErr}
               </div>
             )}
-            <button type="submit" disabled={pending} className={submitBtn}>
+            <button type="submit" disabled={pending || lockedSeconds > 0} className={submitBtn}>
               {pending ? "جاري التحقق…" : "متابعة"}
             </button>
           </form>
@@ -375,12 +399,12 @@ function AdminLogin() {
                 useRecovery ? "tracking-[2px]" : "tracking-[6px]"
               }`}
             />
-            {codeErr && (
-              <span role="alert" className="text-[13px] text-[#A8261C]">
-                {codeErr}
+            {(lockNotice ?? codeErr) && (
+              <span role="alert" aria-live="polite" className="text-[13px] text-[#A8261C]">
+                {lockNotice ?? codeErr}
               </span>
             )}
-            <button type="submit" disabled={pending} className={submitBtn}>
+            <button type="submit" disabled={pending || lockedSeconds > 0} className={submitBtn}>
               {pending ? "جاري التحقق…" : "تأكيد"}
             </button>
             <button
@@ -402,4 +426,11 @@ function AdminLogin() {
       </main>
     </div>
   );
+}
+
+/** 272 → "٤:٣٢": minutes and seconds left, in Arabic digits. */
+function countdown(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const sec = String(seconds % 60).padStart(2, "0");
+  return `${m}:${sec}`.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 }

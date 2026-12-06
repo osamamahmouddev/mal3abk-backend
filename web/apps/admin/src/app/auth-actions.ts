@@ -9,6 +9,8 @@ export interface ActionResult {
   ok: boolean;
   code?: string;
   message?: string;
+  /** For a locked sign-in: seconds until another try is allowed. */
+  retryAfterSeconds?: number;
 }
 
 const ENROLLMENT_COOKIE = "malabak-admin-enroll";
@@ -25,7 +27,13 @@ const messages: Record<string, string> = {
 
 function failure(problem: Record<string, unknown> | undefined): ActionResult {
   const code = String(problem?.title ?? "Error");
-  return { ok: false, code, message: messages[code] ?? String(problem?.detail ?? "حصل خطأ، حاول تاني.") };
+  const wait = Number(problem?.retryAfterSeconds);
+  return {
+    ok: false,
+    code,
+    message: messages[code] ?? String(problem?.detail ?? "حصل خطأ، حاول تاني."),
+    ...(Number.isFinite(wait) && wait > 0 ? { retryAfterSeconds: Math.ceil(wait) } : {}),
+  };
 }
 
 /**
