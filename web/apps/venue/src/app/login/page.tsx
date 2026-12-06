@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState, useTransition } from "react";
+import React, { Suspense, useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -40,6 +40,20 @@ function LoginView() {
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [pending, startTransition] = useTransition();
+  // After too many wrong tries the account is locked for a while: count it down and keep "دخول" off until then.
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const t = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= lockedUntil) setLockedUntil(null);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lockedUntil]);
+  const lockedSeconds = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - now) / 1000)) : 0;
+  const lockNotice = lockedSeconds > 0 ? `محاولات كتير غلط. جرّب تاني بعد ${countdown(lockedSeconds)}.` : null;
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +68,13 @@ function LoginView() {
         setNeedsTotp(true);
         return;
       }
-      setErr(result.message);
+      if (result.retryAfterSeconds) {
+        const current = Date.now();
+        setNow(current);
+        setLockedUntil(current + result.retryAfterSeconds * 1000);
+        return;
+      }
+      setErr(result.message ?? null);
     });
   };
 
@@ -198,14 +218,14 @@ function LoginView() {
                   />
                 </div>
               )}
-              {err && (
-                <span role="alert" className="text-[13px] text-[#A8261C]">
-                  {err}
+              {(lockNotice ?? err) && (
+                <span role="alert" aria-live="polite" className="text-[13px] text-[#A8261C]">
+                  {lockNotice ?? err}
                 </span>
               )}
               <button
                 type="submit"
-                disabled={pending}
+                disabled={pending || lockedSeconds > 0}
                 className={`min-h-[52px] rounded-[14px] bg-brand-red hover:bg-brand-red-hover disabled:opacity-60 text-white text-base font-bold ${redShadow}`}
               >
                 {pending ? "جاري الدخول…" : "دخول"}
@@ -268,4 +288,11 @@ function LoginView() {
       </section>
     </div>
   );
+}
+
+/** 272 → "٤:٣٢": minutes and seconds left, in Arabic digits. */
+function countdown(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const sec = String(seconds % 60).padStart(2, "0");
+  return `${m}:${sec}`.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 }

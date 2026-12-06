@@ -30,8 +30,9 @@ public sealed class VenueAvailabilityTests
 
         var pitch = result.Value.Pitches.Should().ContainSingle().Subject;
         pitch.SlotMinutes.Should().Be(60);
-        pitch.IncrementMinutes.Should().Be(30);
-        pitch.Slots.Should().HaveCount(15, "18:00..01:00 every 30 minutes, each lasting 60 minutes, closing at 02:00");
+        pitch.IncrementMinutes.Should().Be(60);
+        pitch.Slots.Should().HaveCount(8, "18:00..01:00 on the hour, each lasting 60 minutes, closing at 02:00");
+        pitch.Slots.Should().OnlyContain(s => s.StartLocal.Minute == 0, "bookings start on the hour");
         pitch.Slots[^1].StartLocal.Should().Be(new DateTime(2026, 11, 6, 1, 0, 0, DateTimeKind.Unspecified));
         pitch.Slots.Should().OnlyContain(s => s.State == SlotState.Available && s.Price == 400m);
     }
@@ -53,7 +54,6 @@ public sealed class VenueAvailabilityTests
         var slots = (await Query(db, bookings).GetAsync(_venueId, _thursday, null)).Value.Pitches[0].Slots;
 
         State(slots, 19, 0).Should().Be(SlotState.Booked);
-        State(slots, 18, 30).Should().Be(SlotState.Booked, "18:30-19:30 overlaps the confirmed 19:00 booking");
         State(slots, 21, 0).Should().Be(SlotState.Held);
         State(slots, 18, 0).Should().Be(SlotState.Held, "proof under review still holds the slot");
         State(slots, 23, 0).Should().Be(SlotState.Blocked);
@@ -69,7 +69,7 @@ public sealed class VenueAvailabilityTests
         var slots = (await Query(db).GetAsync(_venueId, new DateOnly(2026, 11, 1), null)).Value.Pitches[0].Slots;
 
         // Now is 12:00 Cairo; default notice is 60 minutes.
-        State(slots, 12, 30, day: 1).Should().Be(SlotState.Unavailable);
+        State(slots, 12, 0, day: 1).Should().Be(SlotState.Unavailable);
         State(slots, 13, 0, day: 1).Should().Be(SlotState.Available);
     }
 

@@ -115,7 +115,8 @@ public sealed class VenueAvailabilityQuery
             var slots = new List<SlotDto>();
             foreach (var window in AvailabilityCalculator.OpenWindows(state, businessDate, tz))
             {
-                for (var start = window.StartUtc; start.AddMinutes(rules.MinDurationMinutes) <= window.EndUtc; start = start.AddMinutes(rules.IncrementMinutes))
+                for (var start = AvailabilityCalculator.FirstWholeHour(window.StartUtc); start.AddMinutes(rules.MinDurationMinutes) <= window.EndUtc;
+                     start = start.AddMinutes(rules.IncrementMinutes))
                 {
                     var end = start.AddMinutes(rules.MinDurationMinutes);
                     var slotState = SlotStateFor(start, nowUtc, rules,

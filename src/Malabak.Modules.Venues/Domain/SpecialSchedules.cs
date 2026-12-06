@@ -116,12 +116,15 @@ public sealed class PitchWeeklyHours : Entity<Guid>
         };
 }
 
-/// <summary>Duration, increment, notice and advance-window rules. Venue default (PitchId null) or a per-pitch override.</summary>
+/// <summary>
+/// Duration, increment, notice and advance-window rules. Venue default (PitchId null) or a per-pitch override.
+/// Bookings are whole hours on the hour (3:00, 4:00, 5:00…): the increment is always an hour and durations are whole hours.
+/// </summary>
 public sealed class BookingRules : Entity<Guid>
 {
     public const int DefaultMinDurationMinutes = 60;
     public const int DefaultMaxDurationMinutes = 180;
-    public const int DefaultIncrementMinutes = 30;
+    public const int DefaultIncrementMinutes = 60;
     public const int DefaultMinNoticeMinutes = 60;
     public const int DefaultMaxAdvanceDays = 30;
 
@@ -149,8 +152,8 @@ public sealed class BookingRules : Entity<Guid>
 
     public Result Update(int minDuration, int maxDuration, int increment, int minNotice, int maxAdvanceDays, DateTime nowUtc)
     {
-        var valid = increment is 15 or 30 or 60
-            && minDuration is >= 30 and <= 480 && minDuration % increment == 0
+        var valid = increment == DefaultIncrementMinutes
+            && minDuration is >= 60 and <= 480 && minDuration % increment == 0
             && maxDuration >= minDuration && maxDuration <= 720 && maxDuration % increment == 0
             && minNotice is >= 0 and <= 10080
             && maxAdvanceDays is >= 1 and <= 365;

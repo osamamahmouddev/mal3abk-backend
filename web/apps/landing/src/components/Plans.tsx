@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useLandingState } from "./LandingState";
+import { VENUE_DASHBOARD_URL } from "@/lib/links";
 import { Check } from "lucide-react";
 
 /**
@@ -41,7 +41,6 @@ const TERMS: { name: string; audience: string; headline: string; unit: string; i
 ];
 
 export function Plans() {
-  const { choosePlan } = useLandingState();
 
   return (
     <>
@@ -76,7 +75,7 @@ export function Plans() {
               </div>
             ))}
             {p.hot && (
-              <a href="#join" className="plan-cta" onClick={() => choosePlan("Commission")}>
+              <a href={VENUE_DASHBOARD_URL} className="plan-cta">
                 سجّل ملعبك
               </a>
             )}

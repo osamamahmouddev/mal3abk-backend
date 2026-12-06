@@ -46,7 +46,7 @@ public static class StepUpEndpoints
             OtpDeliveryErrors.DeliveryFailedCode => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status400BadRequest
         };
-        return Results.Problem(title: error.Code, detail: error.Description, statusCode: status);
+        return Malabak.Api.Infrastructure.Errors.ProblemResults.For(error, status);
     }
 
     public sealed record StepUpApiRequest(string Scope, StepUpMethod Method, string Secret);

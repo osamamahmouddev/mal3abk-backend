@@ -94,7 +94,7 @@ public static class PasswordAuthEndpoints
             "Identity.EmailNotVerified" or "Identity.TwoFactorRequired" or "Identity.CaptchaRequired" or "Identity.AccountSuspended" => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest
         };
-        return Results.Problem(title: error.Code, detail: error.Description, statusCode: status);
+        return Malabak.Api.Infrastructure.Errors.ProblemResults.For(error, status);
     }
 
     public sealed record PasswordLoginApiRequest(string Email, string Password, string? TotpCode, string? TurnstileToken);

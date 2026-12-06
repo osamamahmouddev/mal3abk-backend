@@ -31,8 +31,31 @@ public sealed class SpecialScheduleTests
 
         windows.Should().ContainSingle();
         (windows[0].EndUtc - windows[0].StartUtc).Should().Be(TimeSpan.FromHours(8));
-        starts.Should().HaveCount(15, "18:00..01:00 every 30 minutes for a 60-minute minimum");
+        starts.Should().HaveCount(8, "18:00..01:00 on the hour for a 60-minute minimum");
         TimeZoneInfo.ConvertTimeFromUtc(starts[^1], _cairo).Should().Be(new DateTime(2026, 11, 6, 1, 0, 0, DateTimeKind.Unspecified));
+    }
+
+    [Fact]
+    public void AVenueOpeningAtHalfPast_OffersItsFirstSlotOnTheNextHour()
+    {
+        var start = TimeZoneInfo.ConvertTimeToUtc(new DateTime(2026, 11, 5, 9, 30, 0, DateTimeKind.Unspecified), _cairo);
+        var windows = new[] { new UtcWindow(start, start.AddHours(3.5)) };
+
+        var starts = AvailabilityCalculator.StartTimes(windows, BookingRules.Defaults(_venueId), _now);
+
+        starts.Select(s => TimeZoneInfo.ConvertTimeFromUtc(s, _cairo).Hour).Should().Equal(10, 11, 12);
+        starts.Should().OnlyContain(s => s.Minute == 0);
+    }
+
+    [Fact]
+    public void ABookingStartingAtHalfPast_IsRefused()
+    {
+        var state = State(Week(DayOfWeek.Thursday, 18, 2));
+        var onTheHour = TimeZoneInfo.ConvertTimeToUtc(new DateTime(2026, 11, 5, 19, 0, 0, DateTimeKind.Unspecified), _cairo);
+
+        AvailabilityCalculator.CheckSlot(state, onTheHour, onTheHour.AddHours(1), _now, _cairo).Should().BeNull();
+        AvailabilityCalculator.CheckSlot(state, onTheHour.AddMinutes(30), onTheHour.AddMinutes(90), _now, _cairo)
+            .Should().Be(SpecialScheduleErrors.InvalidDuration);
     }
 
     [Fact]
@@ -144,9 +167,10 @@ public sealed class SpecialScheduleTests
     [Fact]
     public void BookingRules_RejectInconsistentValues()
     {
-        BookingRules.Create(_venueId, null, 60, 120, 30, 60, 30, _now).IsSuccess.Should().BeTrue();
-        BookingRules.Create(_venueId, null, 45, 120, 30, 60, 30, _now).Error.Should().Be(SpecialScheduleErrors.InvalidRules);
-        BookingRules.Create(_venueId, null, 120, 60, 30, 60, 30, _now).Error.Should().Be(SpecialScheduleErrors.InvalidRules);
+        BookingRules.Create(_venueId, null, 60, 120, 60, 60, 30, _now).IsSuccess.Should().BeTrue();
+        BookingRules.Create(_venueId, null, 60, 120, 30, 60, 30, _now).Error.Should().Be(SpecialScheduleErrors.InvalidRules, "bookings go by the hour");
+        BookingRules.Create(_venueId, null, 90, 180, 60, 60, 30, _now).Error.Should().Be(SpecialScheduleErrors.InvalidRules, "durations are whole hours");
+        BookingRules.Create(_venueId, null, 120, 60, 60, 60, 30, _now).Error.Should().Be(SpecialScheduleErrors.InvalidRules);
         BookingRules.Create(_venueId, null, 60, 120, 20, 60, 30, _now).Error.Should().Be(SpecialScheduleErrors.InvalidRules);
     }
 

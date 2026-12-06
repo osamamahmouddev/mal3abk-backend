@@ -1,0 +1,7 @@
+# Historical findings, reviewed 2026-12-06. The WhatsApp OTP key was written into deploy-backend.yml in 155c761 and
+# removed later; it now comes only from the MALABAK_OTP_WHATSAPP_API_KEY secret. The owner chose to keep that key and
+# make the repository private instead of rotating it. Only these exact findings in that old commit are ignored: any new
+# secret, or this one added again anywhere else, still fails the scan.
+155c761d5f111da9dc1c18e40197284aafe713a7:.github/workflows/deploy-backend.yml:generic-api-key:53
+155c761d5f111da9dc1c18e40197284aafe713a7:.github/workflows/deploy-backend.yml:generic-api-key:79
+155c761d5f111da9dc1c18e40197284aafe713a7:.github/workflows/deploy-backend.yml:generic-api-key:148

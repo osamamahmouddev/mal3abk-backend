@@ -17,7 +17,8 @@
     "overrides": {
       "postcss": "^8.5.31",
       "@playwright/test": "^1.55.1",
-      "playwright": "^1.55.1"
+      "playwright": "^1.55.1",
+      "ws@>=7.0.0 <7.5.14": "^7.5.14"
     }
   }
 }

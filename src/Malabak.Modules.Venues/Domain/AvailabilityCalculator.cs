@@ -55,7 +55,7 @@ public static class AvailabilityCalculator
         var result = new List<DateTime>();
         foreach (var window in windows)
         {
-            for (var start = window.StartUtc; start.AddMinutes(rules.MinDurationMinutes) <= window.EndUtc; start = start.AddMinutes(rules.IncrementMinutes))
+            for (var start = FirstWholeHour(window.StartUtc); start.AddMinutes(rules.MinDurationMinutes) <= window.EndUtc; start = start.AddMinutes(rules.IncrementMinutes))
             {
                 if (start >= earliest && start <= latest)
                 {
@@ -95,8 +95,18 @@ public static class AvailabilityCalculator
             return SpecialScheduleErrors.Closed;
         }
 
-        return (startUtc - window.StartUtc).Ticks % increment.Ticks == 0 ? null : SpecialScheduleErrors.InvalidDuration;
+        // Bookings start on the hour (Cairo is a whole number of hours from UTC, so a UTC hour is a local hour).
+        return IsWholeHour(startUtc) ? null : SpecialScheduleErrors.InvalidDuration;
     }
+
+    /// <summary>The first start on the hour inside a window: a venue opening at 9:30 offers 10:00 first.</summary>
+    public static DateTime FirstWholeHour(DateTime utc)
+    {
+        var past = utc.Ticks % TimeSpan.TicksPerHour;
+        return past == 0 ? utc : new DateTime(utc.Ticks - past + TimeSpan.TicksPerHour, utc.Kind);
+    }
+
+    public static bool IsWholeHour(DateTime utc) => utc.Ticks % TimeSpan.TicksPerHour == 0;
 
     /// <summary>Whether an existing booking still fits the open hours (used for change-impact warnings).</summary>
     public static bool Fits(PitchScheduleState state, DateTime startUtc, DateTime endUtc, TimeZoneInfo timeZone) =>
