@@ -1065,6 +1065,9 @@ a {
     border-radius: 28px;
     align-items: stretch;
   }
+  .launch-actions .stores {
+    grid-template-columns: 1fr;
+  }
   .dash-side,
   .hide-m {
     display: none !important;
@@ -1198,6 +1201,44 @@ a {
 .store.primary:hover {
   transform: translateY(-3px) scale(1.02);
   box-shadow: 0 16px 36px -10px rgba(214, 59, 47, 0.85);
+}
+
+.launch-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+.launch-actions .stores {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.launch-actions .store {
+  min-width: 0;
+  justify-content: center;
+  padding-inline: 12px;
+}
+.venue-launch-link {
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid rgba(245, 182, 43, 0.65);
+  border-radius: 14px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+.venue-launch-link:hover {
+  background: rgba(245, 182, 43, 0.12);
+  color: var(--gold);
 }
 
 .card {

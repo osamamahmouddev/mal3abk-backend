@@ -28,13 +28,13 @@ No pnpm? From the repo root: `npm --prefix web/apps/landing run dev`.
 
 | Section | Anchor | Notes |
 |---|---|---|
-| Hero + app mockup | — | App Store / Google Play buttons say "قريباً" and scroll to the sign-up form |
+| Hero + app mockup | — | App Store / Google Play buttons open the live app listings |
 | How it works | `#how` | 3 steps |
 | Before / after, features | — | |
 | Teams & challenges | `#teams` | Ranking and challenge mockups |
 | For venue owners + plans | `#venues` | Dashboard mockup, monthly / yearly toggle, plan cards |
 | FAQ | `#faq` | Also emitted as `FAQPage` structured data for search engines |
-| Join (waitlist) | `#join` | Player / venue switch + Egyptian mobile number validation |
+| Download + venue signup | `#join` | Live app download buttons and direct venue dashboard signup |
 
 ## Files
 
@@ -49,11 +49,11 @@ src/
    ├─ Plans.tsx         # plan cards + monthly/yearly toggle (client)
    ├─ Faq.tsx           # accordion (client)
    ├─ faqItems.ts       # FAQ content — used by the accordion and the structured data
-   └─ JoinForm.tsx      # waitlist form (client)
+   └─ JoinForm.tsx      # legacy waitlist form (client)
 ```
 
 ## Not done yet
 
-- **The waitlist form doesn't send anything.** It validates the number and shows the success state, but there is no API endpoint to store it yet — see the `TODO` in `JoinForm.tsx`. When it's added, the API's CORS policy (`src/Malabak.Api/Program.cs`) must also allow `http://localhost:3002` (or the request should go through a Next.js route handler).
+- **The legacy waitlist form is no longer mounted on the landing page.** The live page sends players to the app stores and venue owners to the dashboard.
 - **Prices** are `[السعر]` placeholders, as in the design.
-- **Store links** point to the sign-up form until the apps are published.
+- **The app is live.** Store links open the published App Store and Google Play listings; venue owners can register through the dashboard.
