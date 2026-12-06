@@ -250,7 +250,7 @@ public sealed class AdminAuthTests
 
         // Throttled temporarily right after hitting the threshold
         (await handlers.HandleAsync(new AdminLoginCommand(_email, _password, null, null, null, null)))
-            .Error.Should().Be(PasswordAuthErrors.Throttled);
+            .Error.Code.Should().Be(PasswordAuthErrors.Throttled.Code);
 
         // Once the temporary throttle window expires, login succeeds even without a Turnstile token
         _clock.UtcNow = _clock.UtcNow.AddMinutes(5);
