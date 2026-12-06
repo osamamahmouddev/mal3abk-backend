@@ -139,6 +139,12 @@ public sealed class AdminAuthHandlers :
             return Result.Failure<AdminLoginResponse>(PasswordAuthErrors.Throttled);
         }
 
+        if (!string.IsNullOrWhiteSpace(command.TurnstileToken)
+            && !await _turnstile.ValidateTokenAsync(command.TurnstileToken, command.RemoteIp, cancellationToken))
+        {
+            return Result.Failure<AdminLoginResponse>(PasswordAuthErrors.CaptchaRequired);
+        }
+
         if (_hasher.Verify(user.PasswordHash, command.Password ?? string.Empty) == PasswordVerification.Failed
             || !user.Roles.Any(AdminRoles.Contains) || !user.IsEmailConfirmed)
         {
