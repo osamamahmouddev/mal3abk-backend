@@ -8,6 +8,7 @@ import { APP_STORE_URL, VENUE_DASHBOARD_URL } from "@/lib/links";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { Check, Star, X } from "lucide-react";
 
+
 const toArabicDigits = (v: string | number) => String(v).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
 const STEPS: [string, string][] = [
