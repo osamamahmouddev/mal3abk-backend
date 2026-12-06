@@ -2,9 +2,9 @@
 
 import React, { useEffect, useState, useTransition } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Copy, Download, KeyRound, Loader2, ShieldCheck, ShieldOff, TriangleAlert } from "lucide-react";
+import { Check, Copy, Download, Eye, EyeOff, KeyRound, Loader2, Lock, ShieldCheck, ShieldOff, TriangleAlert } from "lucide-react";
 import { Page, PageHeader, Pill, btnDanger, btnOutline, btnPrimary, card, inputClass, muted, toArabicDigits } from "@/components/ui";
-import { beginTotpSetup, confirmTotpEnrollment, disableTotp, twoFactorStatus } from "@/app/auth-actions";
+import { beginTotpSetup, changeAdminPassword, confirmTotpEnrollment, disableTotp, twoFactorStatus } from "@/app/auth-actions";
 
 type Status = { enabled: boolean; recoveryCodesLeft: number };
 type Step = "idle" | "setup" | "codes" | "disable";
@@ -24,6 +24,15 @@ export default function AccountSecurityPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  // Change password state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwNotice, setPwNotice] = useState<string | null>(null);
+  const [pwPending, startPwTransition] = useTransition();
 
   const load = () =>
     twoFactorStatus().then((r) => {
@@ -71,6 +80,35 @@ export default function AccountSecurityPage() {
       reset();
       setNotice("اتقفل التحقق بخطوتين. الدخول دلوقتي بالإيميل وكلمة السر بس.");
       await load();
+    });
+  };
+
+  const submitPasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError(null);
+    setPwNotice(null);
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPwError("اكتب كلمة السر الحالية والجديدة وتأكيدها.");
+      return;
+    }
+    if (newPassword.length < 10) {
+      setPwError("كلمة السر الجديدة لازم تكون ١٠ حروف على الأقل.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError("كلمة السر الجديدة وتأكيدها مش متطابقين.");
+      return;
+    }
+    startPwTransition(async () => {
+      const r = await changeAdminPassword({ currentPassword, newPassword });
+      if (!r.ok) {
+        setPwError(r.message ?? "مقدرناش نغيّر كلمة السر.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPwNotice("تم تغيير كلمة السر بنجاح، واتسجل الخروج من كل الجلسات التانية.");
     });
   };
 
@@ -258,6 +296,100 @@ export default function AccountSecurityPage() {
           )}
         </section>
       )}
+
+      <section className={`${card} rounded-[20px] p-5 flex flex-col gap-4 animate-fade-in-up`}>
+        <div className="flex items-start gap-3.5">
+          <span className="grid place-items-center size-12 rounded-2xl shrink-0 bg-[#EEF0F5] text-[#0A1330]">
+            <Lock className="size-6" />
+          </span>
+          <div className="flex-1 flex flex-col gap-1">
+            <h2 className="text-[17px] font-bold">تغيير كلمة السر</h2>
+            <p className={`text-sm ${muted} leading-relaxed`}>
+              اكتب كلمة السر الحالية وبعدين اختار كلمة سر جديدة (١٠ حروف على الأقل). عند الحفظ هيتسجل الخروج من كل الجلسات التانية.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={submitPasswordChange} className="flex flex-col gap-3 border-t border-[#EEF0F5] pt-4" noValidate>
+          <label className="flex flex-col gap-1.5 text-[13px] font-bold">
+            <span>كلمة السر الحالية</span>
+            <div className="relative">
+              <input
+                type={showPasswords ? "text" : "password"}
+                dir="ltr"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => {
+                  setCurrentPassword(e.target.value);
+                  setPwError(null);
+                  setPwNotice(null);
+                }}
+                className={`${inputClass} pe-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasswords((v) => !v)}
+                aria-label={showPasswords ? "إخفاء كلمات السر" : "إظهار كلمات السر"}
+                className="absolute inset-y-0 end-2.5 grid place-items-center text-[#5B6475] hover:text-[#0A1330]"
+              >
+                {showPasswords ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </label>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold">
+              <span>كلمة السر الجديدة</span>
+              <input
+                type={showPasswords ? "text" : "password"}
+                dir="ltr"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  setPwError(null);
+                  setPwNotice(null);
+                }}
+                className={inputClass}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold">
+              <span>تأكيد كلمة السر الجديدة</span>
+              <input
+                type={showPasswords ? "text" : "password"}
+                dir="ltr"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  setPwError(null);
+                  setPwNotice(null);
+                }}
+                className={inputClass}
+              />
+            </label>
+          </div>
+
+          {pwError && (
+            <div role="alert" className="rounded-xl px-3 py-2 bg-[#FDECEA] text-[13px] font-semibold text-[#A8261C] flex items-center gap-1.5 animate-fade-in">
+              <TriangleAlert className="size-4 shrink-0" />
+              {pwError}
+            </div>
+          )}
+
+          {pwNotice && (
+            <div role="status" className="rounded-xl px-3.5 py-2.5 bg-[#E5F5EB] text-[#1B6E3E] text-[13px] font-semibold animate-fade-in">
+              {pwNotice}
+            </div>
+          )}
+
+          <button type="submit" disabled={pwPending} className={`${btnPrimary} self-start`}>
+            {pwPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+            حفظ كلمة السر الجديدة
+          </button>
+        </form>
+      </section>
     </Page>
   );
 }
