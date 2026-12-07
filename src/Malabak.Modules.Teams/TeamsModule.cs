@@ -34,7 +34,9 @@ public static class TeamsModule
         services.AddScoped<ITeamSlugGenerator, TeamSlugGenerator>();
         services.AddScoped<Malabak.SharedKernel.Contracts.ITrashProvider, Application.Trash.TeamTrashProvider>();
         services.AddScoped<ITeamInviteCodeGenerator, TeamInviteCodeGenerator>();
-        services.AddScoped<Malabak.SharedKernel.Contracts.ITeamCaptaincyChecker, TeamCaptaincyChecker>();
+        services.AddScoped<TeamCaptaincyChecker>();
+        services.AddScoped<Malabak.SharedKernel.Contracts.ITeamCaptaincyChecker>(sp => sp.GetRequiredService<TeamCaptaincyChecker>());
+        services.AddScoped<Malabak.SharedKernel.Contracts.ITeamMembershipChecker>(sp => sp.GetRequiredService<TeamCaptaincyChecker>());
         services.AddScoped<Malabak.SharedKernel.Contracts.IUserActivityProvider, Application.Admin.TeamUserActivityProvider>();
         services.AddScoped<Application.Admin.AdminTeamModerationService>();
         services.AddScoped<Malabak.SharedKernel.Contracts.ITeamMatchResultRecorder, TeamMatchResultRecorder>();

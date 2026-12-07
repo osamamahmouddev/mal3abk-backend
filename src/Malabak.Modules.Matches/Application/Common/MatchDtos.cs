@@ -30,7 +30,12 @@ public sealed record MatchDto(
     DateTime? DisputedAtUtc,
     string? BookingDeepLink,
     string? Notes,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    bool IsExternalVenue = false,
+    ExternalVenueDto? ExternalVenue = null,
+    string VenueBookingStatus = nameof(Domain.VenueBookingStatus.NotRequired),
+    Guid? VenueBookedByTeamId = null,
+    DateTime? VenueBookedAtUtc = null);
 
 public sealed record SubmitMatchResultRequest(
     int HomeScore,
@@ -62,7 +67,8 @@ public sealed record ScheduleMatchRequest(
     Guid? VenueId = null,
     string? VenueName = null,
     Guid? BookingId = null,
-    string? Notes = null);
+    string? Notes = null,
+    ExternalVenueRequest? ExternalVenue = null);
 
 public sealed record CancelMatchRequest(
     string? Reason);

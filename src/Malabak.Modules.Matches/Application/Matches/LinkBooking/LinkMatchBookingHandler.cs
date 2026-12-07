@@ -61,6 +61,6 @@ public sealed class LinkMatchBookingHandler : ICommandHandler<LinkMatchBookingCo
         var homeTeamName = await _captaincyChecker.GetTeamNameAsync(match.HomeTeamId, cancellationToken) ?? "Home Team";
         var awayTeamName = await _captaincyChecker.GetTeamNameAsync(match.AwayTeamId, cancellationToken) ?? "Away Team";
 
-        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName));
+        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName, showVenueContact: true));
     }
 }

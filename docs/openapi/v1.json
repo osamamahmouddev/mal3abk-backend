@@ -16593,6 +16593,228 @@
         }
       }
     },
+    "/api/v1/matches/{id}/venue-booking/confirm": {
+      "post": {
+        "tags": [
+          "Matches"
+        ],
+        "summary": "Mark the external venue as booked after calling it (any member of either team)",
+        "operationId": "ConfirmMatchVenueBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (Validation failure, invalid inputs)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Missing or expired JWT access token)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Insufficient role or permissions)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (Resource does not exist)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Concurrent update or duplicate idempotency in flight)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (Business rule violation or payload mismatch)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (Rate limit exceeded, check Retry-After header)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/matches/{id}/venue-booking/reopen": {
+      "post": {
+        "tags": [
+          "Matches"
+        ],
+        "summary": "Say the external venue\u0027s booking fell through so the teams rebook (any member of either team)",
+        "operationId": "ReopenMatchVenueBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (Validation failure, invalid inputs)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Missing or expired JWT access token)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Insufficient role or permissions)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (Resource does not exist)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Concurrent update or duplicate idempotency in flight)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (Business rule violation or payload mismatch)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (Rate limit exceeded, check Retry-After header)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/matches/{id}/results": {
       "post": {
         "tags": [
@@ -38680,6 +38902,56 @@
         },
         "additionalProperties": false
       },
+      "ExternalVenueDto": {
+        "required": [
+          "latitude",
+          "longitude",
+          "name",
+          "phoneNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "phoneNumber": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExternalVenueRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "FairPlayPenaltyType": {
         "enum": [
           0,
@@ -39573,11 +39845,13 @@
           "homeTeamId",
           "homeTeamName",
           "id",
+          "isExternalVenue",
           "outcome",
           "resultStatus",
           "scheduledEndUtc",
           "scheduledStartUtc",
-          "status"
+          "status",
+          "venueBookingStatus"
         ],
         "type": "object",
         "properties": {
@@ -39679,6 +39953,25 @@
           "createdAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "isExternalVenue": {
+            "type": "boolean"
+          },
+          "externalVenue": {
+            "$ref": "#/components/schemas/ExternalVenueDto"
+          },
+          "venueBookingStatus": {
+            "type": "string"
+          },
+          "venueBookedByTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "venueBookedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -42040,6 +42333,9 @@
           "declineReason": {
             "type": "string",
             "nullable": true
+          },
+          "newExternalVenue": {
+            "$ref": "#/components/schemas/ExternalVenueRequest"
           }
         },
         "additionalProperties": false
@@ -42306,6 +42602,9 @@
           "notes": {
             "type": "string",
             "nullable": true
+          },
+          "externalVenue": {
+            "$ref": "#/components/schemas/ExternalVenueRequest"
           }
         },
         "additionalProperties": false
@@ -42494,6 +42793,9 @@
           "notes": {
             "type": "string",
             "nullable": true
+          },
+          "externalVenue": {
+            "$ref": "#/components/schemas/ExternalVenueRequest"
           }
         },
         "additionalProperties": false
@@ -43128,6 +43430,9 @@
           "createdAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "proposedExternalVenue": {
+            "$ref": "#/components/schemas/ExternalVenueDto"
           }
         },
         "additionalProperties": false

@@ -4,8 +4,13 @@ namespace Malabak.Modules.Matches.Application.Common;
 
 public static class MatchMapper
 {
-    public static MatchDto ToDto(Match match, string homeTeamName, string awayTeamName)
+    /// <param name="showVenueContact">
+    /// True for members of the two teams and staff: they see where an external venue is and its number. Everyone else
+    /// sees only its name.
+    /// </param>
+    public static MatchDto ToDto(Match match, string homeTeamName, string awayTeamName, bool showVenueContact)
     {
+        var external = match.ExternalVenue;
         return new MatchDto(
             match.Id,
             match.ChallengeId,
@@ -30,6 +35,28 @@ public static class MatchMapper
             match.DisputedAtUtc,
             match.GetBookingDeepLink(),
             match.Notes,
-            match.CreatedAtUtc);
+            match.CreatedAtUtc,
+            external is not null,
+            showVenueContact && external is not null ? ToDto(external) : null,
+            match.VenueBookingStatus.ToString(),
+            match.VenueBookedByTeamId,
+            match.VenueBookedAtUtc);
+    }
+
+    public static ExternalVenueDto ToDto(ExternalVenue venue) =>
+        new(venue.Name, venue.Latitude, venue.Longitude, venue.PhoneNumber);
+
+    /// <summary>Validates an external venue from a request; success with null when none was given.</summary>
+    public static SharedKernel.Result<ExternalVenue?> ToExternalVenue(ExternalVenueRequest? request)
+    {
+        if (request is null)
+        {
+            return SharedKernel.Result.Success<ExternalVenue?>(null);
+        }
+
+        var venue = ExternalVenue.Create(request.Name, request.Latitude, request.Longitude, request.PhoneNumber);
+        return venue.IsSuccess
+            ? SharedKernel.Result.Success<ExternalVenue?>(venue.Value)
+            : SharedKernel.Result.Failure<ExternalVenue?>(venue.Error);
     }
 }

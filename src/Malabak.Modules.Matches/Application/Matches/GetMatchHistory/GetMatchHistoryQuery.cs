@@ -8,4 +8,5 @@ public sealed record GetMatchHistoryQuery(
     Guid? TeamId = null,
     MatchStatus? Status = null,
     int Page = 1,
-    int PageSize = 20) : IQuery<Result<PagedList<MatchDto>>>;
+    int PageSize = 20,
+    Guid? ViewerPlayerId = null) : IQuery<Result<PagedList<MatchDto>>>;

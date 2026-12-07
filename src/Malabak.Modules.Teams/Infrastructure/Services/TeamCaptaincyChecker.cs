@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Malabak.Modules.Teams.Infrastructure.Services;
 
-public sealed class TeamCaptaincyChecker : ITeamCaptaincyChecker
+public sealed class TeamCaptaincyChecker : ITeamCaptaincyChecker, ITeamMembershipChecker
 {
     private readonly ITeamsDbContext _dbContext;
 
@@ -25,6 +25,27 @@ public sealed class TeamCaptaincyChecker : ITeamCaptaincyChecker
                         // A suspended team (TASK-705) cannot act through its captains: no challenges, results or bookings.
                         && _dbContext.Teams.Any(t => t.Id == teamId && t.SuspendedAtUtc == null),
                 cancellationToken);
+    }
+
+    public async Task<bool> IsActiveMemberAsync(Guid teamId, Guid playerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.TeamMembers
+            .AsNoTracking()
+            .AnyAsync(m => m.TeamId == teamId
+                        && m.PlayerId == playerId
+                        && m.IsActive
+                        && _dbContext.Teams.Any(t => t.Id == teamId && t.SuspendedAtUtc == null),
+                cancellationToken);
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetActiveTeamIdsAsync(Guid playerId, CancellationToken cancellationToken = default)
+    {
+        var teamIds = await _dbContext.TeamMembers
+            .AsNoTracking()
+            .Where(m => m.PlayerId == playerId && m.IsActive)
+            .Select(m => m.TeamId)
+            .ToListAsync(cancellationToken);
+        return teamIds.ToHashSet();
     }
 
     public async Task<Guid?> GetCaptainPlayerIdAsync(Guid teamId, CancellationToken cancellationToken = default)

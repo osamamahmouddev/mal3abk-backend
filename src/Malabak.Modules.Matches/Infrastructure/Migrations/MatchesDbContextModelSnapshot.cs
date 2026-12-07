@@ -138,12 +138,34 @@ namespace Malabak.Modules.Matches.Infrastructure.Migrations
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("VenueBookedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VenueBookedByPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VenueBookedByTeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("VenueBookingStatus")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("VenueId")
                         .HasColumnType("uuid");
+
+                    b.Property<double?>("VenueLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("VenueLongitude")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("VenueName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("VenuePhone")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.HasKey("Id");
 
@@ -291,9 +313,19 @@ namespace Malabak.Modules.Matches.Infrastructure.Migrations
                     b.Property<Guid?>("ProposedVenueId")
                         .HasColumnType("uuid");
 
+                    b.Property<double?>("ProposedVenueLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("ProposedVenueLongitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("ProposedVenueName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ProposedVenuePhone")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()

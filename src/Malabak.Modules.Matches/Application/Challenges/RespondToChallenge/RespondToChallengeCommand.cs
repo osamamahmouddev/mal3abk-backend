@@ -14,4 +14,5 @@ public sealed record RespondToChallengeCommand(
     Guid? NewProposedVenueId = null,
     string? NewProposedVenueName = null,
     string? Notes = null,
-    string? DeclineReason = null) : ICommand<Result<TeamChallengeDto>>;
+    string? DeclineReason = null,
+    ExternalVenueRequest? NewExternalVenue = null) : ICommand<Result<TeamChallengeDto>>;
