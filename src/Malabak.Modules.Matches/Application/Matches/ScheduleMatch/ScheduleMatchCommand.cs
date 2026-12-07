@@ -13,4 +13,5 @@ public sealed record ScheduleMatchCommand(
     string? VenueName,
     Guid? BookingId,
     string? Notes,
-    Guid CallerPlayerId) : ICommand<Result<MatchDto>>;
+    Guid CallerPlayerId,
+    ExternalVenueRequest? ExternalVenue = null) : ICommand<Result<MatchDto>>;

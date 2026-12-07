@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
-import { CalendarClock, Download, MapPin, MessageCircle, NotebookPen, Phone, PhoneCall, Plus, UserPlus } from "lucide-react";
+import { CalendarClock, Download, MapPin, MessageCircle, NotebookPen, Phone, PhoneCall, Plus, UserPlus, Users } from "lucide-react";
 import { Page, PageHeader, Pill, ReasonModal, type ReasonRequest, SearchBox, btnOutline, btnPrimary, btnSmall, card, muted, toArabicDigits } from "@/components/ui";
 import { Drawer, Field, QueryState, Section, TextInput, fmtDate, fmtDateTime, useNotice } from "@/components/admin";
 import { api, unwrap } from "@/lib/api";
@@ -22,7 +22,12 @@ const STAGES: { key: StageKey; value: Schemas["CrmStage"]; label: string; dot: s
   { key: "Lost", value: 5, label: "مش مهتم", dot: "bg-rose-400" },
 ];
 const STAGE = Object.fromEntries(STAGES.map((s) => [s.key, s])) as Record<StageKey, (typeof STAGES)[number]>;
-const SOURCE: Record<string, string> = { Manual: "إضافة يدوي", Waitlist: "قائمة الانتظار", Referral: "ترشيح", Event: "فعالية" };
+const SOURCE: Record<string, string> = { Manual: "إضافة يدوي", Waitlist: "قائمة الانتظار", Referral: "ترشيح", Event: "فعالية", ExternalVenue: "ملعب من ماتشات الفرق" };
+/** CrmSource.ExternalVenue: a pitch outside Malabak where teams played their matches. */
+const EXTERNAL_VENUE_SOURCE: Schemas["CrmSource"] = 4;
+
+type ExternalVenue = Schemas["AdminExternalVenueItem"];
+type Prefill = { venueName: string; phone: string; source: Schemas["CrmSource"] };
 const NOTE_KIND: Record<string, string> = { Note: "ملاحظة", Call: "مكالمة", StageChange: "تغيير مرحلة" };
 
 const cairoDate = (iso: string | Date) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
@@ -76,7 +81,8 @@ export default function CrmPage() {
   const [dueOnly, setDueOnly] = useState(false);
   const [showLost, setShowLost] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Prefill | null | false>(false);
+  const [showExternal, setShowExternal] = useState(false);
   const [region, setRegion] = useState<string | null>(null);
   const [newRegions, setNewRegions] = useState<string[]>([]);
   const [namingRegion, setNamingRegion] = useState(false);
@@ -158,7 +164,11 @@ export default function CrmPage() {
               {importWaitlist.isPending ? "جاري…" : `استيراد ${toArabicDigits(waiting)} من قائمة الانتظار`}
             </button>
           )}
-          <button type="button" className={btnPrimary} onClick={() => setAdding(true)}>
+          <button type="button" className={btnOutline} onClick={() => setShowExternal(true)}>
+            <MapPin className="size-4" />
+            ملاعب الفرق
+          </button>
+          <button type="button" className={btnPrimary} onClick={() => setAdding(null)}>
             <UserPlus className="size-4" />
             عميل جديد
           </button>
@@ -213,7 +223,7 @@ export default function CrmPage() {
         emptyTitle={current === ALL || current === NONE ? "لسه مفيش عملاء" : `لسه مفيش عملاء في ${current}`}
         emptyDescription="ضيف أول صاحب ملعب بتكلمه، أو استورد اللي سابوا رقمهم في صفحة الهبوط."
         emptyIcon="users"
-        emptyAction={{ label: "عميل جديد", onClick: () => setAdding(true) }}
+        emptyAction={{ label: "عميل جديد", onClick: () => setAdding(null) }}
       >
         {() => (
           <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
@@ -236,10 +246,11 @@ export default function CrmPage() {
         )}
       </QueryState>
 
-      {adding && (
+      {adding !== false && (
         <NewContactDrawer
           regions={regionNames}
           defaultRegion={current === ALL || current === NONE ? "" : current}
+          prefill={adding}
           onClose={() => setAdding(false)}
           onCreated={(id) => {
             setAdding(false);
@@ -248,6 +259,14 @@ export default function CrmPage() {
         />
       )}
       <ContactDrawer contactId={selected} regions={regionNames} onClose={() => setSelected(null)} />
+      <ExternalVenuesDrawer
+        open={showExternal}
+        onClose={() => setShowExternal(false)}
+        onAdd={(v) => {
+          setShowExternal(false);
+          setAdding({ venueName: v.name, phone: v.phoneNumber, source: EXTERNAL_VENUE_SOURCE });
+        }}
+      />
       {namingRegion && (
         <NewRegionModal
           onClose={() => setNamingRegion(false)}
@@ -356,17 +375,26 @@ function ContactCard({ contact: c, showRegion, onOpen }: { contact: Contact; sho
 function NewContactDrawer({
   regions,
   defaultRegion,
+  prefill,
   onClose,
   onCreated,
 }: {
   regions: string[];
   defaultRegion: string;
+  prefill?: Prefill | null;
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
   const queryClient = useQueryClient();
   const notice = useNotice();
-  const [form, setForm] = useState({ name: "", phone: "", venueName: "", area: "", region: defaultRegion, followUp: "" });
+  const [form, setForm] = useState({
+    name: "",
+    phone: prefill?.phone ?? "",
+    venueName: prefill?.venueName ?? "",
+    area: "",
+    region: defaultRegion,
+    followUp: "",
+  });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
   const create = useMutation({
@@ -380,6 +408,7 @@ function NewContactDrawer({
             area: form.area.trim() || null,
             region: form.region.trim() || null,
             nextFollowUpAtUtc: followUpIso(form.followUp),
+            source: prefill?.source,
           },
         }),
       ),
@@ -427,6 +456,75 @@ function NewContactDrawer({
           {create.isPending ? "جاري…" : "إضافة"}
         </button>
       </form>
+    </Drawer>
+  );
+}
+
+/** Pitches outside Malabak where teams played: owners the venue team can call, busiest first. */
+function ExternalVenuesDrawer({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (venue: ExternalVenue) => void }) {
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setQ(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const venues = useQuery({
+    queryKey: ["crm-external-venues", q],
+    enabled: open,
+    queryFn: () => unwrap(api.GET("/api/v1/admin/crm/external-venues", { params: { query: { q: q || undefined, pageSize: 100 } } })),
+  });
+
+  return (
+    <Drawer title="ملاعب الفرق برّه ملعبك" open={open} onClose={onClose}>
+      <p className={`text-[13px] ${muted}`}>ملاعب الفرق اتفقت تلعب فيها وهي مش على ملعبك. الأكتر استخدامًا فوق: دول أول ناس نكلمهم.</p>
+      <SearchBox value={search} onChange={setSearch} placeholder="اسم الملعب أو رقمه" />
+      <QueryState
+        query={venues}
+        isEmpty={(d) => d.total === 0}
+        emptyTitle={q ? "مفيش ملعب بالاسم أو الرقم ده" : "لسه مفيش فرق لعبت برّه ملعبك"}
+        emptyDescription="أول ما فريقين يتفقوا على ملعب مش على ملعبك، هيظهر هنا."
+        emptyIcon="users"
+      >
+        {(d) => (
+          <ul className="flex flex-col gap-2">
+            {d.items.map((v) => (
+              <li key={v.phoneNumber} className={`${card} rounded-2xl p-3 flex flex-col gap-1.5`}>
+                <div className="flex items-start justify-between gap-2">
+                  <strong className="text-[14px] text-slate-900">{v.name}</strong>
+                  {v.inCrm ? <Pill tone="ok">في المتابعة</Pill> : null}
+                </div>
+                <span className={`text-[12px] ${muted} flex items-center gap-1`}>
+                  <Users className="size-3.5" />
+                  {toArabicDigits(v.matchCount)} ماتش · {toArabicDigits(v.teamCount)} فريق · آخر ماتش {fmtDate(v.lastMatchUtc)}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a className={`${btnSmall} border border-slate-200`} href={`tel:${v.phoneNumber}`} dir="ltr">
+                    <PhoneCall className="size-3.5" />
+                    {v.phoneNumber}
+                  </a>
+                  <a
+                    className={`${btnSmall} border border-slate-200`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${v.latitude},${v.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MapPin className="size-3.5" />
+                    الخريطة
+                  </a>
+                  {!v.inCrm && (
+                    <button type="button" className={`${btnSmall} !bg-brand-red !border-brand-red !text-white hover:!bg-brand-red-hover`} onClick={() => onAdd(v)}>
+                      <UserPlus className="size-3.5" />
+                      أضف للمتابعة
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
     </Drawer>
   );
 }

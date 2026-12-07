@@ -41,7 +41,8 @@ public static class ChallengeEndpoints
                 request.ProposedPitchId,
                 request.ProposedVenueId,
                 request.ProposedVenueName,
-                request.Notes);
+                request.Notes,
+                request.ExternalVenue);
 
             var result = await handler.HandleAsync(command, ct);
             return ToResult(result, StatusCodes.Status201Created, result.IsSuccess ? $"/api/v1/matches/challenges/{result.Value.Id}" : null);
@@ -69,7 +70,8 @@ public static class ChallengeEndpoints
                 request.NewProposedVenueId,
                 request.NewProposedVenueName,
                 request.Notes,
-                request.DeclineReason);
+                request.DeclineReason,
+                request.NewExternalVenue);
 
             var result = await handler.HandleAsync(command, ct);
             return ToResult(result);

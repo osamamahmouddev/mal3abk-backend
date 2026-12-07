@@ -17,15 +17,18 @@ public sealed class GetUpcomingMatchesHandler : IQueryHandler<GetUpcomingMatches
     private readonly IMatchesDbContext _dbContext;
     private readonly ITeamCaptaincyChecker _captaincyChecker;
     private readonly IClock _clock;
+    private readonly ITeamMembershipChecker? _membership;
 
     public GetUpcomingMatchesHandler(
         IMatchesDbContext dbContext,
         ITeamCaptaincyChecker captaincyChecker,
-        IClock clock)
+        IClock clock,
+        ITeamMembershipChecker? membership = null)
     {
         _dbContext = dbContext;
         _captaincyChecker = captaincyChecker;
         _clock = clock;
+        _membership = membership;
     }
 
     public async Task<Result<PagedList<MatchDto>>> HandleAsync(GetUpcomingMatchesQuery query, CancellationToken cancellationToken = default)
@@ -53,12 +56,13 @@ public sealed class GetUpcomingMatchesHandler : IQueryHandler<GetUpcomingMatches
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
+        var viewerTeams = await ViewerTeams.GetAsync(_membership, query.ViewerPlayerId, cancellationToken);
         var dtoList = new List<MatchDto>(matches.Count);
         foreach (var match in matches)
         {
             var homeTeamName = await _captaincyChecker.GetTeamNameAsync(match.HomeTeamId, cancellationToken) ?? "Home Team";
             var awayTeamName = await _captaincyChecker.GetTeamNameAsync(match.AwayTeamId, cancellationToken) ?? "Away Team";
-            dtoList.Add(MatchMapper.ToDto(match, homeTeamName, awayTeamName));
+            dtoList.Add(MatchMapper.ToDto(match, homeTeamName, awayTeamName, viewerTeams.Plays(match)));
         }
 
         return Result.Success(new PagedList<MatchDto>(dtoList, totalCount, page, pageSize));

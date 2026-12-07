@@ -38,6 +38,12 @@ public sealed class SendChallengeHandler : ICommandHandler<SendChallengeCommand,
             return Result.Failure<TeamChallengeDto>(ChallengeErrors.TargetNotOpenForChallenges);
         }
 
+        var externalVenue = MatchMapper.ToExternalVenue(command.ExternalVenue);
+        if (externalVenue.IsFailure)
+        {
+            return Result.Failure<TeamChallengeDto>(externalVenue.Error);
+        }
+
         var challengeId = Guid.NewGuid();
         var createResult = TeamChallenge.Create(
             challengeId,
@@ -50,7 +56,8 @@ public sealed class SendChallengeHandler : ICommandHandler<SendChallengeCommand,
             command.ProposedPitchId,
             command.ProposedVenueId,
             command.ProposedVenueName,
-            command.Notes);
+            command.Notes,
+            externalVenue.Value);
 
         if (!createResult.IsSuccess)
         {

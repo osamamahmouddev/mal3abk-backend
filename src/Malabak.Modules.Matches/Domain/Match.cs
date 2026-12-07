@@ -18,6 +18,13 @@ public sealed class Match : Entity<Guid>
     public Guid? PitchId { get; private set; }
     public Guid? VenueId { get; private set; }
     public string? VenueName { get; private set; }
+    public string? VenuePhone { get; private set; }
+    public double? VenueLatitude { get; private set; }
+    public double? VenueLongitude { get; private set; }
+    public VenueBookingStatus VenueBookingStatus { get; private set; }
+    public Guid? VenueBookedByTeamId { get; private set; }
+    public Guid? VenueBookedByPlayerId { get; private set; }
+    public DateTime? VenueBookedAtUtc { get; private set; }
     public DateTime ScheduledStartUtc { get; private set; }
     public DateTime ScheduledEndUtc { get; private set; }
     public int DurationMinutes { get; private set; }
@@ -55,6 +62,12 @@ public sealed class Match : Entity<Guid>
     {
     }
 
+    /// <summary>The venue when it is not on Malabak (booked by the teams by phone); null otherwise.</summary>
+    public ExternalVenue? ExternalVenue =>
+        VenueLatitude is { } lat && VenueLongitude is { } lng && VenuePhone is { } phone
+            ? new ExternalVenue(VenueName ?? string.Empty, lat, lng, phone)
+            : null;
+
     public static Result<Match> Schedule(
         Guid? challengeId,
         Guid homeTeamId,
@@ -66,7 +79,8 @@ public sealed class Match : Entity<Guid>
         string? venueName,
         Guid? bookingId,
         string? notes,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        ExternalVenue? externalVenue = null)
     {
         if (homeTeamId == Guid.Empty || awayTeamId == Guid.Empty)
         {
@@ -88,6 +102,11 @@ public sealed class Match : Entity<Guid>
             return Result.Failure<Match>(MatchErrors.InvalidScheduledTime);
         }
 
+        if (externalVenue is not null && (venueId.HasValue || pitchId.HasValue))
+        {
+            return Result.Failure<Match>(ExternalVenueErrors.VenueConflict);
+        }
+
         var match = new Match
         {
             Id = Guid.NewGuid(),
@@ -99,7 +118,11 @@ public sealed class Match : Entity<Guid>
             ScheduledEndUtc = scheduledStartUtc.AddMinutes(durationMinutes),
             PitchId = pitchId,
             VenueId = venueId,
-            VenueName = venueName?.Trim(),
+            VenueName = externalVenue?.Name ?? venueName?.Trim(),
+            VenuePhone = externalVenue?.PhoneNumber,
+            VenueLatitude = externalVenue?.Latitude,
+            VenueLongitude = externalVenue?.Longitude,
+            VenueBookingStatus = externalVenue is null ? VenueBookingStatus.NotRequired : VenueBookingStatus.Pending,
             BookingId = bookingId,
             Status = MatchStatus.Scheduled,
             Outcome = MatchOutcome.None,
@@ -133,6 +156,68 @@ public sealed class Match : Entity<Guid>
         BookingId = bookingId;
         UpdatedAtUtc = nowUtc;
         return Result.Success();
+    }
+
+    /// <summary>
+    /// A member of either team says the external pitch is booked (they called the venue). Membership is checked by the
+    /// caller; this checks the team takes part and the match is still to be played.
+    /// </summary>
+    public Result ConfirmVenueBooking(Guid teamId, Guid playerId, DateTime nowUtc)
+    {
+        var check = CheckVenueBookingChange(teamId);
+        if (check.IsFailure)
+        {
+            return check;
+        }
+
+        if (VenueBookingStatus == VenueBookingStatus.Confirmed)
+        {
+            return Result.Failure(ExternalVenueErrors.AlreadyConfirmed);
+        }
+
+        VenueBookingStatus = VenueBookingStatus.Confirmed;
+        VenueBookedByTeamId = teamId;
+        VenueBookedByPlayerId = playerId;
+        VenueBookedAtUtc = nowUtc;
+        UpdatedAtUtc = nowUtc;
+        return Result.Success();
+    }
+
+    /// <summary>The venue dropped the booking: back to waiting for one, so the teams know to sort it out.</summary>
+    public Result ReopenVenueBooking(Guid teamId, DateTime nowUtc)
+    {
+        var check = CheckVenueBookingChange(teamId);
+        if (check.IsFailure)
+        {
+            return check;
+        }
+
+        if (VenueBookingStatus != VenueBookingStatus.Confirmed)
+        {
+            return Result.Failure(ExternalVenueErrors.NotConfirmed);
+        }
+
+        VenueBookingStatus = VenueBookingStatus.Pending;
+        VenueBookedByTeamId = null;
+        VenueBookedByPlayerId = null;
+        VenueBookedAtUtc = null;
+        UpdatedAtUtc = nowUtc;
+        return Result.Success();
+    }
+
+    private Result CheckVenueBookingChange(Guid teamId)
+    {
+        if (teamId != HomeTeamId && teamId != AwayTeamId)
+        {
+            return Result.Failure(ExternalVenueErrors.NotTeamMember);
+        }
+
+        if (ExternalVenue is null)
+        {
+            return Result.Failure(ExternalVenueErrors.NotExternal);
+        }
+
+        return Status == MatchStatus.Scheduled ? Result.Success() : Result.Failure(MatchErrors.InvalidStatus);
     }
 
     public Result Cancel(Guid callerTeamId, string? reason, DateTime nowUtc)

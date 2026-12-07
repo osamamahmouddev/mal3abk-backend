@@ -33,6 +33,12 @@ public sealed class ScheduleMatchHandler : ICommandHandler<ScheduleMatchCommand,
             return Result.Failure<MatchDto>(MatchErrors.NotAuthorizedCaptain);
         }
 
+        var externalVenue = MatchMapper.ToExternalVenue(command.ExternalVenue);
+        if (externalVenue.IsFailure)
+        {
+            return Result.Failure<MatchDto>(externalVenue.Error);
+        }
+
         var proposedStart = command.ScheduledStartUtc;
         var proposedEnd = proposedStart.AddMinutes(command.DurationMinutes);
 
@@ -62,7 +68,8 @@ public sealed class ScheduleMatchHandler : ICommandHandler<ScheduleMatchCommand,
             venueName: command.VenueName,
             bookingId: command.BookingId,
             notes: command.Notes,
-            nowUtc: _clock.UtcNow);
+            nowUtc: _clock.UtcNow,
+            externalVenue: externalVenue.Value);
 
         if (!matchResult.IsSuccess)
         {
@@ -112,6 +119,6 @@ public sealed class ScheduleMatchHandler : ICommandHandler<ScheduleMatchCommand,
                 cancellationToken);
         }
 
-        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName));
+        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName, showVenueContact: true));
     }
 }

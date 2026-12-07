@@ -12,4 +12,5 @@ public sealed record SendChallengeCommand(
     Guid? ProposedPitchId,
     Guid? ProposedVenueId,
     string? ProposedVenueName,
-    string? Notes) : ICommand<Result<TeamChallengeDto>>;
+    string? Notes,
+    ExternalVenueRequest? ExternalVenue = null) : ICommand<Result<TeamChallengeDto>>;

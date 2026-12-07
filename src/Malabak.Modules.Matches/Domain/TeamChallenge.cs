@@ -17,6 +17,9 @@ public sealed class TeamChallenge : Entity<Guid>
     public Guid? ProposedPitchId { get; private set; }
     public Guid? ProposedVenueId { get; private set; }
     public string? ProposedVenueName { get; private set; }
+    public string? ProposedVenuePhone { get; private set; }
+    public double? ProposedVenueLatitude { get; private set; }
+    public double? ProposedVenueLongitude { get; private set; }
     public string? Notes { get; private set; }
     public ChallengeStatus Status { get; private set; } = ChallengeStatus.Pending;
     public Guid CurrentTurnTeamId { get; private set; }
@@ -30,6 +33,12 @@ public sealed class TeamChallenge : Entity<Guid>
     {
     }
 
+    /// <summary>The proposed venue when it is not on Malabak; null for a Malabak venue or none yet.</summary>
+    public ExternalVenue? ProposedExternalVenue =>
+        ProposedVenueLatitude is { } lat && ProposedVenueLongitude is { } lng && ProposedVenuePhone is { } phone
+            ? new ExternalVenue(ProposedVenueName ?? string.Empty, lat, lng, phone)
+            : null;
+
     public static Result<TeamChallenge> Create(
         Guid id,
         Guid challengerTeamId,
@@ -41,7 +50,8 @@ public sealed class TeamChallenge : Entity<Guid>
         Guid? proposedPitchId = null,
         Guid? proposedVenueId = null,
         string? proposedVenueName = null,
-        string? notes = null)
+        string? notes = null,
+        ExternalVenue? externalVenue = null)
     {
         if (challengerTeamId == challengedTeamId)
         {
@@ -58,6 +68,11 @@ public sealed class TeamChallenge : Entity<Guid>
             return Result.Failure<TeamChallenge>(ChallengeErrors.InvalidDuration);
         }
 
+        if (externalVenue is not null && (proposedVenueId.HasValue || proposedPitchId.HasValue))
+        {
+            return Result.Failure<TeamChallenge>(ExternalVenueErrors.VenueConflict);
+        }
+
         var challenge = new TeamChallenge
         {
             Id = id,
@@ -66,14 +81,12 @@ public sealed class TeamChallenge : Entity<Guid>
             ChallengerCaptainId = challengerCaptainId,
             ProposedDateUtc = proposedDateUtc,
             ProposedDurationMinutes = durationMinutes,
-            ProposedPitchId = proposedPitchId,
-            ProposedVenueId = proposedVenueId,
-            ProposedVenueName = proposedVenueName?.Trim(),
             Notes = notes?.Trim(),
             Status = ChallengeStatus.Pending,
             CurrentTurnTeamId = challengedTeamId,
             CreatedAtUtc = nowUtc
         };
+        challenge.SetVenue(proposedPitchId, proposedVenueId, proposedVenueName, externalVenue);
 
         challenge.RaiseDomainEvent(new ChallengeSentDomainEvent(
             challenge.Id,
@@ -96,7 +109,8 @@ public sealed class TeamChallenge : Entity<Guid>
         Guid? newProposedPitchId = null,
         Guid? newProposedVenueId = null,
         string? newProposedVenueName = null,
-        string? newNotes = null)
+        string? newNotes = null,
+        ExternalVenue? newExternalVenue = null)
     {
         if (Status != ChallengeStatus.Pending && Status != ChallengeStatus.CounterProposed)
         {
@@ -118,13 +132,19 @@ public sealed class TeamChallenge : Entity<Guid>
             return Result.Failure(ChallengeErrors.InvalidDuration);
         }
 
+        if (newExternalVenue is not null && (newProposedVenueId.HasValue || newProposedPitchId.HasValue))
+        {
+            return Result.Failure(ExternalVenueErrors.VenueConflict);
+        }
+
         ProposedDateUtc = newProposedDateUtc;
         ProposedDurationMinutes = newDurationMinutes;
-        ProposedPitchId = newProposedPitchId;
-        ProposedVenueId = newProposedVenueId;
-        if (!string.IsNullOrWhiteSpace(newProposedVenueName))
+
+        // A counter-offer that names no venue only moves the time; one that names a venue replaces the whole venue.
+        if (newProposedVenueId.HasValue || newProposedPitchId.HasValue || newExternalVenue is not null
+            || !string.IsNullOrWhiteSpace(newProposedVenueName))
         {
-            ProposedVenueName = newProposedVenueName.Trim();
+            SetVenue(newProposedPitchId, newProposedVenueId, newProposedVenueName, newExternalVenue);
         }
 
         if (newNotes is not null)
@@ -253,6 +273,16 @@ public sealed class TeamChallenge : Entity<Guid>
         SetUpdatedAt(nowUtc);
 
         return Result.Success();
+    }
+
+    private void SetVenue(Guid? pitchId, Guid? venueId, string? venueName, ExternalVenue? externalVenue)
+    {
+        ProposedPitchId = externalVenue is null ? pitchId : null;
+        ProposedVenueId = externalVenue is null ? venueId : null;
+        ProposedVenueName = externalVenue?.Name ?? (string.IsNullOrWhiteSpace(venueName) ? null : venueName.Trim());
+        ProposedVenuePhone = externalVenue?.PhoneNumber;
+        ProposedVenueLatitude = externalVenue?.Latitude;
+        ProposedVenueLongitude = externalVenue?.Longitude;
     }
 
     public string GetBookingDeepLink()
