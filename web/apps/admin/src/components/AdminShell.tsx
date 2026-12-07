@@ -11,7 +11,7 @@ import { api, unwrap } from "@/lib/api";
 import { SessionGate } from "./SessionGate";
 import { TopProgressBar } from "./TopProgressBar";
 import { Pitch } from "./icons";
-import { BadgeCheck, ChartColumn, ChevronDown, ChartNoAxesCombined, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
+import { BadgeCheck, ChartColumn, ChevronDown, ChartNoAxesCombined, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Star, MessageSquareHeart, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
 import { BASE_PATH, withBase } from "@/lib/base-path";
 
 type NavItem = { key: string; title: string; href: string; icon: LucideIcon | typeof Pitch };
@@ -29,6 +29,7 @@ const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
       { key: "venues", title: "الملاعب", href: "/venues", icon: Pitch },
       { key: "approvals", title: "موافقات الملاعب", href: "/approvals", icon: BadgeCheck },
       { key: "crm", title: "متابعة الملاعب", href: "/crm", icon: Handshake },
+      { key: "approvals", title: "تقييمات الملاعب", href: "/reviews", icon: Star },
       { key: "featured", title: "ملاعب مميزة", href: "/featured", icon: Sparkles },
       { key: "settings", title: "المناطق", href: "/areas", icon: MapPin },
     ],
@@ -51,6 +52,7 @@ const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
       { key: "users", title: "المستخدمين", href: "/users", icon: Users },
       { key: "moderation", title: "الفرق والمجتمع", href: "/teams", icon: Trophy },
       { key: "support", title: "تذاكر الدعم", href: "/support", icon: LifeBuoy },
+      { key: "users", title: "آراء المستخدمين", href: "/feedback", icon: MessageSquareHeart },
     ],
   },
   {
@@ -162,8 +164,15 @@ function SideNav({ pathname, user, onClose }: { pathname: string; user: SessionU
     queryFn: () => unwrap(api.GET("/api/v1/admin/bookings/deposit-reviews", { params: { query: { page: 1, pageSize: 50 } } })),
     refetchInterval: 60_000,
   });
+  const reviews = useQuery({
+    queryKey: ["admin-reviews-pending-count"],
+    enabled: keys.has("approvals"),
+    queryFn: () => unwrap(api.GET("/api/v1/admin/reviews", { params: { query: { status: 0, page: 1, pageSize: 1 } } })),
+    refetchInterval: 120_000,
+  });
   const badge: Record<string, number> = {
     "/approvals": pending.data?.length ?? 0,
+    "/reviews": reviews.data?.pendingCount ?? 0,
     "/deposits": deposits.data?.total ?? 0,
     "/disputes": figures.data?.figures["disputes.open"] ?? 0,
     "/support": figures.data?.figures["support.open"] ?? 0,
