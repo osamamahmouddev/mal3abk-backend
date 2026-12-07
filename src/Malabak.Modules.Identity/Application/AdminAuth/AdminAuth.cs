@@ -139,7 +139,7 @@ public sealed class AdminAuthHandlers :
             return Result.Failure<AdminLoginResponse>(PasswordAuthErrors.ThrottledUntil(user.LoginThrottledUntilUtc, nowUtc));
         }
 
-        if (user.FailedLoginCount >= User.CaptchaAfterFailures
+        if (!string.IsNullOrWhiteSpace(command.TurnstileToken)
             && !await _turnstile.ValidateTokenAsync(command.TurnstileToken, command.RemoteIp, cancellationToken))
         {
             return Result.Failure<AdminLoginResponse>(PasswordAuthErrors.CaptchaRequired);

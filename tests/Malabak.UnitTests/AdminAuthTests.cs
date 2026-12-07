@@ -235,6 +235,30 @@ public sealed class AdminAuthTests
         (await handlers.HandleAsync(new RevokeAdminSessionCommand(Guid.NewGuid(), admin.Id))).Error.Should().Be(AdminAuthErrors.SessionNotFound);
     }
 
+    [Fact]
+    public async Task AdminLogin_WithoutTurnstileToken_DoesNotPermanentlyLockAfterFailedAttemptsAsync()
+    {
+        await using var db = NewDb();
+        await SeedAdminAsync(db);
+        var handlers = Handlers(db);
+
+        for (var i = 0; i < User.ThrottleAfterFailures; i++)
+        {
+            (await handlers.HandleAsync(new AdminLoginCommand(_email, "wrong-password", null, null, null, null)))
+                .Error.Should().Be(PasswordAuthErrors.InvalidCredentials);
+        }
+
+        // Throttled temporarily right after hitting the threshold
+        (await handlers.HandleAsync(new AdminLoginCommand(_email, _password, null, null, null, null)))
+            .Error.Code.Should().Be(PasswordAuthErrors.Throttled.Code);
+
+        // Once the temporary throttle window expires, login succeeds even without a Turnstile token
+        _clock.UtcNow = _clock.UtcNow.AddMinutes(5);
+        var login = await handlers.HandleAsync(new AdminLoginCommand(_email, _password, null, null, null, null));
+        login.IsSuccess.Should().BeTrue();
+        login.Value.Tokens.Should().NotBeNull();
+    }
+
     // ---------- helpers ----------
 
     private static AdminLoginCommand Login() => new(_email, _password, null, null, "token", null);

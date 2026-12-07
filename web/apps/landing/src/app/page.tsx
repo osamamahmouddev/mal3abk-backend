@@ -1,10 +1,9 @@
 import Image from "next/image";
 import { Faq } from "@/components/Faq";
 import { FAQ_ITEMS } from "@/components/faqItems";
-import { JoinForm } from "@/components/JoinForm";
 import { LandingStateProvider } from "@/components/LandingState";
 import { Plans } from "@/components/Plans";
-import { APP_STORE_URL, VENUE_DASHBOARD_URL } from "@/lib/links";
+import { APP_STORE_URL, GOOGLE_PLAY_URL, VENUE_DASHBOARD_URL } from "@/lib/links";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { Check, Star, X } from "lucide-react";
 
@@ -110,21 +109,21 @@ export default function LandingPage() {
                 سجّل ملعبك
               </a>
               <a href="#join" className="nav-cta">
-                نزّل التطبيق
+                حمّل التطبيق
               </a>
             </nav>
 
             <div className="hero-grid">
               <div className="hero-copy">
-                <span className="hero-badge">بنبدأ في القاهرة والجيزة</span>
+                <span className="hero-badge">التطبيق متاح دلوقتي</span>
                 <h1 className="h1">
-                  احجز ملعبك في دقيقة.
+                  ملعبك نزل.
                   <br />
-                  واتحدى <em>أي فريق</em> في مصر.
+                  احجز ملعبك في دقيقة.
                 </h1>
                 <p className="lead">
-                  شوف المواعيد الفاضية وعروض الملاعب، احجز وادفع العربون بس، والباقي في الملعب. من غير ولا
-                  مكالمة.
+                  نزّل التطبيق، شوف المواعيد الفاضية وعروض الملاعب، واحجز وادفع العربون بس. والباقي في الملعب،
+                  من غير ولا مكالمة.
                 </p>
                 <div className="stores">
                   <a
@@ -142,7 +141,13 @@ export default function LandingPage() {
                       <b>App Store</b>
                     </span>
                   </a>
-                  <a href="#join" className="store">
+                  <a
+                    href={GOOGLE_PLAY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="store primary"
+                    aria-label="حمّل ملعبك من Google Play"
+                  >
                     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M4 2.8 13.6 12 4 21.2c-.3-.2-.5-.6-.5-1V3.8c0-.4.2-.8.5-1z" fill="#2EC4B6" />
                       <path d="m16.8 8.8-3.2 3.2L4 2.8c.2-.1.5-.1.8 0l12 6z" fill="#F5B62B" />
@@ -150,7 +155,7 @@ export default function LandingPage() {
                       <path d="M20.2 11c.7.4.7 1.6 0 2l-3.4 2.2-3.2-3.2 3.2-3.2 3.4 2.2z" fill="#FFFFFF" />
                     </svg>
                     <span>
-                      <small>قريباً على</small>
+                      <small>حمّله من</small>
                       <b>Google Play</b>
                     </span>
                   </a>
@@ -449,13 +454,42 @@ export default function LandingPage() {
               <ScrollReveal direction="up">
                 <div className="cta">
                   <div>
-                    <h2 className="h2" style={{ marginTop: 0 }}>
-                      أول ما نفتح، هتعرف قبل أي حد.
+                    <span className="eyebrow">التطبيق نزل</span>
+                    <h2 className="h2" style={{ marginTop: 10 }}>
+                      جاهز تنزل تلعب؟
                     </h2>
-                    <p className="sub">سيب رقمك وهنبعتلك رسالة يوم الإطلاق، ومعاها أول حجز من غير رسوم خدمة.</p>
+                    <p className="sub">
+                      حمّل ملعبك دلوقتي واحجز أول ماتش. وصاحب ملعب؟ سجّل ملعبك من لوحة التحكم وابدأ استقبل حجوزات.
+                    </p>
                   </div>
-                  <div>
-                    <JoinForm />
+                  <div className="launch-actions">
+                    <div className="stores">
+                      <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="store primary">
+                        <svg width="25" height="25" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                          <path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.2 5.8c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z" />
+                        </svg>
+                        <span>
+                          <small>حمّله من</small>
+                          <b>App Store</b>
+                        </span>
+                      </a>
+                      <a href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer" className="store primary">
+                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4 2.8 13.6 12 4 21.2c-.3-.2-.5-.6-.5-1V3.8c0-.4.2-.8.5-1z" fill="#2EC4B6" />
+                          <path d="m16.8 8.8-3.2 3.2L4 2.8c.2-.1.5-.1.8 0l12 6z" fill="#F5B62B" />
+                          <path d="m16.8 15.2-12 6c-.3.1-.6.1-.8 0l9.6-9.2 3.2 3.2z" fill="#E8574A" />
+                          <path d="M20.2 11c.7.4.7 1.6 0 2l-3.4 2.2-3.2-3.2 3.2-3.2 3.4 2.2z" fill="#FFFFFF" />
+                        </svg>
+                        <span>
+                          <small>حمّله من</small>
+                          <b>Google Play</b>
+                        </span>
+                      </a>
+                    </div>
+                    <a href={VENUE_DASHBOARD_URL} target="_blank" rel="noopener noreferrer" className="venue-launch-link">
+                      <span>أنا صاحب ملعب؟</span>
+                      <b>سجّل ملعبك من هنا</b>
+                    </a>
                   </div>
                 </div>
               </ScrollReveal>
@@ -467,7 +501,7 @@ export default function LandingPage() {
           <footer className="foot">
             <span>
               <Image
-                src="/images/logo-horizontal-darkbg.png"
+                src="/images/logo-horizontal.svg"
                 alt="ملعبك"
                 width={130}
                 height={46}

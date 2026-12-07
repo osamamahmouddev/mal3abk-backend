@@ -16,14 +16,14 @@ const arabic = localFont({
 });
 
 const description =
-  "شوف المواعيد الفاضية في الملاعب اللي جنبك، ادفع العربون بفودافون كاش أو إنستاباي، وخلّي فريقك كله في مكان واحد. من غير ولا مكالمة.";
+  "التطبيق نزل. شوف المواعيد الفاضية في الملاعب اللي جنبك، ادفع العربون بفودافون كاش أو إنستاباي، وخلّي فريقك كله في مكان واحد.";
 
 export const metadata: Metadata = {
-  title: "ملعبك — احجز ملعبك في دقيقة",
+  title: "ملعبك — التطبيق نزل، احجز ملعبك في دقيقة",
   description,
   applicationName: "ملعبك",
   openGraph: {
-    title: "ملعبك — احجز ملعبك في دقيقة",
+    title: "ملعبك — التطبيق نزل، احجز ملعبك في دقيقة",
     description,
     locale: "ar_EG",
     type: "website",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "ملعبك — احجز ملعبك في دقيقة",
+    title: "ملعبك — التطبيق نزل، احجز ملعبك في دقيقة",
     description,
   },
 };
