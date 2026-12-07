@@ -11,34 +11,88 @@ import { api, unwrap } from "@/lib/api";
 import { SessionGate } from "./SessionGate";
 import { TopProgressBar } from "./TopProgressBar";
 import { Pitch } from "./icons";
-import { BadgeCheck, ChartColumn, ChartNoAxesCombined, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
+import { BadgeCheck, ChartColumn, ChevronDown, ChartNoAxesCombined, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
 import { BASE_PATH, withBase } from "@/lib/base-path";
 
-/** Admin app sections, keyed by the navigation keys the API returns for the signed-in staff member's permissions. */
-const SECTIONS: Record<string, { title: string; href: string; icon: LucideIcon | typeof Pitch }[]> = {
-  dashboard: [{ title: "نظرة عامة", href: "/overview", icon: LayoutDashboard }],
-  users: [
-    { title: "المستخدمين", href: "/users", icon: Users },
-    { title: "قائمة الانتظار", href: "/waitlist", icon: Hourglass },
-  ],
-  venues: [{ title: "الملاعب", href: "/venues", icon: Pitch }],
-  approvals: [{ title: "موافقات الملاعب", href: "/approvals", icon: BadgeCheck }],
-  crm: [{ title: "متابعة الملاعب", href: "/crm", icon: Handshake }],
-  bookings: [{ title: "الحجوزات", href: "/bookings", icon: ClipboardList }],
-  deposits: [{ title: "مراجعة العرابين", href: "/deposits", icon: ReceiptText }],
-  payouts: [{ title: "مستحقات الملاعب", href: "/payouts", icon: HandCoins }],
-  disputes: [{ title: "نزاعات الإيصالات", href: "/disputes", icon: Scale }],
-  moderation: [{ title: "الفرق والمجتمع", href: "/teams", icon: Trophy }],
-  support: [{ title: "تذاكر الدعم", href: "/support", icon: LifeBuoy }],
-  invoices: [{ title: "الإيرادات والتقارير", href: "/reports", icon: ChartColumn }],
-  featured: [{ title: "ملاعب مميزة", href: "/featured", icon: Sparkles }],
-  meta: [{ title: "إعلانات Meta", href: "/meta", icon: Megaphone }],
-  analytics: [{ title: "تحليلات صفحة الهبوط", href: "/landing-analytics", icon: ChartNoAxesCombined }],
-  settings: [{ title: "إعدادات المنصة", href: "/settings", icon: Settings }, { title: "المناطق", href: "/areas", icon: MapPin }],
-  accounts: [{ title: "حسابات الفريق", href: "/accounts", icon: UserCog }],
-  audit: [{ title: "سجل التدقيق", href: "/audit", icon: ScrollText }],
-  trash: [{ title: "المحذوف مؤخراً", href: "/trash", icon: Trash2 }],
-};
+type NavItem = { key: string; title: string; href: string; icon: LucideIcon | typeof Pitch };
+
+/**
+ * Admin app sections in groups. Each link carries the navigation key the API returns for the signed-in staff
+ * member's permissions; a link shows only with its key and a group only with at least one link.
+ */
+const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
+  { id: "home", title: null, items: [{ key: "dashboard", title: "نظرة عامة", href: "/overview", icon: LayoutDashboard }] },
+  {
+    id: "venues",
+    title: "الملاعب",
+    items: [
+      { key: "venues", title: "الملاعب", href: "/venues", icon: Pitch },
+      { key: "approvals", title: "موافقات الملاعب", href: "/approvals", icon: BadgeCheck },
+      { key: "crm", title: "متابعة الملاعب", href: "/crm", icon: Handshake },
+      { key: "featured", title: "ملاعب مميزة", href: "/featured", icon: Sparkles },
+      { key: "settings", title: "المناطق", href: "/areas", icon: MapPin },
+    ],
+  },
+  {
+    id: "money",
+    title: "الحجوزات والفلوس",
+    items: [
+      { key: "bookings", title: "الحجوزات", href: "/bookings", icon: ClipboardList },
+      { key: "deposits", title: "مراجعة العرابين", href: "/deposits", icon: ReceiptText },
+      { key: "disputes", title: "نزاعات الإيصالات", href: "/disputes", icon: Scale },
+      { key: "payouts", title: "مستحقات الملاعب", href: "/payouts", icon: HandCoins },
+      { key: "invoices", title: "الإيرادات والتقارير", href: "/reports", icon: ChartColumn },
+    ],
+  },
+  {
+    id: "players",
+    title: "اللاعبين والمجتمع",
+    items: [
+      { key: "users", title: "المستخدمين", href: "/users", icon: Users },
+      { key: "moderation", title: "الفرق والمجتمع", href: "/teams", icon: Trophy },
+      { key: "support", title: "تذاكر الدعم", href: "/support", icon: LifeBuoy },
+    ],
+  },
+  {
+    id: "growth",
+    title: "التسويق والنمو",
+    items: [
+      { key: "users", title: "قائمة الانتظار", href: "/waitlist", icon: Hourglass },
+      { key: "meta", title: "إعلانات Meta", href: "/meta", icon: Megaphone },
+      { key: "analytics", title: "تحليلات صفحة الهبوط", href: "/landing-analytics", icon: ChartNoAxesCombined },
+    ],
+  },
+  {
+    id: "system",
+    title: "النظام",
+    items: [
+      { key: "settings", title: "إعدادات المنصة", href: "/settings", icon: Settings },
+      { key: "accounts", title: "حسابات الفريق", href: "/accounts", icon: UserCog },
+      { key: "audit", title: "سجل التدقيق", href: "/audit", icon: ScrollText },
+      { key: "trash", title: "المحذوف مؤخراً", href: "/trash", icon: Trash2 },
+    ],
+  },
+];
+
+const COLLAPSED_KEY = "admin-nav-collapsed";
+
+function readCollapsed(): string[] {
+  try {
+    const raw = window.localStorage.getItem(COLLAPSED_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCollapsed(ids: string[]) {
+  try {
+    window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(ids));
+  } catch {
+    // Remembering which groups are folded is a convenience only.
+  }
+}
 
 function Brand({ height = "h-8" }: { height?: string; size?: string }) {
   return (
@@ -72,10 +126,16 @@ function SideNav({ pathname, user, onClose }: { pathname: string; user: SessionU
     staleTime: 5 * 60_000,
   });
   const keys = new Set((navigation.data ?? []).map((n) => n.key));
-  const items = Object.entries(SECTIONS)
-    .filter(([key]) => keys.has(key))
-    .flatMap(([, list]) => list)
-    .filter((item, i, all) => all.findIndex((x) => x.href === item.href) === i);
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((item) => keys.has(item.key)) })).filter((g) => g.items.length > 0);
+  const items = groups.flatMap((g) => g.items);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  useEffect(() => setCollapsed(readCollapsed()), []);
+  const toggle = (id: string) =>
+    setCollapsed((current) => {
+      const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+      saveCollapsed(next);
+      return next;
+    });
 
   // Eagerly prefetch routes so clicking tabs is instantaneous
   useEffect(() => {
@@ -128,48 +188,70 @@ function SideNav({ pathname, user, onClose }: { pathname: string; user: SessionU
           </button>
         )}
       </div>
-      <nav aria-label="أقسام الإدارة" className="flex flex-col gap-0.5 flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
+      <nav aria-label="أقسام الإدارة" className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto -mx-1 px-1">
         {navigation.isLoading && <div className="h-40 rounded-[9px] bg-white/[0.06] animate-pulse" />}
-        {items.map((n) => {
-          const active = isActive(n.href);
-          const isPending = pendingHref === n.href && !active;
+        {groups.map((group) => {
+          const holdsActive = group.items.some((n) => isActive(n.href));
+          const open = !group.title || holdsActive || !collapsed.includes(group.id);
+          const waiting = group.items.reduce((sum, n) => sum + (badge[n.href] ?? 0), 0);
           return (
-            <Link
-              key={n.href}
-              href={n.href}
-              prefetch={true}
-              aria-current={active ? "page" : undefined}
-              onClick={() => {
-                if (!active) {
-                  setPendingHref(n.href);
-                  if (typeof window !== "undefined") {
-                    window.dispatchEvent(new Event("malabak-nav-start"));
-                  }
-                }
-                onClose?.();
-              }}
-              className={`group min-h-[40px] px-3 rounded-[9px] flex items-center gap-2.5 text-sm cursor-pointer transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/70 ${
-                active
-                  ? "bg-white text-ink font-bold hover:text-ink shadow-xs"
-                  : isPending
-                    ? "bg-white/[0.16] text-white font-bold ring-1 ring-white/25"
-                    : "text-[#D5DBE7] font-medium hover:bg-white/[0.08] hover:text-white"
-              }`}
-            >
-              <n.icon
-                className={`size-[18px] shrink-0 transition-colors duration-150 ${active ? "text-brand-red" : "text-[#AEB7CA] group-hover:text-white"}`}
-                strokeWidth={active ? 2.25 : 1.75}
-              />
-              <span className="flex-1">{n.title}</span>
-              {isPending && (
-                <div className="w-3.5 h-3.5 rounded-full border-2 border-white/60 border-t-white animate-spin shrink-0" />
+            <div key={group.id} className="flex flex-col gap-0.5">
+              {group.title && (
+                <button
+                  type="button"
+                  onClick={() => !holdsActive && toggle(group.id)}
+                  aria-expanded={open}
+                  className="flex items-center gap-1.5 px-3 pb-1 text-[11px] font-bold tracking-wide text-[#8E99B3] hover:text-white transition-colors cursor-pointer"
+                >
+                  <span className="flex-1 text-start">{group.title}</span>
+                  {!open && waiting > 0 && <span className="size-2 rounded-full bg-brand-red" aria-label="فيه حاجات مستنية" />}
+                  <ChevronDown className={`size-3.5 transition-transform duration-150 ${open ? "" : "rotate-90"}`} />
+                </button>
               )}
-              {(badge[n.href] ?? 0) > 0 && !isPending && (
-                <span className="min-w-[20px] h-5 px-1.5 rounded-[10px] bg-brand-red text-white text-[11px] font-bold flex items-center justify-center animate-scale-in">
-                  {toArabicDigits(badge[n.href])}
-                </span>
-              )}
-            </Link>
+              {open &&
+                group.items.map((n) => {
+                const active = isActive(n.href);
+                const isPending = pendingHref === n.href && !active;
+                return (
+                  <Link
+                    key={n.href}
+                    href={n.href}
+                    prefetch={true}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => {
+                      if (!active) {
+                        setPendingHref(n.href);
+                        if (typeof window !== "undefined") {
+                          window.dispatchEvent(new Event("malabak-nav-start"));
+                        }
+                      }
+                      onClose?.();
+                    }}
+                    className={`group min-h-[40px] px-3 rounded-[9px] flex items-center gap-2.5 text-sm cursor-pointer transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/70 ${
+                      active
+                        ? "bg-white text-ink font-bold hover:text-ink shadow-xs"
+                        : isPending
+                          ? "bg-white/[0.16] text-white font-bold ring-1 ring-white/25"
+                          : "text-[#D5DBE7] font-medium hover:bg-white/[0.08] hover:text-white"
+                    }`}
+                  >
+                    <n.icon
+                      className={`size-[18px] shrink-0 transition-colors duration-150 ${active ? "text-brand-red" : "text-[#AEB7CA] group-hover:text-white"}`}
+                      strokeWidth={active ? 2.25 : 1.75}
+                    />
+                    <span className="flex-1">{n.title}</span>
+                    {isPending && (
+                      <div className="w-3.5 h-3.5 rounded-full border-2 border-white/60 border-t-white animate-spin shrink-0" />
+                    )}
+                    {(badge[n.href] ?? 0) > 0 && !isPending && (
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-[10px] bg-brand-red text-white text-[11px] font-bold flex items-center justify-center animate-scale-in">
+                        {toArabicDigits(badge[n.href])}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
           );
         })}
       </nav>
