@@ -133,6 +133,18 @@ public sealed class CrmTests
         summary.NewThisWeek.Should().Be(3);
     }
 
+    [Fact]
+    public async Task KnownPhones_MatchesContactsWhateverWayTheNumberIsWritten_AndSkipsInvalidOnesAsync()
+    {
+        await using var db = NewDb();
+        await Service(db).CreateAsync(Input("كابتن أحمد", "01012345678", venue: "ملعب النصر") with { Source = CrmSource.ExternalVenue }, _admin);
+
+        var known = await Service(db).KnownPhonesAsync(["+20 101 234 5678", "01099999999", "not a phone"]);
+
+        known.Should().ContainSingle().Which.Should().Be("+20 101 234 5678");
+        (await db.CrmContacts.SingleAsync()).Source.Should().Be(CrmSource.ExternalVenue);
+    }
+
     private CrmService Service(IdentityDbContext db) =>
         new(db, new PhoneNumberNormalizer(), new BlindIndex(), new Cipher(), _clock, _audit, new Names());
 

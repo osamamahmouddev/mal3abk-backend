@@ -82,6 +82,6 @@ public sealed class SubmitMatchResultHandler : ICommandHandler<SubmitMatchResult
                 cancellationToken);
         }
 
-        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName));
+        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName, showVenueContact: true));
     }
 }

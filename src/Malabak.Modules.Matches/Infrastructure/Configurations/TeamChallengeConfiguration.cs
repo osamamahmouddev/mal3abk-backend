@@ -35,6 +35,15 @@ public sealed class TeamChallengeConfiguration : IEntityTypeConfiguration<TeamCh
         builder.Property(c => c.ProposedVenueName)
             .HasMaxLength(200);
 
+        builder.Property(c => c.ProposedVenuePhone)
+            .HasMaxLength(ExternalVenue.MaxPhoneLength);
+
+        builder.Property(c => c.ProposedVenueLatitude);
+
+        builder.Property(c => c.ProposedVenueLongitude);
+
+        builder.Ignore(c => c.ProposedExternalVenue);
+
         builder.Property(c => c.Notes)
             .HasMaxLength(1000);
 

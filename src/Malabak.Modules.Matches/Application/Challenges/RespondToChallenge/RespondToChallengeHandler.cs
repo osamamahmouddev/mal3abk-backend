@@ -41,6 +41,14 @@ public sealed class RespondToChallengeHandler : ICommandHandler<RespondToChallen
             return Result.Failure<TeamChallengeDto>(ChallengeErrors.NotFound);
         }
 
+        var newExternalVenue = command.Action == ChallengeResponseAction.CounterPropose
+            ? MatchMapper.ToExternalVenue(command.NewExternalVenue)
+            : Result.Success<ExternalVenue?>(null);
+        if (newExternalVenue.IsFailure)
+        {
+            return Result.Failure<TeamChallengeDto>(newExternalVenue.Error);
+        }
+
         Match? createdMatch = null;
         if (command.Action == ChallengeResponseAction.Accept)
         {
@@ -69,7 +77,8 @@ public sealed class RespondToChallengeHandler : ICommandHandler<RespondToChallen
                 venueName: challenge.ProposedVenueName,
                 bookingId: challenge.BookingId,
                 notes: challenge.Notes,
-                nowUtc: _clock.UtcNow);
+                nowUtc: _clock.UtcNow,
+                externalVenue: challenge.ProposedExternalVenue);
 
             if (!matchScheduleResult.IsSuccess)
             {
@@ -92,7 +101,8 @@ public sealed class RespondToChallengeHandler : ICommandHandler<RespondToChallen
                 command.NewProposedPitchId,
                 command.NewProposedVenueId,
                 command.NewProposedVenueName,
-                command.Notes),
+                command.Notes,
+                newExternalVenue.Value),
             _ => Result.Failure(ChallengeErrors.InvalidStatus)
         };
 

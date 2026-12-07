@@ -18,7 +18,10 @@ public enum CrmSource
     Manual = 0,
     Waitlist = 1,
     Referral = 2,
-    Event = 3
+    Event = 3,
+
+    /// <summary>A pitch outside Malabak where teams played their matches.</summary>
+    ExternalVenue = 4
 }
 
 public enum CrmNoteKind

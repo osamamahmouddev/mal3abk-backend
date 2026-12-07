@@ -5,6 +5,7 @@ using Malabak.Api.Infrastructure.Security;
 using Malabak.Modules.Identity.Application.Common;
 using Malabak.Modules.Identity.Application.Crm;
 using Malabak.Modules.Identity.Domain;
+using Malabak.Modules.Matches.Application.ExternalVenues;
 using Malabak.SharedKernel.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -99,6 +100,17 @@ public static class AdminCrmEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("AdminCrmAddNote")
             .WithSummary("Add a note or log a call");
+
+        crm.MapGet("/external-venues", async ([FromQuery] string? q, [FromQuery] int? page, [FromQuery] int? pageSize,
+                ExternalVenueDirectory directory, CrmService service, CancellationToken ct) =>
+            {
+                var venues = await directory.ListAsync(q, page, pageSize, ct);
+                var known = await service.KnownPhonesAsync(venues.Items.Select(v => v.PhoneNumber), ct);
+                return Results.Ok(venues with { Items = venues.Items.Select(v => v with { InCrm = known.Contains(v.PhoneNumber) }).ToList() });
+            })
+            .Produces<AdminExternalVenuePage>()
+            .WithName("AdminCrmListExternalVenues")
+            .WithSummary("Pitches outside Malabak where teams played, most played first: leads for venue onboarding");
 
         crm.MapPost("/import-waitlist", async (ClaimsPrincipal user, CrmService service, CancellationToken ct) =>
                 Results.Ok(await service.ImportWaitlistAsync(user.GetUserId()!.Value, ct)))

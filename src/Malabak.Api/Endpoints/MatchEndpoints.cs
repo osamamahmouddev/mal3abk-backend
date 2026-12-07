@@ -4,6 +4,7 @@ using Asp.Versioning.Builder;
 using FluentValidation;
 using Malabak.Api.Infrastructure.Authorization;
 using Malabak.Modules.Matches.Application.Common;
+using Malabak.Modules.Matches.Application.ExternalVenues;
 using Malabak.Modules.Matches.Application.Matches.CancelMatch;
 using Malabak.Modules.Matches.Application.Matches.GetDisputedMatches;
 using Malabak.Modules.Matches.Application.Matches.GetMatchById;
@@ -12,6 +13,7 @@ using Malabak.Modules.Matches.Application.Matches.GetUpcomingMatches;
 using Malabak.Modules.Matches.Application.Matches.LinkBooking;
 using Malabak.Modules.Matches.Application.Matches.ScheduleMatch;
 using Malabak.Modules.Matches.Application.Matches.SubmitResult;
+using Malabak.Modules.Matches.Application.Matches.VenueBooking;
 using Malabak.Modules.Matches.Application.Matches.VerifyResult;
 using Malabak.Modules.Matches.Domain;
 using Malabak.SharedKernel;
@@ -43,10 +45,11 @@ public static class MatchEndpoints
             [FromQuery] Guid? teamId,
             [FromQuery] int page,
             [FromQuery] int pageSize,
+            ClaimsPrincipal user,
             IQueryHandler<GetUpcomingMatchesQuery, Result<PagedList<MatchDto>>> handler,
             CancellationToken ct) =>
         {
-            var query = new GetUpcomingMatchesQuery(teamId, page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize);
+            var query = new GetUpcomingMatchesQuery(teamId, page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize, user.GetUserId());
             var result = await handler.HandleAsync(query, ct);
             return ToResult(result);
         })
@@ -59,10 +62,11 @@ public static class MatchEndpoints
             [FromQuery] MatchStatus? status,
             [FromQuery] int page,
             [FromQuery] int pageSize,
+            ClaimsPrincipal user,
             IQueryHandler<GetMatchHistoryQuery, Result<PagedList<MatchDto>>> handler,
             CancellationToken ct) =>
         {
-            var query = new GetMatchHistoryQuery(teamId, status, page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize);
+            var query = new GetMatchHistoryQuery(teamId, status, page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize, user.GetUserId());
             var result = await handler.HandleAsync(query, ct);
             return ToResult(result);
         })
@@ -72,10 +76,11 @@ public static class MatchEndpoints
         // 3. Get match by ID
         matches.MapGet("/{id:guid}", async (
             Guid id,
+            ClaimsPrincipal user,
             IQueryHandler<GetMatchByIdQuery, Result<MatchDto>> handler,
             CancellationToken ct) =>
         {
-            var result = await handler.HandleAsync(new GetMatchByIdQuery(id), ct);
+            var result = await handler.HandleAsync(new GetMatchByIdQuery(id, user.GetUserId()), ct);
             return ToResult(result);
         })
         .WithName("GetMatchById")
@@ -100,7 +105,8 @@ public static class MatchEndpoints
                 request.VenueName,
                 request.BookingId,
                 request.Notes,
-                callerId);
+                callerId,
+                request.ExternalVenue);
 
             var result = await handler.HandleAsync(command, ct);
             return ToResult(result, StatusCodes.Status201Created, result.IsSuccess ? $"/api/v1/matches/{result.Value.Id}" : null);
@@ -151,6 +157,45 @@ public static class MatchEndpoints
         })
         .WithName("LinkMatchBooking")
         .WithSummary("Link an existing pitch booking to a scheduled match (Captain only)");
+
+        // 6a. Pitches outside Malabak other teams played at, near the player or by name (the point is never stored)
+        matches.MapGet("/external-venues/suggestions", async (
+            [FromQuery] string? q,
+            [FromQuery] double? lat,
+            [FromQuery] double? lng,
+            [FromQuery] int? limit,
+            ExternalVenueDirectory directory,
+            CancellationToken ct) => Results.Ok(await directory.SuggestAsync(q, lat, lng, limit, ct)))
+        .Produces<IReadOnlyList<ExternalVenueSuggestion>>()
+        .WithName("SuggestExternalVenues")
+        .WithSummary("Suggest pitches outside Malabak that other teams agreed to play at, nearest or most played first");
+
+        // 6b. A member of either team marks the pitch outside Malabak as booked (or as no longer booked)
+        matches.MapPost("/{id:guid}/venue-booking/confirm", async (
+            Guid id,
+            [FromQuery] Guid teamId,
+            ClaimsPrincipal user,
+            ICommandHandler<UpdateVenueBookingCommand, Result<MatchDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new UpdateVenueBookingCommand(id, teamId, user.GetUserId()!.Value, Booked: true), ct);
+            return ToResult(result);
+        })
+        .WithName("ConfirmMatchVenueBooking")
+        .WithSummary("Mark the external venue as booked after calling it (any member of either team)");
+
+        matches.MapPost("/{id:guid}/venue-booking/reopen", async (
+            Guid id,
+            [FromQuery] Guid teamId,
+            ClaimsPrincipal user,
+            ICommandHandler<UpdateVenueBookingCommand, Result<MatchDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new UpdateVenueBookingCommand(id, teamId, user.GetUserId()!.Value, Booked: false), ct);
+            return ToResult(result);
+        })
+        .WithName("ReopenMatchVenueBooking")
+        .WithSummary("Say the external venue's booking fell through so the teams rebook (any member of either team)");
 
         // 7. Submit match score
         matches.MapPost("/{id:guid}/results", async (

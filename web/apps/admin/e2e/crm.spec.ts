@@ -87,3 +87,33 @@ test("a new contact is added with its phone and follow-up day", async ({ page, a
   // It goes to the region the board is on.
   expect(call.body).toMatchObject({ name: "كابتن أحمد", phone: "01012345678", region: "حلوان", nextFollowUpAtUtc: "2026-11-25T10:00:00.000Z" });
 });
+
+test("pitches outside Malabak where teams played can be added as contacts in one tap", async ({ page, api }) => {
+  api.on("GET", /^\/api\/v1\/admin\/crm\/external-venues$/, () => ({
+    items: [
+      { name: "ملعب مركز شباب حلوان", latitude: 29.8414, longitude: 31.3008, phoneNumber: "01001234567", matchCount: 4, teamCount: 6,
+        firstMatchUtc: "2026-11-01T18:00:00Z", lastMatchUtc: "2026-12-05T18:00:00Z", inCrm: false },
+      { name: "ملعب النصر", latitude: 30.06, longitude: 31.33, phoneNumber: "01012345678", matchCount: 1, teamCount: 2,
+        firstMatchUtc: "2026-11-10T18:00:00Z", lastMatchUtc: "2026-11-10T18:00:00Z", inCrm: true },
+    ],
+    page: 1, pageSize: 100, total: 2,
+  }));
+  api.on("POST", /^\/api\/v1\/admin\/crm\/contacts$/, () => ({ contact: contact("New", { source: "ExternalVenue" }), notes: [] }));
+
+  await page.goto("/admin/crm");
+  await page.getByRole("button", { name: "ملاعب الفرق" }).click();
+  const list = page.getByRole("dialog", { name: "ملاعب الفرق برّه ملعبك" });
+  await expect(list.getByText("٤ ماتش · ٦ فريق", { exact: false })).toBeVisible();
+  await expect(list.getByText("في المتابعة")).toBeVisible();
+  await expect(list.getByRole("link", { name: "الخريطة" }).first()).toHaveAttribute("href", /query=29\.8414,31\.3008/);
+  await expect(list.getByRole("button", { name: "أضف للمتابعة" })).toHaveCount(1);
+  await page.screenshot({ path: "test-results/crm-external-venues.png" });
+
+  await list.getByRole("button", { name: "أضف للمتابعة" }).click();
+  const drawer = page.getByRole("dialog", { name: "عميل جديد" });
+  await drawer.getByLabel("الاسم").fill("كابتن محمود");
+  await drawer.getByLabel("المنطقة الكبيرة").fill("حلوان");
+  await drawer.getByRole("button", { name: "إضافة" }).click();
+  const created = await waitForCall(page, api.calls, (c) => c.method === "POST" && c.path === "/api/v1/admin/crm/contacts");
+  expect(created.body).toMatchObject({ name: "كابتن محمود", phone: "01001234567", venueName: "ملعب مركز شباب حلوان", region: "حلوان", source: 4 });
+});

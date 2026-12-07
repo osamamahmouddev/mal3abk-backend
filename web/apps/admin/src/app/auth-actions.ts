@@ -20,6 +20,7 @@ const messages: Record<string, string> = {
   "Identity.InvalidTotpCode": "الكود غلط أو انتهى. جرّب الكود اللي ظاهر دلوقتي.",
   "Identity.LoginThrottled": "محاولات كتير غلط. استنى شوية وجرّب تاني.",
   "Identity.CaptchaRequired": "محاولات كتير غلط. استنى شوية وجرّب تاني.",
+  "Identity.WeakPassword": "كلمة السر ضعيفة: لازم ١٠ حروف على الأقل ومتكونش منتشرة.",
   "Identity.InvalidEnrollmentToken": "انتهت مهلة التفعيل. ابدأ من الأول.",
   "Identity.TwoFactorAlreadyEnabled": "التحقق بخطوتين متفعّل بالفعل.",
   "Identity.TwoFactorNotEnabled": "التحقق بخطوتين مقفول بالفعل.",
@@ -113,6 +114,16 @@ export async function disableTotp(input: { totpCode?: string; recoveryCode?: str
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ totpCode: input.totpCode || null, recoveryCode: input.recoveryCode || null }),
+  });
+  return response.ok ? { ok: true } : failure(await response.json().catch(() => undefined));
+}
+
+/** Changes the signed-in admin's password and revokes all other active sessions. */
+export async function changeAdminPassword(input: { currentPassword: string; newPassword: string }): Promise<ActionResult> {
+  const response = await userApi(bffConfig, "/api/v1/admin/auth/password/change", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ currentPassword: input.currentPassword, newPassword: input.newPassword }),
   });
   return response.ok ? { ok: true } : failure(await response.json().catch(() => undefined));
 }

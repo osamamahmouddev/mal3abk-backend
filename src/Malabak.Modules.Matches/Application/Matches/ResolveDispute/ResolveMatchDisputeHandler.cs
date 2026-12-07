@@ -104,6 +104,6 @@ public sealed class ResolveMatchDisputeHandler : ICommandHandler<ResolveMatchDis
                 cancellationToken);
         }
 
-        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName));
+        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName, showVenueContact: true));
     }
 }

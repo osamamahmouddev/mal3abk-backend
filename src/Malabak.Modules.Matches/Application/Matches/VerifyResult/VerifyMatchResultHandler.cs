@@ -133,6 +133,6 @@ public sealed class VerifyMatchResultHandler : ICommandHandler<VerifyMatchResult
             }
         }
 
-        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName));
+        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName, showVenueContact: true));
     }
 }

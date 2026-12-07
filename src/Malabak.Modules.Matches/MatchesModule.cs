@@ -27,6 +27,7 @@ public static class MatchesModule
         // Commands - Challenges
         services.AddScoped<ICommandHandler<SendChallengeCommand, Result<TeamChallengeDto>>, SendChallengeHandler>();
         services.AddScoped<Application.Admin.AdminMatchModerationService>();
+        services.AddScoped<Application.ExternalVenues.ExternalVenueDirectory>();
         services.AddScoped<ICommandHandler<RespondToChallengeCommand, Result<TeamChallengeDto>>, RespondToChallengeHandler>();
         services.AddScoped<ICommandHandler<LinkChallengeBookingCommand, Result<TeamChallengeDto>>, LinkChallengeBookingHandler>();
 
@@ -34,6 +35,7 @@ public static class MatchesModule
         services.AddScoped<ICommandHandler<ScheduleMatchCommand, Result<MatchDto>>, ScheduleMatchHandler>();
         services.AddScoped<ICommandHandler<CancelMatchCommand, Result>, CancelMatchHandler>();
         services.AddScoped<ICommandHandler<LinkMatchBookingCommand, Result<MatchDto>>, LinkMatchBookingHandler>();
+        services.AddScoped<ICommandHandler<Application.Matches.VenueBooking.UpdateVenueBookingCommand, Result<MatchDto>>, Application.Matches.VenueBooking.UpdateVenueBookingHandler>();
         services.AddScoped<ICommandHandler<SubmitMatchResultCommand, Result<MatchDto>>, SubmitMatchResultHandler>();
         services.AddScoped<ICommandHandler<VerifyMatchResultCommand, Result<MatchDto>>, VerifyMatchResultHandler>();
         services.AddScoped<ICommandHandler<Application.Matches.ResolveDispute.ResolveMatchDisputeCommand, Result<MatchDto>>, Application.Matches.ResolveDispute.ResolveMatchDisputeHandler>();

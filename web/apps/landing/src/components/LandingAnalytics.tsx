@@ -85,7 +85,7 @@ function placeOf(el: Element): string {
 function labelOf(el: HTMLElement): string {
   const explicit = el.getAttribute("data-track");
   if (explicit) return explicit;
-  // innerText keeps the line breaks between stacked words ("قريباً على" / "App Store"), textContent glues them.
+  // innerText keeps the line breaks between stacked words ("حمّله من" / "App Store"), textContent glues them.
   const text = (el.getAttribute("aria-label") || el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
   return `${placeOf(el)}:${text || el.tagName.toLowerCase()}`;
 }
