@@ -305,6 +305,38 @@ public sealed class CrmService
         return await GetAsync(id, cancellationToken);
     }
 
+    /// <summary>Which of <paramref name="phones"/> already belong to a contact (deleted ones included), as given.</summary>
+    public async Task<IReadOnlySet<string>> KnownPhonesAsync(IEnumerable<string> phones, CancellationToken cancellationToken = default)
+    {
+        var byIndex = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var raw in phones.Distinct(StringComparer.Ordinal))
+        {
+            var phone = _phones.Normalize(raw);
+            if (phone.IsSuccess)
+            {
+                var index = BlindIndexOf(phone.Value);
+                if (!byIndex.TryGetValue(index, out var raws))
+                {
+                    byIndex[index] = raws = [];
+                }
+
+                raws.Add(raw);
+            }
+        }
+
+        if (byIndex.Count == 0)
+        {
+            return new HashSet<string>();
+        }
+
+        var indexes = byIndex.Keys.ToList();
+        var known = await _dbContext.CrmContacts.IgnoreQueryFilters()
+            .Where(c => indexes.Contains(c.PhoneBlindIndex))
+            .Select(c => c.PhoneBlindIndex)
+            .ToListAsync(cancellationToken);
+        return known.SelectMany(index => byIndex[index]).ToHashSet(StringComparer.Ordinal);
+    }
+
     /// <summary>Venue owners who left their number on the landing page become new contacts, once each.</summary>
     public async Task<CrmImportResult> ImportWaitlistAsync(Guid adminId, CancellationToken cancellationToken = default)
     {

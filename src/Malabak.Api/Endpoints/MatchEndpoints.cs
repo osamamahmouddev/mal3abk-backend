@@ -4,6 +4,7 @@ using Asp.Versioning.Builder;
 using FluentValidation;
 using Malabak.Api.Infrastructure.Authorization;
 using Malabak.Modules.Matches.Application.Common;
+using Malabak.Modules.Matches.Application.ExternalVenues;
 using Malabak.Modules.Matches.Application.Matches.CancelMatch;
 using Malabak.Modules.Matches.Application.Matches.GetDisputedMatches;
 using Malabak.Modules.Matches.Application.Matches.GetMatchById;
@@ -156,6 +157,18 @@ public static class MatchEndpoints
         })
         .WithName("LinkMatchBooking")
         .WithSummary("Link an existing pitch booking to a scheduled match (Captain only)");
+
+        // 6a. Pitches outside Malabak other teams played at, near the player or by name (the point is never stored)
+        matches.MapGet("/external-venues/suggestions", async (
+            [FromQuery] string? q,
+            [FromQuery] double? lat,
+            [FromQuery] double? lng,
+            [FromQuery] int? limit,
+            ExternalVenueDirectory directory,
+            CancellationToken ct) => Results.Ok(await directory.SuggestAsync(q, lat, lng, limit, ct)))
+        .Produces<IReadOnlyList<ExternalVenueSuggestion>>()
+        .WithName("SuggestExternalVenues")
+        .WithSummary("Suggest pitches outside Malabak that other teams agreed to play at, nearest or most played first");
 
         // 6b. A member of either team marks the pitch outside Malabak as booked (or as no longer booked)
         matches.MapPost("/{id:guid}/venue-booking/confirm", async (
