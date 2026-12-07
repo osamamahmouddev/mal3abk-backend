@@ -275,6 +275,8 @@ builder.Services.AddSingleton<Malabak.Api.Infrastructure.Marketing.MetaEventQueu
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.Marketing.MetaEventSender>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Marketing.MetaTracker>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Marketing.LandingAnalyticsService>();
+builder.Services.AddScoped<Malabak.Api.Infrastructure.Feedback.AppFeedbackService>();
+builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IPersonalDataContributor, Malabak.Api.Infrastructure.Feedback.AppFeedbackPersonalData>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Marketing.LandingEventRetention>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Marketing.MetaEventRetention>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Platform.DataRetentionJob>();
@@ -613,6 +615,8 @@ app.MapAreaEndpoints(apiVersionSet);
 app.MapImpersonationEndpoints(apiVersionSet);
 app.MapPlatformEndpoints(apiVersionSet);
 app.MapPlayerVenueListEndpoints(apiVersionSet);
+app.MapVenueReviewEndpoints(apiVersionSet);
+app.MapAppFeedbackEndpoints(apiVersionSet);
 app.MapPrivacyEndpoints(apiVersionSet);
 app.MapRealtimeEndpoints(apiVersionSet);
 app.MapBookingEndpoints(apiVersionSet);
