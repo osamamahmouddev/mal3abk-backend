@@ -100,6 +100,24 @@ public sealed class VenueDirectory : IVenueDirectory
         return list.ToDictionary(v => v.VenueId);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, VenueDepositNotificationSettings>> GetDepositNotificationSettingsAsync(
+        IReadOnlyCollection<Guid> venueIds, CancellationToken cancellationToken = default)
+    {
+        if (venueIds.Count == 0)
+        {
+            return new Dictionary<Guid, VenueDepositNotificationSettings>();
+        }
+
+        var venues = await _dbContext.Venues.IgnoreQueryFilters().AsNoTracking()
+            .Where(v => venueIds.Contains(v.Id) && !v.IsDeleted)
+            .ToListAsync(cancellationToken);
+
+        return venues.ToDictionary(v => v.Id, v => new VenueDepositNotificationSettings(
+            v.DepositNotificationsEnabled,
+            v.DepositReminderAfterMinutes,
+            v.DepositWhatsAppRecipients.ToList()));
+    }
+
     public async Task<IReadOnlyList<Guid>> GetStaffUserIdsAsync(Guid venueId, string permission, CancellationToken cancellationToken = default)
     {
         var ownerId = await _dbContext.Venues.IgnoreQueryFilters().AsNoTracking()

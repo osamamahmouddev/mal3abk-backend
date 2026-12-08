@@ -30,6 +30,12 @@ public static class BookingNotifications
     public static NotificationRequest Reminder2h(Domain.Booking booking, string venueName, IClock clock) =>
         ForPlayer(booking, NotificationTypes.BookingReminder2h, venueName, clock, "booking-reminder-2h");
 
+    public static NotificationRequest DepositUploadReminder(Domain.Booking booking, string venueName, IClock clock) =>
+        ForPlayer(booking, NotificationTypes.DepositUploadReminder, venueName, clock, "deposit-upload-reminder");
+
+    public static string DepositUploadReminderBody(Domain.Booking booking, string venueName) =>
+        $"لسه ما رفعتش صورة العربون لحجزك {booking.BookingReference} في {venueName}. ارفعها خلال مهلة الحجز عشان يفضل الحجز قائمًا.";
+
     /// <summary>For one member of the venue's staff; the dedupe key includes them so each person is told once.</summary>
     public static NotificationRequest ProofSubmitted(Domain.Booking booking, string venueName, Guid staffUserId, IClock clock) =>
         new(staffUserId, NotificationTypes.PaymentProofSubmitted, Data(booking, venueName, clock, reason: null), $"proof-submitted:{booking.Id:D}:{staffUserId:D}");

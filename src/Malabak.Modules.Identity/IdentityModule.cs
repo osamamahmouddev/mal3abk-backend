@@ -289,12 +289,14 @@ public static class IdentityModule
             AddMetaWhatsAppClient(services);
             services.AddTransient<IOtpSender, MetaWhatsAppOtpSender>();
             services.AddTransient<ISmsAlertService, MetaWhatsAppSmsAlertService>();
+            services.AddTransient<ITransactionalMessageSender, MetaWhatsAppTransactionalMessageSender>();
         }
         else if (provider == OtpDeliveryProvider.WhatsApp)
         {
             AddCodeFiyeClient(services);
             services.AddTransient<IOtpSender, WhatsAppOtpSender>();
             services.AddTransient<ISmsAlertService, WhatsAppSmsAlertService>();
+            services.AddTransient<ITransactionalMessageSender, CodeFiyeTransactionalMessageSender>();
         }
         else if (provider == OtpDeliveryProvider.Slack)
         {
@@ -318,7 +320,9 @@ public static class IdentityModule
                 sp.GetRequiredService<IOptions<SmsOptions>>(),
                 sp.GetRequiredService<IEmailSender>(),
                 sp.GetRequiredService<IHostEnvironment>().IsDevelopment()).ToList());
-            services.AddScoped<ISmsGateway, SmsGateway>();
+            services.AddScoped<SmsGateway>();
+            services.AddScoped<ISmsGateway>(sp => sp.GetRequiredService<SmsGateway>());
+            services.AddScoped<ITransactionalMessageSender>(sp => sp.GetRequiredService<SmsGateway>());
             services.AddScoped<IOtpSender, SmsOtpSender>();
             services.AddScoped<ISmsAlertService, SmsSecurityAlertService>();
         }

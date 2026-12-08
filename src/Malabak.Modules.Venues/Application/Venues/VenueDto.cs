@@ -23,4 +23,7 @@ public sealed record VenueDto(
     string PricingModel = "Commission",
     // The venue's own commission terms when an admin set them; null type means the platform default applies.
     string? CommissionType = null,
-    decimal? CommissionRate = null);
+    decimal? CommissionRate = null,
+    bool DepositNotificationsEnabled = true,
+    int DepositReminderAfterMinutes = 10,
+    IReadOnlyList<string>? DepositWhatsAppRecipients = null);

@@ -78,6 +78,18 @@ public sealed class UserAccountsContract : IUserAccountsContract
             u => new UserAccountSummary(u.Id, u.FullName, PhoneNumberMasker.Mask(u.PhoneNumber), u.Email));
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await _dbContext.Users.AsNoTracking()
+            .Where(u => userIds.Contains(u.Id) && !u.IsDeleted && u.IsPhoneNumberConfirmed && u.PhoneNumber != null)
+            .ToDictionaryAsync(u => u.Id, u => u.PhoneNumber!, cancellationToken);
+    }
+
     public async Task<bool> MatchesContactAsync(Guid userId, string? email, string? normalizedPhone, CancellationToken cancellationToken = default)
     {
         var user = await _dbContext.Users.AsNoTracking()

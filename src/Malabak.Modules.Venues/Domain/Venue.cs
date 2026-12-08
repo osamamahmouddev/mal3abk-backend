@@ -13,6 +13,7 @@ public sealed class Venue : Entity<Guid>
     private readonly List<BlockedSlot> _blockedSlots = [];
     private readonly List<VenuePolicy> _policies = [];
     private readonly List<VenuePaymentMethod> _paymentMethods = [];
+    private readonly List<string> _depositWhatsAppRecipients = [];
 
     private Venue()
     {
@@ -28,6 +29,9 @@ public sealed class Venue : Entity<Guid>
     public double? Latitude { get; private set; }
     public double? Longitude { get; private set; }
     public string PhoneNumber { get; private set; } = string.Empty;
+    public bool DepositNotificationsEnabled { get; private set; } = true;
+    public int DepositReminderAfterMinutes { get; private set; } = 10;
+    public IReadOnlyCollection<string> DepositWhatsAppRecipients => _depositWhatsAppRecipients.AsReadOnly();
     public VenueApprovalStatus ApprovalStatus { get; private set; }
 
     /// <summary>Always <see cref="PricingModel.Commission"/>: subscriptions are retired and every venue pays a per-booking commission.</summary>
@@ -151,6 +155,35 @@ public sealed class Venue : Entity<Guid>
         }
 
         UpdatedAtUtc = nowUtc;
+    }
+
+    public Result UpdateDepositNotificationSettings(
+        bool enabled,
+        int reminderAfterMinutes,
+        IEnumerable<string>? whatsappRecipients,
+        DateTime nowUtc)
+    {
+        if (reminderAfterMinutes is < 1 or > 1440)
+        {
+            return Result.Failure(Error.Validation("Venue.DepositReminderDelayInvalid", "Reminder delay must be between 1 and 1440 minutes."));
+        }
+
+        var recipients = (whatsappRecipients ?? [])
+            .Select(p => p.Trim())
+            .Where(p => p.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (recipients.Count > 10)
+        {
+            return Result.Failure(Error.Validation("Venue.DepositNotificationRecipientsLimit", "You can configure up to 10 WhatsApp numbers."));
+        }
+
+        DepositNotificationsEnabled = enabled;
+        DepositReminderAfterMinutes = reminderAfterMinutes;
+        _depositWhatsAppRecipients.Clear();
+        _depositWhatsAppRecipients.AddRange(recipients);
+        UpdatedAtUtc = nowUtc;
+        return Result.Success();
     }
 
     /// <summary>Owner sends the venue for review (first time, after a rejection, or answering an info request).</summary>

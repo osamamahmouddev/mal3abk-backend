@@ -414,6 +414,11 @@ public sealed class AdminBookingService
         Result decision;
         if (approved)
         {
+            if (!booking.IsManualBooking && booking.Proofs.Count == 0)
+            {
+                return Result.Failure(BookingErrors.ProofRequired);
+            }
+
             if (!booking.IsManualBooking && booking.Status is BookingStatus.ProofSubmitted or BookingStatus.UnderReview)
             {
                 decision = booking.ConfirmPlatformDeposit(actor, nowUtc);
@@ -428,7 +433,7 @@ public sealed class AdminBookingService
             }
             else if (booking.Status == BookingStatus.PendingDeposit)
             {
-                decision = booking.ConfirmOnlinePayment("ADMIN", "ADMIN_CONFIRMED", booking.DepositAmount, nowUtc, actor);
+                decision = Result.Failure(BookingErrors.ProofRequired);
             }
             else
             {

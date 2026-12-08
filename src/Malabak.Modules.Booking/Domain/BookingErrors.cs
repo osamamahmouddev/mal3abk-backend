@@ -23,6 +23,7 @@ public static class BookingErrors
     public static readonly Error DuplicateProof = Error.Conflict("Booking.DuplicateProof", "This payment receipt has already been submitted for another booking.");
     public static readonly Error PitchNotFound = Error.NotFound("Booking.PitchNotFound", "The pitch was not found at this venue.");
     public static readonly Error ProofNotFound = Error.NotFound("Booking.ProofNotFound", "The payment proof was not found.");
+    public static readonly Error ProofRequired = Error.Conflict("Booking.ProofRequired", "The player must upload a payment proof before the deposit can be confirmed.");
     public static readonly Error UnauthorizedAccess = Error.Unauthorized("Booking.Unauthorized", "You are not authorized to access or modify this booking.");
     public static readonly Error InvalidProofFile = Error.Validation("Booking.InvalidProofFile", "The uploaded file is invalid, exceeds 5MB, or is not an allowed image/PDF.");
     public static readonly Error VirusDetected = Error.Validation("Booking.VirusDetected", "Security scanner flagged the uploaded payment receipt as suspicious or infected.");

@@ -60,6 +60,12 @@ public sealed class ReviewProofHandler : ICommandHandler<ReviewProofCommand, Res
         }
 
         var reason = command.RejectionReason?.Trim();
+        if (command.Approved && !booking.IsManualBooking &&
+            (booking.Status is not (BookingStatus.ProofSubmitted or BookingStatus.UnderReview) || booking.Proofs.Count == 0))
+        {
+            return Result.Failure(BookingErrors.ProofRequired);
+        }
+
         if (!command.Approved)
         {
             if (string.IsNullOrWhiteSpace(reason))
