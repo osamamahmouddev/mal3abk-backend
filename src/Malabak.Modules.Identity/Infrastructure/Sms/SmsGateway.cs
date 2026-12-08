@@ -3,6 +3,7 @@ using System.Text;
 using Malabak.Modules.Identity.Application.Common;
 using Malabak.Modules.Identity.Domain;
 using Malabak.SharedKernel;
+using Malabak.SharedKernel.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
