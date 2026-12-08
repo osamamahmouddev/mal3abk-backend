@@ -64,10 +64,7 @@ public static class VenueManagerEndpoints
                 Longitude: request.Longitude,
                 PhoneNumber: request.PhoneNumber,
                 Facilities: request.Facilities,
-                Photos: request.Photos,
-                DepositNotificationsEnabled: request.DepositNotificationsEnabled,
-                DepositReminderAfterMinutes: request.DepositReminderAfterMinutes,
-                DepositWhatsAppRecipients: request.DepositWhatsAppRecipients);
+                Photos: request.Photos);
 
             var result = await handler.HandleAsync(command, cancellationToken);
             if (result.IsFailure)
@@ -152,7 +149,10 @@ public static class VenueManagerEndpoints
                 Longitude: request.Longitude,
                 PhoneNumber: request.PhoneNumber,
                 Facilities: request.Facilities,
-                Photos: request.Photos);
+                Photos: request.Photos,
+                DepositNotificationsEnabled: request.DepositNotificationsEnabled,
+                DepositReminderAfterMinutes: request.DepositReminderAfterMinutes,
+                DepositWhatsAppRecipients: request.DepositWhatsAppRecipients);
 
             var result = await handler.HandleAsync(command, cancellationToken);
             if (result.IsFailure)
@@ -581,10 +581,7 @@ public static class VenueManagerEndpoints
         double? Longitude,
         string PhoneNumber,
         IEnumerable<string>? Facilities,
-        IEnumerable<string>? Photos,
-        bool? DepositNotificationsEnabled = null,
-        int? DepositReminderAfterMinutes = null,
-        IEnumerable<string>? DepositWhatsAppRecipients = null);
+        IEnumerable<string>? Photos);
 
     public sealed record UpdateVenueApiRequest(
         string Name,
@@ -596,7 +593,10 @@ public static class VenueManagerEndpoints
         double? Longitude,
         string PhoneNumber,
         IEnumerable<string>? Facilities,
-        IEnumerable<string>? Photos);
+        IEnumerable<string>? Photos,
+        bool? DepositNotificationsEnabled = null,
+        int? DepositReminderAfterMinutes = null,
+        IEnumerable<string>? DepositWhatsAppRecipients = null);
 
     public sealed record PublishVenueApiRequest(bool IsPublished);
 
