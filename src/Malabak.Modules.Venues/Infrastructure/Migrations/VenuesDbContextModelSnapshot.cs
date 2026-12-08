@@ -659,8 +659,7 @@ namespace Malabak.Modules.Venues.Infrastructure.Migrations
 
                     b.Property<string>("DepositWhatsAppRecipients")
                         .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasDefaultValue("[]");
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("CommissionType")
                         .IsRequired()

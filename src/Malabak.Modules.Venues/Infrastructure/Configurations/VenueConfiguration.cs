@@ -72,8 +72,7 @@ public sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
             .HasConversion(
                 values => JsonSerializer.Serialize(values, (JsonSerializerOptions?)null),
                 value => JsonSerializer.Deserialize<List<string>>(value, (JsonSerializerOptions?)null) ?? new List<string>())
-            .HasColumnType("jsonb")
-            .HasDefaultValue("[]");
+            .HasColumnType("jsonb");
 
         builder.Property(v => v.IsApproved)
             .IsRequired()
