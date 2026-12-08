@@ -25,21 +25,54 @@ export interface NavItem {
   icon: LucideIcon | typeof Pitch;
 }
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { title: "نظرة عامة", href: "/overview", icon: LayoutDashboard },
-  { title: "تقويم الحجوزات", href: "/calendar", icon: CalendarDays },
-  { title: "الحجوزات", href: "/reservations", icon: ClipboardList },
-  { title: "الملاعب", href: "/pitches", icon: Pitch },
-  { title: "المواعيد", href: "/schedule", icon: Clock },
-  { title: "الأسعار", href: "/pricing", permission: P.venueView, icon: Tag },
-  { title: "سياسات الحجز", href: "/policies", icon: ScrollText },
-  { title: "العملاء", href: "/customers", permission: P.customersView, icon: Users },
-  { title: "التقارير", href: "/reports", permission: P.reportsView, icon: ChartColumn },
-  { title: "مستحقاتك", href: "/payouts", permission: P.reportsView, icon: HandCoins },
-  { title: "الإشعارات", href: "/notifications", icon: Bell },
-  { title: "الموظفين والصلاحيات", href: "/staff", permission: P.staffManage, icon: UserCog },
-  { title: "الإعدادات", href: "/settings", icon: Settings },
-] as const;
+/** The dashboard's pages in groups, so the day's work (bookings) sits apart from setup and money. */
+const NAV_GROUPS: readonly { id: string; title: string | null; items: readonly NavItem[] }[] = [
+  {
+    id: "home",
+    title: null,
+    items: [
+      { title: "نظرة عامة", href: "/overview", icon: LayoutDashboard },
+      { title: "الإشعارات", href: "/notifications", icon: Bell },
+    ],
+  },
+  {
+    id: "bookings",
+    title: "الحجوزات",
+    items: [
+      { title: "تقويم الحجوزات", href: "/calendar", icon: CalendarDays },
+      { title: "الحجوزات", href: "/reservations", icon: ClipboardList },
+      { title: "العملاء", href: "/customers", permission: P.customersView, icon: Users },
+    ],
+  },
+  {
+    id: "venue",
+    title: "الملعب",
+    items: [
+      { title: "الملاعب", href: "/pitches", icon: Pitch },
+      { title: "المواعيد", href: "/schedule", icon: Clock },
+      { title: "الأسعار", href: "/pricing", permission: P.venueView, icon: Tag },
+      { title: "سياسات الحجز", href: "/policies", icon: ScrollText },
+    ],
+  },
+  {
+    id: "money",
+    title: "الفلوس",
+    items: [
+      { title: "التقارير", href: "/reports", permission: P.reportsView, icon: ChartColumn },
+      { title: "مستحقاتك", href: "/payouts", permission: P.reportsView, icon: HandCoins },
+    ],
+  },
+  {
+    id: "admin",
+    title: "الإدارة",
+    items: [
+      { title: "الموظفين والصلاحيات", href: "/staff", permission: P.staffManage, icon: UserCog },
+      { title: "الإعدادات", href: "/settings", icon: Settings },
+    ],
+  },
+];
+
+const NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 export interface SidebarProps {
   user: SessionUser;
@@ -144,54 +177,61 @@ export const Sidebar: React.FC<SidebarProps> = memo(({ user, onClose }) => {
         </div>
       </div>
 
-      <nav aria-label="أقسام اللوحة" className="flex-1 overflow-y-auto flex flex-col gap-0.5 pe-1 py-0.5">
-        {NAV_ITEMS.filter((item) => !item.permission || !venue || can(item.permission)).map((item) => {
-          const isItemActive = checkIsActive(item.href);
-          const isPending = pendingHref === item.href && !isItemActive;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={true}
-              aria-current={isItemActive ? "page" : undefined}
-              onClick={() => {
-                if (!isItemActive) {
-                  setPendingHref(item.href);
-                  if (typeof window !== "undefined") {
-                    window.dispatchEvent(new Event("malabak-nav-start"));
-                  }
-                }
-                onClose?.();
-              }}
-              className={`group relative min-h-[40px] px-3 rounded-[10px] flex items-center gap-2.5 text-sm no-underline cursor-pointer transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/70 ${
-                isItemActive
-                  ? "bg-white text-navy-900 font-bold shadow-xs"
-                  : isPending
-                    ? "bg-white/[0.16] text-white font-bold ring-1 ring-white/25"
-                    : "text-[#D5DBE7] font-medium hover:bg-white/[0.08] hover:text-white"
-              }`}
-            >
-              <item.icon
-                className={`size-[18px] shrink-0 transition-colors duration-150 ${isItemActive ? "text-brand-red" : "text-[#AEB7CA] group-hover:text-white"}`}
-                strokeWidth={isItemActive ? 2.25 : 1.75}
-              />
-              <span className="flex-1">{item.title}</span>
-              {isPending && (
-                <div className="w-3.5 h-3.5 rounded-full border-2 border-white/60 border-t-white animate-spin shrink-0" />
-              )}
-              {item.href === "/notifications" && unreadCount > 0 && !isPending && (
-                <span className="min-w-[20px] h-5 px-1.5 rounded-[10px] bg-brand-red text-white text-[11px] font-bold flex items-center justify-center animate-scale-in">
-                  {toArabicDigits(unreadCount)}
-                </span>
-              )}
-              {item.badge && !isPending && (
-                <span className="min-w-[20px] h-5 px-1.5 rounded-[10px] bg-brand-red text-white text-[11px] font-bold flex items-center justify-center animate-scale-in">
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
+      <nav aria-label="أقسام اللوحة" className="flex-1 overflow-y-auto flex flex-col gap-3 pe-1 py-0.5">
+        {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || !venue || can(item.permission)) }))
+          .filter((group) => group.items.length > 0)
+          .map((group) => (
+            <div key={group.id} className="flex flex-col gap-0.5">
+              {group.title && <span className="px-3 pb-1 text-[11px] font-bold tracking-wide text-[#8E99B3]">{group.title}</span>}
+              {group.items.map((item) => {
+                const isItemActive = checkIsActive(item.href);
+                const isPending = pendingHref === item.href && !isItemActive;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch={true}
+                    aria-current={isItemActive ? "page" : undefined}
+                    onClick={() => {
+                      if (!isItemActive) {
+                        setPendingHref(item.href);
+                        if (typeof window !== "undefined") {
+                          window.dispatchEvent(new Event("malabak-nav-start"));
+                        }
+                      }
+                      onClose?.();
+                    }}
+                    className={`group relative min-h-[40px] px-3 rounded-[10px] flex items-center gap-2.5 text-sm no-underline cursor-pointer transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/70 ${
+                      isItemActive
+                        ? "bg-white text-navy-900 font-bold shadow-xs"
+                        : isPending
+                          ? "bg-white/[0.16] text-white font-bold ring-1 ring-white/25"
+                          : "text-[#D5DBE7] font-medium hover:bg-white/[0.08] hover:text-white"
+                    }`}
+                  >
+                    <item.icon
+                      className={`size-[18px] shrink-0 transition-colors duration-150 ${isItemActive ? "text-brand-red" : "text-[#AEB7CA] group-hover:text-white"}`}
+                      strokeWidth={isItemActive ? 2.25 : 1.75}
+                    />
+                    <span className="flex-1">{item.title}</span>
+                    {isPending && (
+                      <div className="w-3.5 h-3.5 rounded-full border-2 border-white/60 border-t-white animate-spin shrink-0" />
+                    )}
+                    {item.href === "/notifications" && unreadCount > 0 && !isPending && (
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-[10px] bg-brand-red text-white text-[11px] font-bold flex items-center justify-center animate-scale-in">
+                        {toArabicDigits(unreadCount)}
+                      </span>
+                    )}
+                    {item.badge && !isPending && (
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-[10px] bg-brand-red text-white text-[11px] font-bold flex items-center justify-center animate-scale-in">
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
       </nav>
 
       {/* User profile & Logout footer */}

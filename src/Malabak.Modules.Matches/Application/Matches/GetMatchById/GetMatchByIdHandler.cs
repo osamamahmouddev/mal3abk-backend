@@ -10,11 +10,13 @@ public sealed class GetMatchByIdHandler : IQueryHandler<GetMatchByIdQuery, Resul
 {
     private readonly IMatchesDbContext _dbContext;
     private readonly ITeamCaptaincyChecker _captaincyChecker;
+    private readonly ITeamMembershipChecker? _membership;
 
-    public GetMatchByIdHandler(IMatchesDbContext dbContext, ITeamCaptaincyChecker captaincyChecker)
+    public GetMatchByIdHandler(IMatchesDbContext dbContext, ITeamCaptaincyChecker captaincyChecker, ITeamMembershipChecker? membership = null)
     {
         _dbContext = dbContext;
         _captaincyChecker = captaincyChecker;
+        _membership = membership;
     }
 
     public async Task<Result<MatchDto>> HandleAsync(GetMatchByIdQuery query, CancellationToken cancellationToken = default)
@@ -31,6 +33,8 @@ public sealed class GetMatchByIdHandler : IQueryHandler<GetMatchByIdQuery, Resul
         var homeTeamName = await _captaincyChecker.GetTeamNameAsync(match.HomeTeamId, cancellationToken) ?? "Home Team";
         var awayTeamName = await _captaincyChecker.GetTeamNameAsync(match.AwayTeamId, cancellationToken) ?? "Away Team";
 
-        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName));
+        var viewerTeams = await ViewerTeams.GetAsync(_membership, query.ViewerPlayerId, cancellationToken);
+
+        return Result.Success(MatchMapper.ToDto(match, homeTeamName, awayTeamName, viewerTeams.Plays(match)));
     }
 }

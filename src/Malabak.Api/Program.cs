@@ -308,6 +308,8 @@ builder.Services.AddSingleton(new Malabak.Modules.Venues.Application.Home.HomeFe
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.AccountAnonymizationService>();
 builder.Services.AddIdentityModule(builder.Configuration);
 builder.Services.AddVenuesModule();
+builder.Services.Configure<Malabak.Modules.Venues.Application.Explore.ExploreOptions>(
+    builder.Configuration.GetSection(Malabak.Modules.Venues.Application.Explore.ExploreOptions.SectionName));
 builder.Services.AddBookingModule();
 builder.Services.AddTeamsModule();
 builder.Services.AddMatchesModule();

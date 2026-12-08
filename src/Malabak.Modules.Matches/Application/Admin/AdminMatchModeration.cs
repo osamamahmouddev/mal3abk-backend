@@ -78,6 +78,6 @@ public sealed class AdminMatchModerationService
 
         var home = await _teams.GetTeamNameAsync(match.HomeTeamId, cancellationToken) ?? "Home";
         var away = await _teams.GetTeamNameAsync(match.AwayTeamId, cancellationToken) ?? "Away";
-        return Result.Success(MatchMapper.ToDto(match, home, away));
+        return Result.Success(MatchMapper.ToDto(match, home, away, showVenueContact: true));
     }
 }

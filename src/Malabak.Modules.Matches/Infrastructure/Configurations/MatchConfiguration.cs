@@ -27,6 +27,24 @@ public sealed class MatchConfiguration : IEntityTypeConfiguration<Match>
         builder.Property(m => m.VenueName)
             .HasMaxLength(200);
 
+        builder.Property(m => m.VenuePhone)
+            .HasMaxLength(ExternalVenue.MaxPhoneLength);
+
+        builder.Property(m => m.VenueLatitude);
+
+        builder.Property(m => m.VenueLongitude);
+
+        builder.Property(m => m.VenueBookingStatus)
+            .IsRequired();
+
+        builder.Property(m => m.VenueBookedByTeamId);
+
+        builder.Property(m => m.VenueBookedByPlayerId);
+
+        builder.Property(m => m.VenueBookedAtUtc);
+
+        builder.Ignore(m => m.ExternalVenue);
+
         builder.Property(m => m.ScheduledStartUtc)
             .IsRequired();
 

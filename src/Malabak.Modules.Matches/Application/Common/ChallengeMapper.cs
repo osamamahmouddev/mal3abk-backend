@@ -28,6 +28,7 @@ public static class ChallengeMapper
             challenge.MatchId,
             challenge.BookingId,
             challenge.Status == ChallengeStatus.Accepted ? challenge.GetBookingDeepLink() : null,
-            challenge.CreatedAtUtc);
+            challenge.CreatedAtUtc,
+            challenge.ProposedExternalVenue is { } external ? MatchMapper.ToDto(external) : null);
     }
 }

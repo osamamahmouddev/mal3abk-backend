@@ -39,6 +39,8 @@ public static class NotificationTypes
     public const string TeamChallengeCountered = "team.challenge_countered";
     public const string TeamRankingUpdated = "team.ranking_updated";
     public const string MatchScheduled = "match.scheduled";
+    public const string MatchVenueBooked = "match.venue_booked";
+    public const string MatchVenueBookingReopened = "match.venue_booking_reopened";
     public const string MatchResultSubmitted = "match.result_submitted";
     public const string MatchResultConfirmed = "match.result_confirmed";
     public const string MatchResultDisputed = "match.result_disputed";

@@ -24,7 +24,22 @@ public sealed record TeamChallengeDto(
     Guid? MatchId,
     Guid? BookingId,
     string? BookingDeepLink,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    ExternalVenueDto? ProposedExternalVenue = null);
+
+/// <summary>A pitch outside Malabak: shown with its location and number only to the two teams.</summary>
+public sealed record ExternalVenueDto(
+    string Name,
+    double Latitude,
+    double Longitude,
+    string PhoneNumber);
+
+/// <summary>A pitch outside Malabak as typed by a team member; validated by <see cref="ExternalVenue.Create"/>.</summary>
+public sealed record ExternalVenueRequest(
+    string? Name,
+    double? Latitude,
+    double? Longitude,
+    string? PhoneNumber);
 
 public sealed record SendChallengeRequest(
     Guid ChallengerTeamId,
@@ -34,7 +49,8 @@ public sealed record SendChallengeRequest(
     Guid? ProposedPitchId,
     Guid? ProposedVenueId,
     string? ProposedVenueName,
-    string? Notes);
+    string? Notes,
+    ExternalVenueRequest? ExternalVenue = null);
 
 public enum ChallengeResponseAction
 {
@@ -52,7 +68,8 @@ public sealed record RespondToChallengeRequest(
     Guid? NewProposedVenueId,
     string? NewProposedVenueName,
     string? Notes,
-    string? DeclineReason);
+    string? DeclineReason,
+    ExternalVenueRequest? NewExternalVenue = null);
 
 public sealed record LinkChallengeBookingRequest(
     Guid TeamId,

@@ -240,6 +240,17 @@ public sealed class ArchitectureTests
         testResult.IsSuccessful.Should().BeTrue();
     }
 
+    // Where a pitch outside Malabak is, as the teams picked it for their match: a venue's location, never a player's.
+    private static readonly string[] _pitchLocations =
+    [
+        $"{typeof(Modules.Matches.Domain.ExternalVenue).FullName}.{nameof(Modules.Matches.Domain.ExternalVenue.Latitude)}",
+        $"{typeof(Modules.Matches.Domain.ExternalVenue).FullName}.{nameof(Modules.Matches.Domain.ExternalVenue.Longitude)}",
+        $"{typeof(Modules.Matches.Domain.Match).FullName}.{nameof(Modules.Matches.Domain.Match.VenueLatitude)}",
+        $"{typeof(Modules.Matches.Domain.Match).FullName}.{nameof(Modules.Matches.Domain.Match.VenueLongitude)}",
+        $"{typeof(Modules.Matches.Domain.TeamChallenge).FullName}.{nameof(Modules.Matches.Domain.TeamChallenge.ProposedVenueLatitude)}",
+        $"{typeof(Modules.Matches.Domain.TeamChallenge).FullName}.{nameof(Modules.Matches.Domain.TeamChallenge.ProposedVenueLongitude)}",
+    ];
+
     [Fact]
     public void OnlyVenues_StoreCoordinates_PlayerLocationIsNeverPersisted()
     {
@@ -251,6 +262,7 @@ public sealed class ArchitectureTests
             .SelectMany(t => t.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                 .Where(p => _locationWords.Any(w => p.Name.Contains(w, StringComparison.OrdinalIgnoreCase)))
                 .Select(p => $"{t.FullName}.{p.Name}"))
+            .Except(_pitchLocations)
             .ToList();
 
         offenders.Should().BeEmpty();

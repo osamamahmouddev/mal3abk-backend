@@ -273,6 +273,62 @@ public sealed class VenueExploreTests
         store.Reads.Should().BeLessThanOrEqualTo(VenueExplore.AvailabilityBudgetPerRequest);
     }
 
+    [Fact]
+    public async Task TheCatalogIsReusedForItsLifetime_ThenReadAgainAsync()
+    {
+        await using var db = await SeedAsync();
+        var clock = new Malabak.SharedKernel.Time.FakeClock(_now);
+        var explore = CachedExplore(db, clock, seconds: 30);
+        var before = (await explore.SearchAsync(new ExploreQuery(City: "Cairo"))).Value.TotalCount;
+
+        AddVenue(db, "New Arena", "Cairo", "Maadi", 29.9612, 31.2583, ["parking"], "ArtificialTurf", 5, 350, schedule: false);
+        await db.SaveChangesAsync();
+
+        (await explore.SearchAsync(new ExploreQuery(City: "Cairo"))).Value.TotalCount.Should().Be(before, "the cached catalog is still fresh");
+        clock.Advance(TimeSpan.FromSeconds(31));
+        (await explore.SearchAsync(new ExploreQuery(City: "Cairo"))).Value.TotalCount.Should().Be(before + 1, "it was read again after 30 s");
+    }
+
+    [Fact]
+    public async Task TheCatalogIsReadAgainOnANewDay_AndEveryTimeWhenCachingIsOffAsync()
+    {
+        await using var db = await SeedAsync();
+        var clock = new Malabak.SharedKernel.Time.FakeClock(_now);
+        var daily = CachedExplore(db, clock, seconds: 86_400);
+        var uncached = CachedExplore(db, clock, seconds: 0);
+        var before = (await daily.SearchAsync(new ExploreQuery(City: "Cairo"))).Value.TotalCount;
+
+        AddVenue(db, "Late Arena", "Cairo", "Maadi", 29.9612, 31.2583, ["parking"], "ArtificialTurf", 5, 350, schedule: false);
+        await db.SaveChangesAsync();
+
+        (await uncached.SearchAsync(new ExploreQuery(City: "Cairo"))).Value.TotalCount.Should().Be(before + 1);
+        (await daily.SearchAsync(new ExploreQuery(City: "Cairo"))).Value.TotalCount.Should().Be(before);
+        clock.Advance(TimeSpan.FromDays(1));
+        (await daily.SearchAsync(new ExploreQuery(City: "Cairo"))).Value.TotalCount.Should().Be(before + 1, "offers depend on the day, so a new day rebuilds it");
+    }
+
+    [Fact]
+    public async Task EveryVenueOfABusyArea_IsSearchable_NotOnlyTheFirst500Async()
+    {
+        await using var db = await SeedAsync();
+        for (var i = 0; i < 520; i++)
+        {
+            AddVenue(db, $"Helwan {i}", "Cairo", "Helwan", null, null, [], "ArtificialTurf", 5, 300, schedule: false);
+        }
+
+        await db.SaveChangesAsync();
+        var explore = CachedExplore(db, new Malabak.SharedKernel.Time.FakeClock(_now), seconds: 30);
+
+        (await explore.SearchAsync(new ExploreQuery(City: "Cairo", Area: "Helwan"))).Value.TotalCount.Should().Be(520);
+    }
+
+    private static VenueExplore CachedExplore(VenuesDbContext db, IClock clock, int seconds)
+    {
+        var query = new VenueAvailabilityQuery(db, new NoBookings(), clock);
+        var catalog = new VenueCatalogCache(Microsoft.Extensions.Options.Options.Create(new ExploreOptions { CatalogCacheSeconds = seconds }));
+        return new VenueExplore(db, new CachedVenueAvailability(query, new NoCache(), clock, NullLogger<CachedVenueAvailability>.Instance), clock, catalog);
+    }
+
     private static VenueExplore Explore(VenuesDbContext db)
     {
         var clock = new FixedClock();
