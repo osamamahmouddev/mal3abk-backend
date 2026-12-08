@@ -20,6 +20,7 @@ using Malabak.Modules.Identity.Infrastructure.Services;
 using Malabak.Modules.Identity.Infrastructure.Sms;
 using Microsoft.Extensions.Options;
 using Malabak.SharedKernel;
+using Malabak.SharedKernel.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
