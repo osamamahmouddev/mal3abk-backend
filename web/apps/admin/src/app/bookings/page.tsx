@@ -522,10 +522,16 @@ function BookingDrawer({ bookingId, onClose, venueMap }: { bookingId: string | n
         {(d) => {
           const selectedProof = d.proofs[selectedProofIdx] || d.proofs[0];
           const hasProofs = d.proofs.length > 0;
+          const isAwaitingProof =
+            !d.booking.isManual &&
+            (d.booking.depositAmount ?? 0) > 0 &&
+            d.booking.status === "PendingDeposit" &&
+            !hasProofs;
           const isDepositPending =
             !d.booking.isManual &&
             (d.booking.depositAmount ?? 0) > 0 &&
-            (d.booking.status === "PendingDeposit" || d.booking.status === "ProofSubmitted" || d.booking.status === "UnderReview");
+            hasProofs &&
+            (d.booking.status === "ProofSubmitted" || d.booking.status === "UnderReview");
 
           return (
             <>
@@ -615,6 +621,21 @@ function BookingDrawer({ bookingId, onClose, venueMap }: { bookingId: string | n
                     <strong className="text-sm font-bold text-amber-950">حجز يدوي مسجل من طاقم الملعب</strong>
                     <p className="text-amber-900/90 leading-relaxed text-[12px]">
                       هذا الحجز مسجل يدوياً في الملعب ومحاسبته نقداً مباشرة مع إدارة الملعب، ولا يتطلب مراجعة أو تأكيد عربون من إدارة المنصة المركزية.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Awaiting Deposit Proof Notice */}
+              {isAwaitingProof && (
+                <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900 shadow-2xs">
+                  <div className="size-8 rounded-xl bg-amber-100/80 text-amber-800 flex items-center justify-center shrink-0">
+                    <ReceiptText className="size-4" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <strong className="text-sm font-bold text-amber-950">في انتظار رفع إيصال العربون</strong>
+                    <p className="text-amber-900/90 leading-relaxed text-[12px]">
+                      اللاعب لم يرفع إيصال دفع العربون حتى الآن. ستظهر أزرار المراجعة والتأكيد فور رفع الإيصال.
                     </p>
                   </div>
                 </div>
