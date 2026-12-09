@@ -275,6 +275,7 @@ builder.Services.AddSingleton<Malabak.Api.Infrastructure.Marketing.MetaEventQueu
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.Marketing.MetaEventSender>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Marketing.MetaTracker>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Marketing.LandingAnalyticsService>();
+builder.Services.AddMemoryCache();
 builder.Services.Configure<Malabak.Api.Infrastructure.Marketing.StoreAnalyticsOptions>(
     builder.Configuration.GetSection(Malabak.Api.Infrastructure.Marketing.StoreAnalyticsOptions.SectionName));
 builder.Services.AddHttpClient<Malabak.Api.Infrastructure.Marketing.StoreAnalyticsService>(c => c.Timeout = TimeSpan.FromSeconds(15));
