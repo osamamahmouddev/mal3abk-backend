@@ -22,6 +22,11 @@ public sealed record WaitlistPagedResult(
     int Page,
     int PageSize);
 
+public sealed record WaitlistBroadcastResult(
+    int TotalRecipients,
+    int SentCount,
+    int FailedCount);
+
 public interface IWaitlistService
 {
     Task<Result<WaitlistJoinResult>> JoinAsync(
@@ -41,5 +46,10 @@ public interface IWaitlistService
 
     Task<Result> DeleteAsync(
         Guid id,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<WaitlistBroadcastResult>> BroadcastAsync(
+        string message,
+        WaitlistAudience? audience,
         CancellationToken cancellationToken = default);
 }

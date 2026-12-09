@@ -2,6 +2,7 @@ using Malabak.Modules.Identity.Application.Common;
 using Malabak.Modules.Identity.Domain;
 using Malabak.Modules.Identity.Infrastructure;
 using Malabak.SharedKernel;
+using Malabak.SharedKernel.Contracts;
 using Malabak.SharedKernel.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,7 @@ public sealed class WaitlistService : IWaitlistService
     private readonly IFieldCipher _fieldCipher;
     private readonly IClock _clock;
     private readonly ILogger<WaitlistService> _logger;
+    private readonly ITransactionalMessageSender? _messageSender;
 
     public WaitlistService(
         IdentityDbContext dbContext,
@@ -26,7 +28,8 @@ public sealed class WaitlistService : IWaitlistService
         IBlindIndexService blindIndex,
         IFieldCipher fieldCipher,
         IClock clock,
-        ILogger<WaitlistService> logger)
+        ILogger<WaitlistService> logger,
+        ITransactionalMessageSender? messageSender = null)
     {
         _dbContext = dbContext;
         _phoneNormalizer = phoneNormalizer;
@@ -34,6 +37,7 @@ public sealed class WaitlistService : IWaitlistService
         _fieldCipher = fieldCipher;
         _clock = clock;
         _logger = logger;
+        _messageSender = messageSender;
     }
 
     public async Task<Result<WaitlistJoinResult>> JoinAsync(
@@ -161,5 +165,95 @@ public sealed class WaitlistService : IWaitlistService
         await _dbContext.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Waitlist entry {EntryId} deleted", id);
         return Result.Success();
+    }
+
+    public async Task<Result<WaitlistBroadcastResult>> BroadcastAsync(
+        string message,
+        WaitlistAudience? audience,
+        CancellationToken cancellationToken = default)
+    {
+        var trimmed = message?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return Result.Failure<WaitlistBroadcastResult>(
+                Error.Validation("Waitlist.EmptyMessage", "نص الرسالة مطلوب."));
+        }
+
+        if (trimmed.Length > 2000)
+        {
+            return Result.Failure<WaitlistBroadcastResult>(
+                Error.Validation("Waitlist.MessageTooLong", "نص الرسالة لا يمكن أن يتجاوز ٢٠٠٠ حرف."));
+        }
+
+        if (_messageSender is null)
+        {
+            return Result.Failure<WaitlistBroadcastResult>(
+                Error.Failure("Waitlist.MessagingUnavailable", "خدمة إرسال رسائل واتساب غير متاحة حاليًا."));
+        }
+
+        var query = _dbContext.WaitlistEntries.AsNoTracking();
+        if (audience.HasValue)
+        {
+            query = query.Where(w => w.Audience == audience.Value);
+        }
+
+        var entries = await query
+            .OrderByDescending(w => w.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
+        var uniquePhones = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in entries)
+        {
+            try
+            {
+                var context = new FieldEncryptionContext(_tableName, _phoneColumn, entry.Id);
+                var phone = await _fieldCipher.DecryptAsync(entry.PhoneEncrypted, context, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(phone) && phone.StartsWith('+'))
+                {
+                    uniquePhones.Add(phone.Trim());
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to decrypt phone for waitlist broadcast entry {Id}", entry.Id);
+            }
+        }
+
+        var sent = 0;
+        var failed = 0;
+        var index = 0;
+        foreach (var phone in uniquePhones)
+        {
+            if (index > 0)
+            {
+                await Task.Delay(350, cancellationToken);
+            }
+            index++;
+
+            var ok = await _messageSender.SendAsync(
+                phone,
+                trimmed,
+                "waitlist_broadcast",
+                TransactionalMessageChannel.WhatsApp,
+                cancellationToken);
+
+            if (ok)
+            {
+                sent++;
+            }
+            else
+            {
+                failed++;
+            }
+        }
+
+        _logger.LogInformation(
+            "Waitlist broadcast completed (Audience: {Audience}, Recipients: {Total}, Sent: {Sent}, Failed: {Failed})",
+            audience?.ToString() ?? "All",
+            uniquePhones.Count,
+            sent,
+            failed);
+
+        return Result.Success(new WaitlistBroadcastResult(uniquePhones.Count, sent, failed));
     }
 }
