@@ -10,7 +10,8 @@ public sealed record ChatMessageDto(
     Guid? ReplyToMessageId,
     IReadOnlyList<ChatMentionDto> Mentions,
     IReadOnlyList<ChatReactionCountDto>? Reactions = null,
-    string? SenderName = null);
+    string? SenderName = null,
+    bool IsMine = false);
 
 public sealed record ChatMentionDto(Guid TargetId, string Type);
 

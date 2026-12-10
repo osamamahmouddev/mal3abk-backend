@@ -28,6 +28,7 @@ public sealed class ChatRealtimeBroadcaster : IChatRealtimeBroadcaster
                 message.RoomId,
                 message.SenderUserId,
                 message.SenderName,
+                message.IsMine,
                 message.Body,
                 message.CreatedAtUtc,
                 message.IsGlobal,

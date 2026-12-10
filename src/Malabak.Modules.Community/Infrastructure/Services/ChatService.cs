@@ -613,7 +613,8 @@ public sealed class ChatService
             cancellationToken);
         items = items.Select(item => item with
         {
-            SenderName = senderNames.GetValueOrDefault(item.SenderUserId)
+            SenderName = senderNames.GetValueOrDefault(item.SenderUserId),
+            IsMine = item.SenderUserId == playerId
         }).ToList();
 
         var reactionRows = await _dbContext.ChatMessageReactions.AsNoTracking()
@@ -760,6 +761,7 @@ public sealed class ChatService
             room.Type == ChatRoomType.Global,
             message.SenderUserId,
             senderName,
+            true,
             message.Body,
             message.CreatedAtUtc,
             room.TeamId,
@@ -770,7 +772,8 @@ public sealed class ChatService
 
         return Result.Success(new ChatMessageDto(message.Id, message.RoomId, message.SenderUserId, message.Body, message.CreatedAtUtc, false, message.ReplyToMessageId,
             userIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.User))).Concat(teamIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.Team))).ToArray()).ToArray(),
-            SenderName: senderName));
+            SenderName: senderName,
+            IsMine: true));
     }
 
     private async Task PublishChatNotificationsAsync(ChatRoom room, ChatMessage message, IReadOnlyCollection<Guid> userIds, IReadOnlyCollection<Guid> teamIds, CancellationToken cancellationToken)

@@ -16,6 +16,7 @@ public sealed record ChatMessageCreatedNotification(
     Guid RoomId,
     Guid SenderUserId,
     string? SenderName,
+    bool IsMine,
     string Body,
     DateTime CreatedAtUtc,
     bool IsGlobal,

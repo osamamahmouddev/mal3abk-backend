@@ -6,6 +6,7 @@ public sealed record ChatRealtimeMessage(
     bool IsGlobal,
     Guid SenderUserId,
     string? SenderName,
+    bool IsMine,
     string Body,
     DateTime CreatedAtUtc,
     Guid? TeamId,
