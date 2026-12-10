@@ -1,4 +1,5 @@
 using Malabak.Api.Infrastructure.Authorization;
+using Malabak.Modules.Community.Application;
 using Malabak.Modules.Community.Application.Common;
 using Malabak.Modules.Community.Domain;
 using Malabak.Modules.Community.Infrastructure;
