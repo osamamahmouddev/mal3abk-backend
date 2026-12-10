@@ -50,6 +50,27 @@ public sealed class NotificationTests
     }
 
     [Fact]
+    public async Task ChatMentionAndReply_NotificationsRenderTeamDeepLinksAsync()
+    {
+        await using var db = NewDb();
+        var publisher = new OutboxNotificationPublisher(db, _clock);
+        var data = new Dictionary<string, string>
+        {
+            ["senderName"] = "أحمد",
+            ["teamId"] = "22222222-2222-2222-2222-222222222222",
+            ["messageId"] = "33333333-3333-3333-3333-333333333333"
+        };
+
+        await publisher.PublishAsync(new NotificationRequest(_userId, NotificationTypes.ChatMention, data, "chat:mention:1"));
+        await publisher.PublishAsync(new NotificationRequest(_userId, NotificationTypes.ChatReply, data, "chat:reply:1"));
+        await Dispatcher(db).ProcessPendingAsync();
+
+        var notifications = await new UserNotificationService(db, _clock).ListAsync(_userId, 1, 20, arabic: true);
+        notifications.Items.Select(x => x.DeepLink).Should().AllBe("malabak://team/22222222-2222-2222-2222-222222222222");
+        notifications.Items.Select(x => x.Body).Should().Contain(x => x.Contains("أحمد"));
+    }
+
+    [Fact]
     public async Task Publish_ThenDispatch_CreatesNotification_WithDeepLink_AndRendersPerLanguageAsync()
     {
         await using var db = NewDb();

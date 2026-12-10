@@ -53,6 +53,16 @@ const unavailable = () =>
     headers: { "content-type": "application/problem+json", "retry-after": "5" },
   });
 
+const SESSION_EXPIRED_HEADER = "x-bff-session-expired";
+export { SESSION_EXPIRED_HEADER };
+
+function sessionExpiredResponse() {
+  return new Response(JSON.stringify({ title: "Bff.SessionExpired", status: 401 }), {
+    status: 401,
+    headers: { "content-type": "application/problem+json", [SESSION_EXPIRED_HEADER]: "1" },
+  });
+}
+
 /**
  * Calls the API as the signed-in user, refreshing the access token when it has expired (or the API
  * rejects it once). Returns 401 only when the API rejected the session, so the caller signs the user
@@ -65,7 +75,7 @@ export async function callApi(
   init: RequestInit = {},
 ): Promise<Response> {
   const fresh = await ensureFreshToken(config, session, false);
-  if (fresh === "invalid") return new Response(null, { status: 401 });
+  if (fresh === "invalid") return sessionExpiredResponse();
   if (fresh === "unavailable") return unavailable();
 
   const send = () => {
@@ -79,6 +89,7 @@ export async function callApi(
     if (response.status === 401) {
       const retried = await ensureFreshToken(config, session, true);
       if (retried === "unavailable") return unavailable();
+      if (retried === "invalid") return sessionExpiredResponse();
       if (retried === "ok") response = await send();
     }
     return response;

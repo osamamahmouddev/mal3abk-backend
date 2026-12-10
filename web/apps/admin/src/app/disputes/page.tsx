@@ -55,7 +55,11 @@ export default function DisputesPage() {
 
   return (
     <Page>
-      <PageHeader title="نزاعات الإيصالات" sub="الأقدم الأول. كل قرار محتاج سبب وتأكيد هوية، وبيوصل للطرفين." />
+      <PageHeader
+        title="نزاعات الإيصالات"
+        sub="الأقدم الأول. كل قرار محتاج سبب وتأكيد هوية، وبيوصل للطرفين."
+        count={disputes.data?.total}
+      />
       
       <div className="flex flex-wrap gap-2.5 items-center justify-between bg-white p-3.5 rounded-2xl border border-[#EEF1F6] shadow-xs">
         <div className="flex items-center gap-2.5 flex-1 min-w-[240px]">

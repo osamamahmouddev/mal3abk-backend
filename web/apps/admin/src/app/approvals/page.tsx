@@ -119,6 +119,7 @@ export default function ApprovalsPage() {
       <PageHeader
         title="موافقات الملاعب"
         sub="الموافقة بتسمح للمالك ينشر ملعبه. الظهور للاعبين بيتحكم فيه المالك بعد إكمال المواعيد والأسعار."
+        count={pending.data?.length}
       />
 
       {notice && (

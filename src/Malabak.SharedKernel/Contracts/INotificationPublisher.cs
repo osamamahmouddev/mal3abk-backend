@@ -62,4 +62,6 @@ public static class NotificationTypes
     public const string PaymentDisputeOpened = "dispute.opened";
     public const string PaymentDisputeResolved = "dispute.resolved";
     public const string VenuePayoutRecorded = "payout.recorded";
+    public const string ChatMention = "chat.mention";
+    public const string ChatReply = "chat.reply";
 }

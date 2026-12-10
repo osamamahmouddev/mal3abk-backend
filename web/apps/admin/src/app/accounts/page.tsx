@@ -84,6 +84,7 @@ export default function AccountsPage() {
       <PageHeader
         title="حسابات الفريق والمشرفين"
         sub="تتلقى الحسابات الجديدة رابطاً لتعيين كلمة المرور، ويشترط تفعيل التحقق بخطوتين (2FA) عند أول تسجيل دخول. لا يمكن حذف أو تعطيل آخر مسؤول نشط."
+        count={accounts.data?.length}
       >
         <button type="button" className={btnPrimary} onClick={() => setCreating(true)}>
           حساب جديد +

@@ -11,7 +11,7 @@ import { api, unwrap } from "@/lib/api";
 import { SessionGate } from "./SessionGate";
 import { TopProgressBar } from "./TopProgressBar";
 import { Pitch } from "./icons";
-import { BadgeCheck, ChartColumn, ChevronDown, ChartNoAxesCombined, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
+import { BadgeCheck, ChartColumn, ChevronDown, ChartNoAxesCombined, ClipboardList, HandCoins, Handshake, Hourglass, LayoutDashboard, LifeBuoy, LogOut, type LucideIcon, MapPin, Megaphone, Menu, MessageCircle, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, Sparkles, Trash2, Trophy, UserCog, Users, X } from "lucide-react";
 import { BASE_PATH, withBase } from "@/lib/base-path";
 
 type NavItem = { key: string; title: string; href: string; icon: LucideIcon | typeof Pitch };
@@ -50,6 +50,7 @@ const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
     items: [
       { key: "users", title: "المستخدمين", href: "/users", icon: Users },
       { key: "moderation", title: "الفرق والمجتمع", href: "/teams", icon: Trophy },
+      { key: "moderation", title: "مراقبة الشات", href: "/chat", icon: MessageCircle },
       { key: "support", title: "تذاكر الدعم", href: "/support", icon: LifeBuoy },
     ],
   },

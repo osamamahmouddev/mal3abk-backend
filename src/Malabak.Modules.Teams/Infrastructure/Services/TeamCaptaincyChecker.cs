@@ -48,6 +48,15 @@ public sealed class TeamCaptaincyChecker : ITeamCaptaincyChecker, ITeamMembershi
         return teamIds.ToHashSet();
     }
 
+    public async Task<IReadOnlyList<Guid>> GetActiveMemberPlayerIdsAsync(Guid teamId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.TeamMembers
+            .AsNoTracking()
+            .Where(m => m.TeamId == teamId && m.IsActive && _dbContext.Teams.Any(t => t.Id == teamId && t.SuspendedAtUtc == null))
+            .Select(m => m.PlayerId)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Guid?> GetCaptainPlayerIdAsync(Guid teamId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Teams

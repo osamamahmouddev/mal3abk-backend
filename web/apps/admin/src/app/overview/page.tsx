@@ -17,24 +17,24 @@ const PERIODS: [string, string][] = [
 ];
 
 /** Headline tiles: label, figure key, how to show it, and the exact definition shown on hover/focus. */
-const TILES: { key: string; label: string; money?: boolean; hint: string; icon: React.ElementType; tone: KpiTone }[] = [
-  { key: "users.total", label: "المستخدمين", hint: "حسابات غير محذوفة دلوقتي", icon: Users, tone: "navy" },
-  { key: "users.new", label: "مستخدمين جداد", hint: "اللي سجّلوا في الفترة", icon: UserPlus, tone: "navy" },
-  { key: "venues.active", label: "ملاعب نشطة", hint: "معتمدة ومنشورة دلوقتي", icon: MapPin, tone: "green" },
-  { key: "pitches.active", label: "ملاعب فرعية نشطة", hint: "الملاعب الفرعية الشغالة في ملاعب نشطة", icon: LayoutGrid, tone: "green" },
-  { key: "bookings.created", label: "حجوزات اتعملت", hint: "حجوزات اتعملت في الفترة (من غير المسودات)", icon: CalendarPlus, tone: "navy" },
-  { key: "bookings.confirmed", label: "حجوزات اتأكدت", hint: "حجوزات اتأكدت في الفترة (بوقت التأكيد)", icon: CalendarCheck, tone: "green" },
-  { key: "mrr", label: "MRR", money: true, hint: "إيراد شهري متكرر: سعر الباقة الشهري، والسنوي ÷ ١٢، للاشتراكات المدفوعة دلوقتي", icon: TrendingUp, tone: "red" },
-  { key: "revenue.collected", label: "إيراد محصّل", money: true, hint: "مدفوعات اتسجلت في الفترة، من غير الفواتير الملغاة", icon: Coins, tone: "red" },
-  { key: "venues.pending_approval", label: "ملاعب مستنية موافقة", hint: "طلبات مستنية قرار دلوقتي", icon: Clock, tone: "amber" },
-  { key: "disputes.open", label: "نزاعات مفتوحة", hint: "نزاعات إيصالات لسه متحلتش", icon: AlertTriangle, tone: "amber" },
-  { key: "support.open", label: "تذاكر مفتوحة", hint: "تذاكر دعم مش محلولة ولا مقفولة", icon: Headphones, tone: "amber" },
+const TILES: { key: string; label: string; money?: boolean; hint: string; icon: React.ElementType; tone: KpiTone; href: string }[] = [
+  { key: "users.total", label: "المستخدمين", hint: "حسابات غير محذوفة دلوقتي", icon: Users, tone: "navy", href: "/users" },
+  { key: "users.new", label: "مستخدمين جداد", hint: "اللي سجّلوا في الفترة", icon: UserPlus, tone: "navy", href: "/users" },
+  { key: "venues.active", label: "ملاعب نشطة", hint: "معتمدة ومنشورة دلوقتي", icon: MapPin, tone: "green", href: "/venues" },
+  { key: "pitches.active", label: "ملاعب فرعية نشطة", hint: "الملاعب الفرعية الشغالة في ملاعب نشطة", icon: LayoutGrid, tone: "green", href: "/venues" },
+  { key: "bookings.created", label: "حجوزات اتعملت", hint: "حجوزات اتعملت في الفترة (من غير المسودات)", icon: CalendarPlus, tone: "navy", href: "/bookings" },
+  { key: "bookings.confirmed", label: "حجوزات اتأكدت", hint: "حجوزات اتأكدت في الفترة (بوقت التأكيد)", icon: CalendarCheck, tone: "green", href: "/bookings" },
+  { key: "mrr", label: "MRR", money: true, hint: "إيراد شهري متكرر: سعر الباقة الشهري، والسنوي ÷ ١٢، للاشتراكات المدفوعة دلوقتي", icon: TrendingUp, tone: "red", href: "/reports" },
+  { key: "revenue.collected", label: "إيراد محصّل", money: true, hint: "مدفوعات اتسجلت في الفترة، من غير الفواتير الملغاة", icon: Coins, tone: "red", href: "/reports" },
+  { key: "venues.pending_approval", label: "ملاعب مستنية موافقة", hint: "طلبات مستنية قرار دلوقتي", icon: Clock, tone: "amber", href: "/approvals" },
+  { key: "disputes.open", label: "نزاعات مفتوحة", hint: "نزاعات إيصالات لسه متحلتش", icon: AlertTriangle, tone: "amber", href: "/disputes" },
+  { key: "support.open", label: "تذاكر مفتوحة", hint: "تذاكر دعم مش محلولة ولا مقفولة", icon: Headphones, tone: "amber", href: "/support" },
 ];
 
-const SERIES: { key: string; label: string; money?: boolean }[] = [
-  { key: "bookings.created", label: "الحجوزات يوميًا" },
-  { key: "users.new", label: "المستخدمين الجداد يوميًا" },
-  { key: "revenue.collected", label: "الإيراد المحصّل يوميًا", money: true },
+const SERIES: { key: string; label: string; money?: boolean; accent: "navy" | "red" | "green" }[] = [
+  { key: "bookings.created", label: "الحجوزات يوميًا", accent: "red" },
+  { key: "users.new", label: "المستخدمين الجداد يوميًا", accent: "navy" },
+  { key: "revenue.collected", label: "الإيراد المحصّل يوميًا", money: true, accent: "green" },
 ];
 
 export default function OverviewPage() {
@@ -72,13 +72,14 @@ function DashboardView({ data }: { data: Dashboard }) {
             hint={t.hint}
             icon={<t.icon className="size-4" aria-hidden />}
             tone={t.tone}
+            href={t.href}
           />
         ))}
       </div>
 
       <div className="grid md:grid-cols-2 gap-3 animate-fade-in-up">
         {SERIES.filter((s) => data.series[s.key]).map((s) => (
-          <Bars key={s.key} title={s.label} points={data.series[s.key]} asMoney={s.money} />
+          <Bars key={s.key} title={s.label} points={data.series[s.key]} asMoney={s.money} accent={s.accent} />
         ))}
         {Object.entries(data.distributions).map(([key, values]) => (
           <Distribution key={key} title={DISTRIBUTION_TITLES[key] ?? key} values={values} />
@@ -100,6 +101,7 @@ const LABEL_TRANSLATIONS: Record<string, string> = {
   Player: "لاعب",
   VenueOwner: "صاحب ملعب",
   Admin: "مسؤول نظام",
+  SuperAdmin: "سوبر أدمن",
   SupportAgent: "موظف دعم",
   VenueStaff: "موظف ملعب",
   Finance: "مالية ومحاسبة",
@@ -151,25 +153,138 @@ const LABEL_TRANSLATIONS: Record<string, string> = {
   SouthSinai: "جنوب سيناء",
 };
 
-function Bars({ title, points, asMoney }: { title: string; points: Schemas["SeriesPoint"][]; asMoney?: boolean }) {
+const BAR_ACCENTS = {
+  red: {
+    bar: "from-[#D63B2F] to-[#E86A5F]",
+    hover: "group-hover:from-[#B92B20] group-hover:to-[#D63B2F]",
+    badge: "bg-red-50 text-[#C7362A] border-red-100",
+    dot: "bg-[#D63B2F]",
+  },
+  navy: {
+    bar: "from-[#0F1B3D] to-[#2B4380]",
+    hover: "group-hover:from-[#09122B] group-hover:to-[#1E3266]",
+    badge: "bg-slate-100 text-[#0F1B3D] border-slate-200",
+    dot: "bg-[#0F1B3D]",
+  },
+  green: {
+    bar: "from-[#1F6B3A] to-[#34A853]",
+    hover: "group-hover:from-[#16522B] group-hover:to-[#1F6B3A]",
+    badge: "bg-emerald-50 text-[#1F6B3A] border-emerald-100",
+    dot: "bg-[#1F6B3A]",
+  },
+} as const;
+
+const DIST_COLORS = [
+  "bg-gradient-to-l from-[#0F1B3D] to-[#2B4380]",
+  "bg-gradient-to-l from-[#D63B2F] to-[#E86A5F]",
+  "bg-gradient-to-l from-[#1F6B3A] to-[#34A853]",
+  "bg-gradient-to-l from-[#D97706] to-[#F59E0B]",
+  "bg-gradient-to-l from-[#475569] to-[#64748B]",
+];
+
+const DIST_DOTS = ["bg-[#0F1B3D]", "bg-[#D63B2F]", "bg-[#1F6B3A]", "bg-[#D97706]", "bg-[#64748B]"];
+
+function fmtShortDay(isoDay: string) {
+  const parts = isoDay.split("-");
+  if (parts.length !== 3) return isoDay;
+  return `${num(Number(parts[2]))}/${num(Number(parts[1]))}`;
+}
+
+function Bars({
+  title,
+  points,
+  asMoney,
+  accent = "red",
+}: {
+  title: string;
+  points: Schemas["SeriesPoint"][];
+  asMoney?: boolean;
+  accent?: "red" | "navy" | "green";
+}) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const max = Math.max(1, ...points.map((p) => p.value));
   const total = points.reduce((sum, p) => sum + p.value, 0);
+  const peak = points.reduce((best, p) => (p.value > best.value ? p : best), points[0] ?? { day: "", value: 0 });
+  const fmtVal = (v: number) => (asMoney ? money(v) : num(v));
+  const theme = BAR_ACCENTS[accent];
+  const activePoint = hoveredIdx !== null ? points[hoveredIdx] : null;
+
   return (
-    <figure className={`${card} rounded-[16px] p-4 flex flex-col gap-3`}>
-      <figcaption className="flex justify-between text-sm font-bold">
-        <span>{title}</span>
-        <span className={muted}>{asMoney ? money(total) : num(total)}</span>
+    <figure className={`${card} rounded-2xl p-5 flex flex-col gap-4`}>
+      <figcaption className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <span className={`size-2 rounded-full ${theme.dot}`} aria-hidden />
+            <span className="text-[15px] font-bold text-slate-900">{title}</span>
+          </div>
+          <span className={`text-[12px] ${muted}`}>
+            {activePoint
+              ? `${fmtShortDay(activePoint.day)} · ${fmtVal(activePoint.value)}`
+              : peak.value > 0
+                ? `أعلى يوم: ${fmtShortDay(peak.day)} (${fmtVal(peak.value)})`
+                : "لا توجد حركة مسجلة في هذه الفترة"}
+          </span>
+        </div>
+        <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold border ${theme.badge}`}>
+          الإجمالي: {fmtVal(total)}
+        </span>
       </figcaption>
-      <div className="flex items-end gap-[2px] h-28" role="img" aria-label={`${title}: الإجمالي ${asMoney ? money(total) : num(total)}`}>
-        {points.map((p) => (
-          <div
-            key={p.day}
-            title={`${p.day}: ${asMoney ? money(p.value) : num(p.value)}`}
-            className="flex-1 bg-brand-red/80 hover:bg-brand-red rounded-t-[3px] min-h-[2px] transition-all duration-500 ease-out cursor-pointer"
-            style={{ height: `${(p.value / max) * 100}%` }}
-          />
-        ))}
+
+      <div className="relative pt-2">
+        {/* Subtle horizontal dashed gridlines */}
+        <div className="pointer-events-none absolute inset-x-0 top-2 bottom-0 flex flex-col justify-between">
+          <div className="border-b border-dashed border-slate-200/80 flex items-center justify-end">
+            <span className="text-[10px] font-medium text-slate-400 bg-white/80 px-1 -mt-2">{fmtVal(max)}</span>
+          </div>
+          <div className="border-b border-dashed border-slate-200/60 flex items-center justify-end">
+            <span className="text-[10px] font-medium text-slate-400 bg-white/80 px-1 -mt-2">{fmtVal(Math.round(max / 2))}</span>
+          </div>
+          <div className="border-b border-slate-200" />
+        </div>
+
+        <div
+          className="relative flex items-end gap-[3px] h-36 pt-4"
+          role="img"
+          aria-label={`${title}: الإجمالي ${fmtVal(total)}`}
+        >
+          {points.map((p, idx) => {
+            const pct = p.value > 0 ? Math.max(6, (p.value / max) * 100) : 0;
+            const isHovered = hoveredIdx === idx;
+            return (
+              <div
+                key={p.day}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                className="group relative flex-1 h-full flex items-end justify-center cursor-pointer"
+              >
+                {isHovered && (
+                  <div className="pointer-events-none absolute -top-7 z-20 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-bold text-white shadow-md">
+                    {fmtShortDay(p.day)}: {fmtVal(p.value)}
+                  </div>
+                )}
+                {p.value > 0 ? (
+                  <div
+                    className={`w-full rounded-t-md bg-gradient-to-t ${theme.bar} ${theme.hover} transition-all duration-300 ease-out ${
+                      isHovered ? "scale-y-[1.03] shadow-sm" : ""
+                    }`}
+                    style={{ height: `${pct}%` }}
+                  />
+                ) : (
+                  <div className="w-full h-[2px] rounded-full bg-slate-200/70 group-hover:bg-slate-300 transition-colors" />
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
+
+      {points.length > 1 && (
+        <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 pt-0.5">
+          <span>{fmtShortDay(points[0].day)}</span>
+          <span>{fmtShortDay(points[Math.floor(points.length / 2)].day)}</span>
+          <span>{fmtShortDay(points[points.length - 1].day)}</span>
+        </div>
+      )}
     </figure>
   );
 }
@@ -183,22 +298,55 @@ function Distribution({ title, values }: { title: string; values: Record<string,
   }
 
   const entries = Object.entries(grouped).sort((a, b) => b[1] - a[1]);
-  const total = Math.max(1, entries.reduce((s, [, v]) => s + v, 0));
+  const rawTotal = entries.reduce((s, [, v]) => s + v, 0);
+  const total = Math.max(1, rawTotal);
+
   return (
-    <section className={`${card} rounded-[16px] p-4 flex flex-col gap-2`}>
-      <h2 className="text-sm font-bold">{title}</h2>
-      {entries.length === 0 && <span className={`text-sm ${muted}`}>مفيش بيانات.</span>}
-      {entries.map(([k, v]) => (
-        <div key={k} className="flex items-center gap-2 text-[13px]">
-          <span className="w-32 truncate font-medium text-slate-800" title={k}>
-            {k}
+    <section className={`${card} rounded-2xl p-5 flex flex-col gap-3.5`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[15px] font-bold text-slate-900">{title}</h2>
+        {rawTotal > 0 && (
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            {num(rawTotal)}
           </span>
-          <div className="flex-1 h-2 rounded-full bg-[#EEF0F5] overflow-hidden">
-            <div className="h-full bg-slate-900 rounded-full transition-all duration-500" style={{ width: `${(v / total) * 100}%` }} />
-          </div>
-          <span className="w-10 text-left font-bold text-slate-700">{num(v)}</span>
+        )}
+      </div>
+
+      {entries.length === 0 ? (
+        <div className="flex-1 min-h-[110px] rounded-xl bg-slate-50/80 border border-dashed border-slate-200 flex items-center justify-center text-xs font-medium text-slate-400">
+          لا توجد بيانات مسجلة في هذه الفترة
         </div>
-      ))}
+      ) : (
+        <div className="flex flex-col gap-3">
+          {entries.map(([k, v], i) => {
+            const pct = Math.round((v / total) * 100);
+            const barColor = DIST_COLORS[i % DIST_COLORS.length];
+            const dotColor = DIST_DOTS[i % DIST_DOTS.length];
+            return (
+              <div key={k} className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className={`size-2 rounded-full shrink-0 ${dotColor}`} aria-hidden />
+                    <span className="truncate font-semibold text-slate-800" title={k}>
+                      {k}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] font-semibold text-slate-400">{num(pct)}٪</span>
+                    <span className="min-w-[2rem] text-left font-extrabold text-slate-900">{num(v)}</span>
+                  </div>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                    style={{ width: `${v > 0 ? Math.max(3, (v / total) * 100) : 0}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

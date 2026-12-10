@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { CSRF_COOKIE, CSRF_HEADER, apiUrl, csrfCookieName, isProduction, sessionCookieName, type BffConfig } from "./config";
 import { endSession, getSession } from "./session";
-import { callApi } from "./upstream";
+import { callApi, SESSION_EXPIRED_HEADER } from "./upstream";
 import { clientIpHeaders } from "./client-ip";
 
 const FORWARDED_REQUEST_HEADERS = ["content-type", "accept", "accept-language", "x-locale", "idempotency-key", "x-step-up-token"];
@@ -79,7 +79,7 @@ export function createProxy(config: BffConfig) {
       });
     }
 
-    if (upstream.status === 401) {
+    if (upstream.status === 401 && upstream.headers.has(SESSION_EXPIRED_HEADER)) {
       await endSession(config);
       const res = problem(401, "Bff.SessionExpired");
       res.cookies.delete(sessionCookieName(config));
