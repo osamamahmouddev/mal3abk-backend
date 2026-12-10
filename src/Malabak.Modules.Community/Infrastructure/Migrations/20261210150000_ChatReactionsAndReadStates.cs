@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Malabak.Modules.Community.Infrastructure.Migrations;
 
+[Migration("20261210150000_ChatReactionsAndReadStates")]
 public partial class ChatReactionsAndReadStates : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
