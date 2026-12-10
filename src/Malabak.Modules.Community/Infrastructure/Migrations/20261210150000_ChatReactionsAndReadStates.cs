@@ -1,9 +1,12 @@
+using Malabak.Modules.Community.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Malabak.Modules.Community.Infrastructure.Migrations;
 
+[DbContext(typeof(CommunityDbContext))]
 [Migration("20261210150000_ChatReactionsAndReadStates")]
 public partial class ChatReactionsAndReadStates : Migration
 {
