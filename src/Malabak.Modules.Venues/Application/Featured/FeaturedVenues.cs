@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Malabak.Modules.Venues.Application.Featured;
 
-public sealed record FeaturedPlacementInput(Guid VenueId, string? Slot, string? Title, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder);
+public sealed record FeaturedPlacementInput(Guid? VenueId, string? ImageUrl, string? Slot, string? Title, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder);
 
 public sealed record FeaturedPlacementDto(
-    Guid Id, Guid VenueId, string VenueName, string Slot, string? Title, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder, bool IsLive, bool IsCancelled,
+    Guid Id, Guid? VenueId, string VenueName, string Slot, string? Title, string? ImageUrl, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder, bool IsLive, bool IsCancelled,
     DateTime CreatedAtUtc);
 
 /// <summary>
@@ -61,11 +61,18 @@ public sealed class FeaturedVenueService
         }
 
         // Explore only returns searchable venues, so a venue unpublished or suspended since scheduling drops out by itself.
-        var ids = placements.Select(p => p.VenueId).Distinct().ToList();
-        var cards = (await _explore.RankAsync(new ExploreQuery(VenueIds: ids), [ExploreSort.Name], ids.Count, userId, cancellationToken))[0]
-            .ToDictionary(c => c.VenueId);
-        return placements.Where(p => cards.ContainsKey(p.VenueId))
-            .Select(p => new SponsoredItem(FeaturedPlacement.SponsoredLabel, p.Title ?? cards[p.VenueId].Name, cards[p.VenueId]))
+        var ids = placements.Where(p => p.VenueId is not null).Select(p => p.VenueId!.Value).Distinct().ToList();
+        if (slot == FeaturedPlacementSlot.Explore && placements.Any(p => p.VenueId is null))
+        {
+            placements = placements.Where(p => p.VenueId is not null).ToList();
+        }
+        if (placements.Count == 0) return [];
+        var cards = ids.Count == 0
+            ? new Dictionary<Guid, ExploreVenueCard>()
+            : (await _explore.RankAsync(new ExploreQuery(VenueIds: ids), [ExploreSort.Name], ids.Count, userId, cancellationToken))[0]
+                .ToDictionary(c => c.VenueId);
+        return placements.Where(p => p.VenueId is null || cards.ContainsKey(p.VenueId.Value))
+            .Select(p => new SponsoredItem(FeaturedPlacement.SponsoredLabel, p.Title ?? (p.VenueId is { } id && cards.TryGetValue(id, out var card) ? card.Name : ""), p.VenueId is { } venueId ? cards[venueId] : null, p.ImageUrl))
             .ToList();
     }
 
@@ -81,7 +88,7 @@ public sealed class FeaturedVenueService
         }
 
         var rows = await query.OrderBy(p => p.Slot).ThenBy(p => p.StartsAtUtc).Take(200).ToListAsync(cancellationToken);
-        var names = await NamesAsync(rows.Select(r => r.VenueId), cancellationToken);
+        var names = await NamesAsync(rows.Select(r => r.VenueId).OfType<Guid>(), cancellationToken);
         return rows.Select(p => ToDto(p, names, now)).ToList();
     }
 
@@ -92,12 +99,16 @@ public sealed class FeaturedVenueService
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
         }
 
-        if (!await _dbContext.Venues.AnyAsync(v => v.Id == input.VenueId && !v.IsDeleted && v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished, cancellationToken))
+        if (input.VenueId is null && string.IsNullOrWhiteSpace(input.ImageUrl))
+        {
+            return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
+        }
+        if (input.VenueId is { } venueId && !await _dbContext.Venues.AnyAsync(v => v.Id == venueId && !v.IsDeleted && v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished, cancellationToken))
         {
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.VenueNotLive);
         }
 
-        var placement = FeaturedPlacement.Schedule(input.VenueId, slot, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, adminId, _clock.UtcNow);
+        var placement = FeaturedPlacement.Schedule(input.VenueId, input.ImageUrl, slot, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, adminId, _clock.UtcNow);
         if (placement.IsFailure)
         {
             return Result.Failure<FeaturedPlacementDto>(placement.Error);
@@ -127,7 +138,16 @@ public sealed class FeaturedVenueService
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.NotFound);
         }
 
-        var changed = placement.Change(slot, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, _clock.UtcNow);
+        if (input.VenueId is null && string.IsNullOrWhiteSpace(input.ImageUrl))
+        {
+            return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
+        }
+        if (input.VenueId is { } venueId && !await _dbContext.Venues.AnyAsync(v => v.Id == venueId && !v.IsDeleted && v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished, cancellationToken))
+        {
+            return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.VenueNotLive);
+        }
+        placement.SetTarget(input.VenueId);
+        var changed = placement.Change(slot, input.ImageUrl, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, _clock.UtcNow);
         if (changed.IsFailure)
         {
             return Result.Failure<FeaturedPlacementDto>(changed.Error);
@@ -171,7 +191,7 @@ public sealed class FeaturedVenueService
             After: new { p.VenueId, Slot = p.Slot.ToString(), p.Title, p.StartsAtUtc, p.EndsAtUtc, p.SortOrder, p.CancelledAtUtc }), cancellationToken);
 
     private async Task<FeaturedPlacementDto> DtoAsync(FeaturedPlacement p, CancellationToken cancellationToken) =>
-        ToDto(p, await NamesAsync([p.VenueId], cancellationToken), _clock.UtcNow);
+        ToDto(p, await NamesAsync(p.VenueId is { } id ? [id] : [], cancellationToken), _clock.UtcNow);
 
     private async Task<Dictionary<Guid, string>> NamesAsync(IEnumerable<Guid> venueIds, CancellationToken cancellationToken)
     {
@@ -180,6 +200,6 @@ public sealed class FeaturedVenueService
     }
 
     private static FeaturedPlacementDto ToDto(FeaturedPlacement p, Dictionary<Guid, string> names, DateTime now) =>
-        new(p.Id, p.VenueId, names.GetValueOrDefault(p.VenueId, string.Empty), p.Slot.ToString(), p.Title, p.StartsAtUtc, p.EndsAtUtc, p.SortOrder,
+        new(p.Id, p.VenueId, p.VenueId is { } id ? names.GetValueOrDefault(id, string.Empty) : "إعلان عام", p.Slot.ToString(), p.Title, p.ImageUrl, p.StartsAtUtc, p.EndsAtUtc, p.SortOrder,
             p.IsLiveAt(now), p.CancelledAtUtc is not null, p.CreatedAtUtc);
 }
