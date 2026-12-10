@@ -60,6 +60,10 @@ public static class NotificationCatalog
             "حجزك بعد ساعتين", "يبدأ حجزك في {venueName} يوم {date} بعد ساعتين تقريبًا.",
             "Your booking starts in 2 hours", "Your booking at {venueName} on {date} starts in about 2 hours.",
             d => DeepLinks.From(d, "bookingId", DeepLinks.Booking)),
+        [NotificationTypes.DepositUploadReminder] = new(NotificationCategory.Payments,
+            "ارفع العربون لتأكيد الحجز", "لسه ما رفعتش صورة العربون لحجزك في {venueName}. ارفعها خلال مهلة الحجز عشان يفضل الحجز قائمًا.",
+            "Upload your deposit", "Your deposit proof for {venueName} has not been uploaded yet. Upload it before the payment window ends.",
+            d => DeepLinks.From(d, "bookingId", DeepLinks.Booking)),
         [NotificationTypes.VenueApproved] = new(NotificationCategory.Venues,
             "تمت الموافقة على ملعبك", "تمت الموافقة على {venueName}. يمكنك نشره الآن ليظهر للاعبين.",
             "Venue approved", "{venueName} was approved. Publish it to make it visible to players.",
@@ -99,6 +103,14 @@ public static class NotificationCatalog
         [NotificationTypes.TeamInvitationReceived] = new(NotificationCategory.Teams,
             "دعوة للانضمام إلى فريق", "تمت دعوتك للانضمام إلى فريق {teamName}. كود الدعوة: {inviteCode}",
             "Team invitation", "You have been invited to join {teamName}. Invite code: {inviteCode}",
+            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.ChatMention] = new(NotificationCategory.Teams,
+            "تم ذكرك في الشات", "ذكرك {senderName} في شات الفريق.",
+            "You were mentioned", "{senderName} mentioned you in the team chat.",
+            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.ChatReply] = new(NotificationCategory.Teams,
+            "رد جديد على رسالتك", "رد {senderName} على رسالتك في شات الفريق.",
+            "New reply", "{senderName} replied to your team chat message.",
             d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.TeamChallengeReceived] = new(NotificationCategory.Teams,
             "تحدي جديد", "فريق {teamName} يتحداك!",
@@ -212,7 +224,11 @@ public static class NotificationCatalog
         [NotificationTypes.SubscriptionPaymentReported] = new(NotificationCategory.Payments,
             "تم إرسال إيصال السداد", "قام المالك {ownerName} بإرسال إيصال سداد لطلب ترقية باقة {planName}.",
             "Payment receipt submitted", "Owner {ownerName} submitted payment receipt for {planName} plan upgrade.",
-            _ => DeepLinks.Billing)
+            _ => DeepLinks.Billing),
+        [NotificationTypes.WelcomeTest] = new(NotificationCategory.Marketing,
+            "أهلًا بيك في ملعبك 👋", "نورت تطبيق ملعبك! نتمنالك تجربة ممتعة.",
+            "Welcome to Mal3abk 👋", "Welcome to Mal3abk! We hope you enjoy the experience.",
+            _ => null)
     };
 
     public static bool TryGet(string type, out NotificationTemplate template) => _templates.TryGetValue(type, out template!);

@@ -14,17 +14,29 @@ public sealed class SubmitProofHandler : ICommandHandler<SubmitProofCommand, Res
     private readonly IClock _clock;
     private readonly IBookingRealtimeBroadcaster _broadcaster;
     private readonly ILogger<SubmitProofHandler> _logger;
+    private readonly IVenueDirectory? _venues;
+    private readonly IUserAccountsContract? _users;
+    private readonly INotificationPublisher? _notifications;
+    private readonly ITransactionalMessageSender? _messages;
 
     public SubmitProofHandler(
         IBookingDbContext dbContext,
         IClock clock,
         IBookingRealtimeBroadcaster broadcaster,
-        ILogger<SubmitProofHandler> logger)
+        ILogger<SubmitProofHandler> logger,
+        IVenueDirectory? venues = null,
+        IUserAccountsContract? users = null,
+        INotificationPublisher? notifications = null,
+        ITransactionalMessageSender? messages = null)
     {
         _dbContext = dbContext;
         _clock = clock;
         _broadcaster = broadcaster;
         _logger = logger;
+        _venues = venues;
+        _users = users;
+        _notifications = notifications;
+        _messages = messages;
     }
 
     public async Task<Result> HandleAsync(SubmitProofCommand command, CancellationToken cancellationToken = default)
@@ -138,10 +150,52 @@ public sealed class SubmitProofHandler : ICommandHandler<SubmitProofCommand, Res
             nowUtc,
             cancellationToken));
 
-        // The platform reviews deposit proofs (they're paid to its accounts), so the venue isn't asked to; the proof shows up in
-        // the admin deposit-review queue, and the venue hears about the booking once it's confirmed.
+        await NotifyVenueAsync(booking, cancellationToken);
+
+        // The platform remains the source of truth for proof approval. Venue staff are notified so they can follow the booking,
+        // but no venue-side approval is performed here.
 
         return Result.Success();
+    }
+
+    private async Task NotifyVenueAsync(Domain.Booking booking, CancellationToken cancellationToken)
+    {
+        if (_venues is null || _users is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var venueNames = await _venues.GetVenueNamesAsync([booking.VenueId], cancellationToken);
+            var venueName = venueNames.GetValueOrDefault(booking.VenueId, string.Empty);
+            var staffIds = await _venues.GetStaffUserIdsAsync(booking.VenueId, Permissions.PaymentProofsReview, cancellationToken);
+            var notificationSettings = await _venues.GetDepositNotificationSettingsAsync([booking.VenueId], cancellationToken);
+            var names = await _users.GetFullNamesAsync([booking.PlayerId], cancellationToken);
+            var playerName = names.GetValueOrDefault(booking.PlayerId, "اللاعب");
+            var body = $"قام اللاعب {playerName} برفع صورة العربون للحجز {booking.BookingReference} في {venueName}. العربون في انتظار مراجعتك.";
+
+            if (notificationSettings.TryGetValue(booking.VenueId, out var settings) && settings.Enabled && _messages is not null)
+            {
+                foreach (var phone in settings.WhatsAppRecipients.Distinct(StringComparer.Ordinal))
+                {
+                    await _messages.SendAsync(phone, body, "booking_deposit_proof_submitted", TransactionalMessageChannel.WhatsApp, cancellationToken);
+                }
+            }
+
+            if (_notifications is not null)
+            {
+                foreach (var staffId in staffIds)
+                {
+                    await _notifications.PublishAsync(
+                        BookingNotifications.ProofSubmitted(booking, venueName, staffId, _clock), cancellationToken);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Proof for booking {BookingId} was saved but venue notification failed.", booking.Id);
+        }
     }
 
     private static readonly Error _duplicateReceipt = Error.Conflict("Proof.DuplicateReceipt", "This payment receipt has already been submitted for another booking.");

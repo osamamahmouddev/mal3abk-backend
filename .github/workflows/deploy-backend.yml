@@ -95,6 +95,14 @@ jobs:
           META_CONVERSIONS_API_TOKEN: ${{ secrets.MALABAK_META_CONVERSIONS_API_TOKEN }}
           # Full Firebase service account JSON (project mal3abk-bd95c) for FCM push; push stays off when empty.
           FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.MALABAK_FCM_SERVICE_ACCOUNT_JSON }}
+          # Google Play Console service account JSON for store downloads analytics; stays off when empty.
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          # App Store Connect API credentials for store downloads analytics; stays off when incomplete.
+          APPSTORE_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APPSTORE_PRIVATE_KEY_P8: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPSTORE_VENDOR_NUMBER: ${{ secrets.APP_STORE_CONNECT_VENDOR_NUMBER }}
+          APPSTORE_SKU: ${{ secrets.APP_STORE_CONNECT_SKU }}
         run: |
           python3 - << 'EOF'
           import os, sys, time, ftplib, io, json, re, html, urllib.request, urllib.error
@@ -232,7 +240,9 @@ jobs:
               web_config = re.sub(r'<aspNetCore\b', '<aspNetCore hostingModel="OutOfProcess" startupTimeLimit="180"', web_config, count=1)
           web_config = patch_environment_variable(web_config, "ASPNETCORE_ENVIRONMENT", "Development")
           web_config = patch_environment_variable(web_config, "Database__MigrateOnStartup", "true")
-          web_config = patch_environment_variable(web_config, "Hangfire__Enabled", "false")
+          web_config = patch_environment_variable(web_config, "Hangfire__Enabled", "true")
+          web_config = patch_environment_variable(web_config, "Hangfire__BypassDashboardAuthInDevelopment", "false")
+          web_config = patch_environment_variable(web_config, "Hangfire__WorkerCount", "2")
           web_config = patch_environment_variable(web_config, "ConnectionStrings__Postgres", postgres_conn)
           web_config = patch_environment_variable(web_config, "Database__ConnectionString", postgres_conn)
           web_config = patch_environment_variable(web_config, "MALABAK_ConnectionStrings__Postgres", postgres_conn)
@@ -279,6 +289,44 @@ jobs:
               print("::warning::MALABAK_FCM_SERVICE_ACCOUNT_JSON is not a valid service account JSON; push notifications stay off.")
           else:
               print("::warning::MALABAK_FCM_SERVICE_ACCOUNT_JSON is not set; push notifications stay off.")
+
+          # Google Play store analytics (service account JSON). Never printed; stays off when empty.
+          gplay_json = os.environ.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON", "").strip()
+          gplay_account = None
+          if gplay_json:
+              try:
+                  gplay_account = json.loads(gplay_json)
+              except ValueError:
+                  gplay_account = None
+          if isinstance(gplay_account, dict) and gplay_account.get("client_email") and gplay_account.get("private_key"):
+              web_config = patch_environment_variable(web_config, "StoreAnalytics__GooglePlayClientEmail", gplay_account["client_email"])
+              web_config = patch_environment_variable(web_config, "StoreAnalytics__GooglePlayPrivateKeyPem", gplay_account["private_key"])
+              web_config = patch_environment_variable(web_config, "StoreAnalytics__GooglePlayBucketName", "pubsite_prod_5709264513282781342")
+              web_config = patch_environment_variable(web_config, "StoreAnalytics__GooglePlayPackageName", "com.malabak.app")
+              print("    Google Play store analytics configured.")
+          elif gplay_json:
+              print("::warning::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not valid or is missing client_email/private_key; Google Play analytics stay off.")
+          else:
+              print("::warning::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not set; Google Play analytics stay off.")
+
+          # App Store Connect sales reports. The private key is multiline and is XML-escaped
+          # by patch_environment_variable before being written to web.config.
+          appstore_values = {
+              "StoreAnalytics__AppStoreIssuerId": os.environ.get("APPSTORE_ISSUER_ID", "").strip(),
+              "StoreAnalytics__AppStoreKeyId": os.environ.get("APPSTORE_KEY_ID", "").strip(),
+              "StoreAnalytics__AppStorePrivateKeyP8": os.environ.get("APPSTORE_PRIVATE_KEY_P8", "").strip(),
+              "StoreAnalytics__AppStoreVendorNumber": os.environ.get("APPSTORE_VENDOR_NUMBER", "").strip(),
+              "StoreAnalytics__AppStoreSku": os.environ.get("APPSTORE_SKU", "").strip(),
+          }
+          if all(appstore_values.values()):
+              for name, value in appstore_values.items():
+                  web_config = patch_environment_variable(web_config, name, value)
+              print("    App Store Connect analytics configured.")
+          elif any(appstore_values.values()):
+              missing = [name.removeprefix("StoreAnalytics__AppStore") for name, value in appstore_values.items() if not value]
+              print(f"::warning::App Store Connect analytics are partially configured; missing: {', '.join(missing)}")
+          else:
+              print("::warning::App Store Connect secrets are not set; iOS download analytics stay off.")
 
           ftp.storbinary("STOR web.config", io.BytesIO(web_config.encode("utf-8")))
           try:

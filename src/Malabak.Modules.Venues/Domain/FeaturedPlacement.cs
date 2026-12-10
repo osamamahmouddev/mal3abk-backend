@@ -27,7 +27,8 @@ public sealed class FeaturedPlacement
     }
 
     public Guid Id { get; private set; }
-    public Guid VenueId { get; private set; }
+    public Guid? VenueId { get; private set; }
+    public string? ImageUrl { get; private set; }
     public FeaturedPlacementSlot Slot { get; private set; }
     public string? Title { get; private set; }
     public DateTime StartsAtUtc { get; private set; }
@@ -39,22 +40,24 @@ public sealed class FeaturedPlacement
 
     public bool IsLiveAt(DateTime nowUtc) => CancelledAtUtc is null && StartsAtUtc <= nowUtc && nowUtc < EndsAtUtc;
 
+    public void SetTarget(Guid? venueId) => VenueId = venueId;
+
     public static Result<FeaturedPlacement> Schedule(
-        Guid venueId, FeaturedPlacementSlot slot, string? title, DateTime startsAtUtc, DateTime endsAtUtc, int sortOrder, Guid adminId, DateTime nowUtc)
+        Guid? venueId, string? imageUrl, FeaturedPlacementSlot slot, string? title, DateTime startsAtUtc, DateTime endsAtUtc, int sortOrder, Guid adminId, DateTime nowUtc)
     {
         var placement = new FeaturedPlacement { Id = Guid.CreateVersion7(), VenueId = venueId, CreatedBy = adminId, CreatedAtUtc = nowUtc };
-        var applied = placement.Change(slot, title, startsAtUtc, endsAtUtc, sortOrder, nowUtc);
+        var applied = placement.Change(slot, imageUrl, title, startsAtUtc, endsAtUtc, sortOrder, nowUtc);
         return applied.IsFailure ? Result.Failure<FeaturedPlacement>(applied.Error) : Result.Success(placement);
     }
 
-    public Result Change(FeaturedPlacementSlot slot, string? title, DateTime startsAtUtc, DateTime endsAtUtc, int sortOrder, DateTime nowUtc)
+    public Result Change(FeaturedPlacementSlot slot, string? imageUrl, string? title, DateTime startsAtUtc, DateTime endsAtUtc, int sortOrder, DateTime nowUtc)
     {
         if (CancelledAtUtc is not null)
         {
             return Result.Failure(FeaturedErrors.Cancelled);
         }
 
-        if (!Enum.IsDefined(slot) || title?.Trim().Length > MaxTitleLength || sortOrder is < 0 or > 1000)
+        if (!Enum.IsDefined(slot) || imageUrl?.Trim().Length > 1000 || title?.Trim().Length > MaxTitleLength || sortOrder is < 0 or > 1000)
         {
             return Result.Failure(FeaturedErrors.Invalid);
         }
@@ -65,6 +68,7 @@ public sealed class FeaturedPlacement
         }
 
         Slot = slot;
+        ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
         Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
         StartsAtUtc = startsAtUtc;
         EndsAtUtc = endsAtUtc;

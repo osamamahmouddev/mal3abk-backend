@@ -60,6 +60,20 @@ public sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
             .HasMaxLength(32)
             .IsRequired();
 
+        builder.Property(v => v.DepositNotificationsEnabled)
+            .IsRequired()
+            .HasDefaultValue(true);
+
+        builder.Property(v => v.DepositReminderAfterMinutes)
+            .IsRequired()
+            .HasDefaultValue(10);
+
+        builder.Property(v => v.DepositWhatsAppRecipients)
+            .HasConversion(
+                values => JsonSerializer.Serialize(values, (JsonSerializerOptions?)null),
+                value => JsonSerializer.Deserialize<List<string>>(value, (JsonSerializerOptions?)null) ?? new List<string>())
+            .HasColumnType("jsonb");
+
         builder.Property(v => v.IsApproved)
             .IsRequired()
             .HasDefaultValue(false);

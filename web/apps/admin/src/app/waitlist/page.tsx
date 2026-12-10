@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useConfirm } from "@malabak/ui";
 import { KpiCard, Page, PageHeader, Pill, SearchBox, btnOutline, btnPrimary, btnSmall, muted, toArabicDigits } from "@/components/ui";
 import { Pager, QueryState, Select, Table, fmtDateTime, useNotice, useListView } from "@/components/admin";
@@ -12,6 +12,8 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
   ExternalLink,
@@ -20,6 +22,7 @@ import {
   MessageSquare,
   Phone,
   PhoneCall,
+  Send,
   ShieldCheck,
   Sparkles,
   Table2,
@@ -111,6 +114,10 @@ export default function WaitlistPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [viewMode, setViewMode] = useListView();
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [broadcastAudience, setBroadcastAudience] = useState<"all" | "Player" | "Venue">("all");
+  const [broadcastMessage, setBroadcastMessage] = useState("");
+  const [broadcastSummary, setBroadcastSummary] = useState<{ totalRecipients: number; sentCount: number; failedCount: number } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const notice = useNotice();
@@ -235,6 +242,42 @@ export default function WaitlistPage() {
   const totalPlayersInPage = rawItems.filter((i) => i.audience === "Player" || i.audience === 0 || String(i.audience).toLowerCase() === "player").length;
   const totalVenuesInPage = rawItems.filter((i) => i.audience === "Venue" || i.audience === 1 || String(i.audience).toLowerCase() === "venue").length;
 
+  const broadcastMutation = useMutation({
+    mutationFn: () =>
+      unwrap(
+        (api as any).POST("/api/v1/admin/waitlist/broadcast", {
+          body: {
+            message: broadcastMessage.trim(),
+            audience: broadcastAudience === "all" ? null : broadcastAudience,
+          },
+        }),
+      ) as Promise<{ totalRecipients: number; sentCount: number; failedCount: number }>,
+    onSuccess: (res) => {
+      setBroadcastSummary(res);
+      notice.ok(`تم إرسال رسالة الواتساب بنجاح إلى ${toArabicDigits(res.sentCount)} من أصل ${toArabicDigits(res.totalRecipients)} مستلم.`);
+    },
+    onError: (e: any) => notice.fail(e?.message ?? "فشل إرسال الرسائل الجماعية"),
+  });
+
+  const handleSendBroadcast = async () => {
+    const trimmed = broadcastMessage.trim();
+    if (!trimmed) {
+      notice.fail("اكتب نص الرسالة أولاً.");
+      return;
+    }
+    const audienceLabel =
+      broadcastAudience === "all" ? "كل المسجلين في القائمة" : broadcastAudience === "Player" ? "اللاعبين فقط" : "أصحاب الملاعب فقط";
+    const ok = await confirm({
+      title: "إرسال رسالة واتساب جماعية",
+      message: `سيتم إرسال هذه الرسالة على واتساب إلى (${audienceLabel}). هل تريد المتابعة؟`,
+      confirmLabel: "إرسال الآن",
+      cancelLabel: "إلغاء",
+    });
+    if (!ok) return;
+    setBroadcastSummary(null);
+    broadcastMutation.mutate();
+  };
+
   const isVenue = (row: WaitlistEntry) =>
     row.audience === "Venue" || row.audience === 1 || String(row.audience).toLowerCase() === "venue";
 
@@ -243,6 +286,7 @@ export default function WaitlistPage() {
       <PageHeader
         title="قائمة الانتظار والمسجلين مبكراً (Launch Leads)"
         sub="المسجلون مبكراً من صفحة الهبوط لتطبيق اللاعبين وأصحاب الملاعب للتمييز والمكافآت وتفعيل العضوية المؤسسة."
+        count={totalCount}
       >
         <div className="flex items-center gap-2">
           {corruptedCount > 0 && (
@@ -294,6 +338,101 @@ export default function WaitlistPage() {
           tone="amber"
         />
       </div>
+
+      {/* VIP / Launch Leads WhatsApp Broadcast Accordion */}
+      <section className="bg-white rounded-2xl border border-emerald-200/90 shadow-xs overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setBroadcastOpen((v) => !v)}
+          aria-expanded={broadcastOpen}
+          className="w-full px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 text-right hover:bg-emerald-50/40 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="size-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+              <MessageSquare className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-extrabold text-slate-900">إرسال رسالة واتساب للأعضاء المميزين (VIP Broadcast)</h2>
+              <span className={`text-xs ${muted} block truncate`}>اضغط هنا لكتابة رسالة وإرسالها على واتساب لجميع المسجلين في القائمة</span>
+            </div>
+          </div>
+          <span className="size-8 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 flex items-center justify-center shrink-0">
+            {broadcastOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          </span>
+        </button>
+
+        {broadcastOpen && (
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 border-t border-slate-100 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Select
+                label="الفئة المستهدفة"
+                value={broadcastAudience}
+                onChange={(v) => setBroadcastAudience(v as "all" | "Player" | "Venue")}
+                options={[
+                  ["all", `الكل (${toArabicDigits(totalCount)})`],
+                  ["Player", "اللاعبين فقط"],
+                  ["Venue", "أصحاب الملاعب فقط"],
+                ]}
+              />
+              <button
+                type="button"
+                onClick={() => setBroadcastMessage("")}
+                className={btnSmall}
+              >
+                مسح
+              </button>
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-7 flex flex-col gap-2">
+                <label className="text-xs font-bold text-slate-700">نص رسالة الواتساب</label>
+                <textarea
+                  rows={6}
+                  maxLength={2000}
+                  value={broadcastMessage}
+                  onChange={(e) => setBroadcastMessage(e.target.value)}
+                  placeholder="اكتب رسالتك هنا (يدعم الإيموجي والروابط والأسطر)..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-sm leading-relaxed text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+                />
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>يتم الإرسال بفاصل زمني آمن بين كل رسالة وأخرى</span>
+                  <span>{toArabicDigits(broadcastMessage.length)} / ٢٠٠٠ حرف</span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 flex flex-col gap-2">
+                <span className="text-xs font-bold text-slate-700">معاينة الرسالة على واتساب</span>
+                <div className="flex-1 rounded-xl bg-[#ECE5DD] border border-slate-200 p-3.5 flex flex-col justify-between gap-3">
+                  <div className="rounded-xl rounded-tr-xs bg-[#DCF8C6] text-slate-900 p-3 text-xs leading-relaxed whitespace-pre-wrap shadow-2xs border border-emerald-200/70">
+                    {broadcastMessage.trim() || "ستظهر معاينة الرسالة هنا..."}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    {broadcastSummary ? (
+                      <span className="text-xs font-bold text-emerald-900 bg-white/90 px-2.5 py-1 rounded-lg border border-emerald-200">
+                        تم الإرسال: {toArabicDigits(broadcastSummary.sentCount)} / {toArabicDigits(broadcastSummary.totalRecipients)}
+                        {broadcastSummary.failedCount > 0 ? ` (فشل: ${toArabicDigits(broadcastSummary.failedCount)})` : ""}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-600">جاهز للإرسال عبر CodeFiye WhatsApp</span>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={broadcastMutation.isPending || !broadcastMessage.trim() || totalCount === 0}
+                      onClick={handleSendBroadcast}
+                      className={`${btnPrimary} bg-emerald-600 hover:bg-emerald-700 gap-2 text-xs`}
+                    >
+                      <Send className="size-3.5" />
+                      {broadcastMutation.isPending ? "جاري الإرسال للجميع…" : "إرسال الرسالة للجميع"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* Search & Filter Toolbar */}
       <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200/90 shadow-xs flex flex-wrap items-center justify-between gap-3">

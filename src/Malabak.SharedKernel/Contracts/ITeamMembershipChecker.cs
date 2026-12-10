@@ -8,4 +8,7 @@ public interface ITeamMembershipChecker
 
     /// <summary>The teams the player is an active member of.</summary>
     Task<IReadOnlySet<Guid>> GetActiveTeamIdsAsync(Guid playerId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Guid>> GetActiveMemberPlayerIdsAsync(Guid teamId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Guid>>([]);
 }

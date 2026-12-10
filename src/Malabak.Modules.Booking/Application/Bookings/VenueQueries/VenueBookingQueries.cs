@@ -52,7 +52,8 @@ public sealed record VenueBookingDetailDto(
     decimal OnlinePaidAmount = 0m,
     decimal VenuePayAmount = 0m,
     bool IsCommissionPaid = false,
-    bool IsManual = false);
+    bool IsManual = false,
+    bool CanReviewDeposit = false);
 
 /// <summary>A payment proof as venue staff review it. The storage key is internal and never exposed; the image is fetched through <see cref="DownloadUrl"/>, a short-lived signed link the API adds.</summary>
 public sealed record VenueProofItemDto(
@@ -325,7 +326,8 @@ public sealed class VenueBookingQueriesHandler :
             booking.OnlinePaidAmount.Amount,
             booking.VenuePayAmount.Amount,
             booking.IsCommissionPaid,
-            booking.IsManualBooking);
+            booking.IsManualBooking,
+            booking.Status is BookingStatus.ProofSubmitted or BookingStatus.UnderReview);
 
         return Result.Success(dto);
     }

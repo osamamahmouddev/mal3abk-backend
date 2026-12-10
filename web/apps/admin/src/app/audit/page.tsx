@@ -205,6 +205,7 @@ export default function AuditPage() {
       <PageHeader
         title="سجل التدقيق والعمليات"
         sub="سجل تاريخي وأمني غير قابل للتعديل أو المسح، يوثّق جميع العمليات الإدارية وتغييرات النظام مع الحفاظ على سرية البيانات الحساسة."
+        count={logs.data?.totalCount}
       />
 
       {/* Modern Friendly Filter Bar */}

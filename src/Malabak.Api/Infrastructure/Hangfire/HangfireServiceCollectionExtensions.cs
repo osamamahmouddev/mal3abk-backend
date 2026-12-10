@@ -2,6 +2,7 @@ using Hangfire;
 using Hangfire.PostgreSql;
 using Malabak.Api.Infrastructure.Configuration;
 using Malabak.Modules.Booking.Infrastructure.Jobs;
+using Malabak.Modules.Community.Infrastructure.Jobs;
 using Microsoft.Extensions.Options;
 
 namespace Malabak.Api.Infrastructure.Hangfire;
@@ -127,6 +128,11 @@ public static class HangfireServiceCollectionExtensions
                 ProofRetentionJob.RecurringJobId,
                 job => job.ExecuteRecurringCleanupAsync(CancellationToken.None),
                 ProofRetentionJob.CronSchedule);
+
+            recurringJobs.AddOrUpdate<ChatMessageRetentionJob>(
+                ChatMessageRetentionJob.RecurringJobId,
+                job => job.ExecuteAsync(CancellationToken.None),
+                ChatMessageRetentionJob.CronSchedule);
 
             recurringJobs.AddOrUpdate<Malabak.Modules.Matches.Infrastructure.Jobs.RankingRecalculationJob>(
                 Malabak.Modules.Matches.Infrastructure.Jobs.RankingRecalculationJob.RecurringJobId,

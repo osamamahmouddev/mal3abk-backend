@@ -12,3 +12,4 @@ This directory maintains the permanent Architecture Decision Records for the Mal
 | **[ADR-0006](0006-maps-and-distance-provider.md)** | Geospatial Engine, Distance Calculation & Map Provider (PostGIS & MapLibre) | Accepted | 2026-10-28 | Geospatial / Privacy |
 | **[ADR-0007](0007-retention-and-deletion-policy.md)** | Data Retention, Archival & Account Deletion Policy (Law 151/2020 Compliance) | Accepted | 2026-10-28 | Compliance / DB |
 | **[ADR-0008](0008-hold-expiry-and-ranking-defaults.md)** | Booking Hold Expiry Defaults, Cancellation Rules & Team Ranking Engine (Glicko-2) | Accepted | 2026-10-28 | Business Rules / Anti-Cheat |
+| **[ADR-0009](0009-chat-architecture-moderation-and-retention.md)** | Team and Global Chat Architecture, Moderation & Retention | Proposed for review | 2026-12-10 | Teams / Community / Realtime |

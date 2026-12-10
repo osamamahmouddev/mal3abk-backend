@@ -14,4 +14,7 @@ public sealed record UpdateVenueCommand(
     double? Longitude,
     string PhoneNumber,
     IEnumerable<string>? Facilities,
-    IEnumerable<string>? Photos) : ICommand<Result<VenueDto>>;
+    IEnumerable<string>? Photos,
+    bool? DepositNotificationsEnabled = null,
+    int? DepositReminderAfterMinutes = null,
+    IEnumerable<string>? DepositWhatsAppRecipients = null) : ICommand<Result<VenueDto>>;

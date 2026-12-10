@@ -96,11 +96,28 @@ export function Page({ children, className = "gap-4" }: { children: React.ReactN
   return <div className={`px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-10 w-full min-w-0 flex flex-col animate-fade-in ${className}`}>{children}</div>;
 }
 
-export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  sub,
+  count,
+  children,
+}: {
+  title: string;
+  sub?: React.ReactNode;
+  count?: number;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex-[1_1_280px] flex flex-col gap-0.5">
-        <h1 className="text-[26px] font-bold">{title}</h1>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <h1 className="text-[26px] font-bold">{title}</h1>
+          {typeof count === "number" && (
+            <span className="inline-flex items-center justify-center rounded-full bg-[#0F1B3D] px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
+              {toArabicDigits(count.toLocaleString("en-US")).replace(/,/g, "٬")}
+            </span>
+          )}
+        </div>
         {sub && <span className={`text-sm ${muted}`}>{sub}</span>}
       </div>
       {children}
@@ -549,6 +566,7 @@ export function KpiCard({
   icon,
   tone = "slate",
   title,
+  href,
 }: {
   label: string;
   value: React.ReactNode;
@@ -556,15 +574,34 @@ export function KpiCard({
   icon?: React.ReactNode;
   tone?: KpiTone;
   title?: string;
+  href?: string;
 }) {
-  return (
-    <div className={`${card} rounded-2xl p-4 flex flex-col gap-2 min-w-0`} title={title}>
+  const content = (
+    <>
       <div className="flex items-center justify-between gap-2">
         <span className={`text-[13px] font-semibold ${muted}`}>{label}</span>
         {icon && <span className={`size-8 shrink-0 rounded-xl flex items-center justify-center ${KPI_TONES[tone]}`}>{icon}</span>}
       </div>
       <strong className="text-[24px] leading-tight font-extrabold text-slate-900 truncate">{value}</strong>
       {hint && <span className={`text-[12px] ${muted} leading-snug`}>{hint}</span>}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        title={title}
+        className={`${card} rounded-2xl p-4 flex flex-col gap-2 min-w-0 hover:border-slate-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer`}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div className={`${card} rounded-2xl p-4 flex flex-col gap-2 min-w-0`} title={title}>
+      {content}
     </div>
   );
 }

@@ -18,6 +18,10 @@ public sealed record WaitlistApiRequest(
     string? EventId = null,
     string? SourceUrl = null);
 
+public sealed record WaitlistBroadcastApiRequest(
+    string Message,
+    string? Audience = null);
+
 public static class WaitlistEndpoints
 {
     public static void MapWaitlistEndpoints(this IEndpointRouteBuilder app, ApiVersionSet apiVersionSet)
@@ -155,6 +159,33 @@ public static class WaitlistEndpoints
         .ProducesProblem(StatusCodes.Status404NotFound)
         .WithName("DeleteAdminWaitlistEntry")
         .WithSummary("Delete a waitlist entry");
+
+        admin.MapPost("broadcast", async (
+            [FromBody] WaitlistBroadcastApiRequest request,
+            IWaitlistService waitlist,
+            CancellationToken ct) =>
+        {
+            WaitlistAudience? parsedAudience = null;
+            if (!string.IsNullOrWhiteSpace(request.Audience) &&
+                !string.Equals(request.Audience, "all", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Enum.TryParse<WaitlistAudience>(request.Audience, ignoreCase: true, out var parsed))
+                {
+                    return Results.Problem(
+                        title: "Waitlist.InvalidAudience",
+                        detail: "الفئة المستهدفة يجب أن تكون All أو Player أو Venue.",
+                        statusCode: StatusCodes.Status400BadRequest);
+                }
+                parsedAudience = parsed;
+            }
+
+            var result = await waitlist.BroadcastAsync(request.Message, parsedAudience, ct);
+            return result.IsFailure ? AdminResults.Problem(result.Error) : Results.Ok(result.Value);
+        })
+        .Produces<WaitlistBroadcastResult>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .WithName("BroadcastAdminWaitlist")
+        .WithSummary("Send a WhatsApp broadcast message to waitlist entries");
     }
 
     private static string EscapeCsv(string? value)

@@ -27,6 +27,9 @@ public static class VenueMapper
             venue.Pitches.Select(PitchMapper.ToDto).ToList(),
             venue.PricingModel.ToString(),
             venue.CustomCommissionEnabled ? venue.CommissionType.ToString() : null,
-            venue.CustomCommissionEnabled ? venue.CommissionRate : null);
+            venue.CustomCommissionEnabled ? venue.CommissionRate : null,
+            venue.DepositNotificationsEnabled,
+            venue.DepositReminderAfterMinutes,
+            venue.DepositWhatsAppRecipients.ToList());
     }
 }

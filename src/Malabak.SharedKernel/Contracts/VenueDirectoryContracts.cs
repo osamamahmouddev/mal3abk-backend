@@ -14,6 +14,11 @@ public sealed record VenueCommissionInfo(
     decimal? CommissionRate,
     string PricingModel = "Commission");
 
+public sealed record VenueDepositNotificationSettings(
+    bool Enabled,
+    int ReminderAfterMinutes,
+    IReadOnlyList<string> WhatsAppRecipients);
+
 /// <summary>
 /// Venues-module contract for the questions other modules (Booking) must ask about venues without reading Venues' tables:
 /// which venue a pitch belongs to, what a venue is called, and who works there. Answers come from the database, never from ids a
@@ -42,6 +47,11 @@ public interface IVenueDirectory
     /// <summary>Commission settings for specified venues.</summary>
     Task<IReadOnlyDictionary<Guid, VenueCommissionInfo>> GetVenueCommissionsAsync(IReadOnlyCollection<Guid> venueIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, VenueCommissionInfo>>(new Dictionary<Guid, VenueCommissionInfo>());
+
+    Task<IReadOnlyDictionary<Guid, VenueDepositNotificationSettings>> GetDepositNotificationSettingsAsync(
+        IReadOnlyCollection<Guid> venueIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, VenueDepositNotificationSettings>>(
+            new Dictionary<Guid, VenueDepositNotificationSettings>());
 
     /// <summary>
     /// The users who may act on the venue with the given permission (see <c>Permissions</c>): its owner, who may do everything

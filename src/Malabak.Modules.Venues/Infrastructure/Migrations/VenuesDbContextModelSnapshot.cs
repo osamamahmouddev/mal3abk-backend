@@ -232,6 +232,10 @@ namespace Malabak.Modules.Venues.Infrastructure.Migrations
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<DateTime>("EndsAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -250,7 +254,7 @@ namespace Malabak.Modules.Venues.Infrastructure.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
-                    b.Property<Guid>("VenueId")
+                    b.Property<Guid?>("VenueId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
@@ -646,6 +650,20 @@ namespace Malabak.Modules.Venues.Infrastructure.Migrations
                     b.Property<decimal?>("CommissionRate")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("DepositNotificationsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("DepositReminderAfterMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(10);
+
+                    b.Property<string>("DepositWhatsAppRecipients")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("CommissionType")
                         .IsRequired()

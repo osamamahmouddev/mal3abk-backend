@@ -31,11 +31,15 @@ export function createBrowserApi(loginPath: string, basePath = "", csrfCookie?: 
       }
       return request;
     },
-    onResponse({ response }) {
+    async onResponse({ response }) {
       const fullLoginPath = `${normalizedBase}${loginPath.startsWith("/") ? loginPath : `/${loginPath}`}`;
       if (response.status === 401 && typeof window !== "undefined" && !window.location.pathname.startsWith(fullLoginPath)) {
-        const next = encodeURIComponent(window.location.pathname + window.location.search);
-        window.location.assign(`${fullLoginPath}?next=${next}`);
+        const body = await response.clone().json().catch(() => null);
+        const title = body && typeof body === "object" && "title" in body ? String((body as { title?: unknown }).title) : undefined;
+        if (title === "Bff.SessionExpired" || title === "Bff.NotSignedIn") {
+          const next = encodeURIComponent(window.location.pathname + window.location.search);
+          window.location.assign(`${fullLoginPath}?next=${next}`);
+        }
       }
       return response;
     },

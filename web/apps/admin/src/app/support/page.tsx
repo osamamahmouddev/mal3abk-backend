@@ -49,7 +49,11 @@ export default function SupportPage() {
 
   return (
     <Page>
-      <PageHeader title="تذاكر الدعم" sub="الأعجل الأول، وبعدين الأقدم انتظارًا. الملاحظات الداخلية مش بتوصل للعميل." />
+      <PageHeader
+        title="تذاكر الدعم"
+        sub="الأعجل الأول، وبعدين الأقدم انتظارًا. الملاحظات الداخلية مش بتوصل للعميل."
+        count={tickets.data?.total}
+      />
       
       <div className="flex flex-wrap gap-2.5 items-center justify-between bg-white p-3.5 rounded-2xl border border-[#EEF1F6] shadow-xs">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">

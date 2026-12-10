@@ -6,6 +6,7 @@ import type { Schemas } from "@malabak/api-client";
 import { Page, PageHeader, Pill, btnPrimary, btnSmall, card, muted } from "@/components/ui";
 import { Field, QueryState, Select, Table, TextInput, fmtDateTime, num, useNotice } from "@/components/admin";
 import { api, unwrap } from "@/lib/api";
+import { BASE_PATH } from "@/lib/base-path";
 import { TriangleAlert } from "lucide-react";
 
 type Row = Schemas["FeaturedPlacementDto"];
@@ -25,6 +26,9 @@ export default function FeaturedPage() {
   const notice = useNotice();
   const [history, setHistory] = useState(false);
   const [venueId, setVenueId] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState("");
   const [slot, setSlot] = useState("Explore");
   const [title, setTitle] = useState("");
   const [starts, setStarts] = useState(localInput(0));
@@ -84,11 +88,31 @@ export default function FeaturedPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["featured"] });
 
   const create = useMutation({
-    mutationFn: () =>
-      unwrap(
+    mutationFn: async () => {
+      let uploadedImageUrl = imageUrl.trim() || null;
+      if (imageFile) {
+        const ticket = await unwrap(
+          api.POST("/api/v1/media/uploads", { body: { purpose: 4 } }),
+        );
+        const uploadPath = ticket.uploadUrl.startsWith("http")
+          ? ticket.uploadUrl
+          : `${BASE_PATH}/bff${ticket.uploadUrl}`;
+        const uploaded = await fetch(uploadPath, {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: { "Content-Type": imageFile.type },
+          body: imageFile,
+        });
+        if (!uploaded.ok) throw new Error("تعذّر رفع صورة الإعلان.");
+        const result = (await uploaded.json()) as { urls?: Record<string, string> };
+        uploadedImageUrl = result.urls?.large ?? result.urls?.medium ?? null;
+        if (!uploadedImageUrl) throw new Error("لم يتم تجهيز صورة الإعلان.");
+      }
+      return unwrap(
         api.POST("/api/v1/admin/featured-venues", {
           body: {
-            venueId: venueId.trim(),
+            venueId: venueId.trim() || null,
+            imageUrl: uploadedImageUrl,
             slot,
             title: title || null,
             startsAtUtc: new Date(starts).toISOString(),
@@ -96,10 +120,14 @@ export default function FeaturedPage() {
             sortOrder: Number(sort) || 0,
           },
         }),
-      ),
+      );
+    },
     onSuccess: async () => {
       notice.ok("تمت جدولة الملعب المميز بنجاح.");
       setVenueId("");
+      setImageUrl("");
+      setImageFile(null);
+      setImagePreview("");
       setTitle("");
       await refresh();
     },
@@ -126,7 +154,8 @@ export default function FeaturedPage() {
     <Page>
       <PageHeader
         title="ملاعب مميزة"
-        sub="بتظهر للاعبين بعلامة «إعلان» دايمًا في المساحات الإعلانية، ولما الميزة تكون شغالة. الملاعب الموقوفة أو غير المنشورة بتختفي تلقائيًا."
+        sub="تظهر للاعبين في المساحات الإعلانية. يمكنك الترويج لملعب أو رفع إعلان عام بصورة مستقلة."
+        count={placements.data?.length}
       />
       {notice.node}
 
@@ -175,14 +204,30 @@ export default function FeaturedPage() {
         </div>
 
         <span className="text-xs text-gray-500">
-          ملاحظة: تظهر الملاعب المميزة فقط عندما يكون المفتاح الخاص بها مفعلاً أعلاه.
+          ملاحظة: الإعلان العام يحتاج صورة، أما إعلان الملعب فيحتاج اختيار ملعب منشور.
         </span>
       </div>
 
       {/* Scheduling Form */}
       <section className={`${card} rounded-[18px] p-5 grid md:grid-cols-3 gap-3 items-end`}>
-        <Field label="الملعب">
+        <Field label="الملعب (اختياري للإعلان العام)">
           <Select label="الملعب" value={venueId} onChange={setVenueId} options={venueOptions} />
+        </Field>
+        <Field label="صورة الإعلان العام">
+          <div className="flex flex-col gap-2">
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                setImageFile(file);
+                setImageUrl("");
+                setImagePreview(file ? URL.createObjectURL(file) : "");
+              }}
+              className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-navy-900 file:px-3 file:py-2 file:text-white"
+            />
+            {imagePreview && <img src={imagePreview} alt="معاينة الإعلان" className="h-20 w-36 rounded-lg object-cover" />}
+          </div>
         </Field>
         <Field label="المكان">
           <Select label="المكان" value={slot} onChange={setSlot} options={SLOTS} />
@@ -224,13 +269,13 @@ export default function FeaturedPage() {
           type="button"
           className={`${btnPrimary} md:col-span-3`}
           disabled={
-            !/^[0-9a-f-]{36}$/i.test(venueId.trim()) ||
+            (!/^[0-9a-f-]{36}$/i.test(venueId.trim()) && !imageUrl.trim()) ||
             (selectedVenue ? !selectedVenue.isPublished : false) ||
             create.isPending
           }
           onClick={() => create.mutate()}
         >
-          {create.isPending ? "جاري الجدولة..." : "جدولة الملعب كإعلان مميز"}
+          {create.isPending ? "جاري الجدولة..." : "جدولة الإعلان"}
         </button>
       </section>
 
@@ -264,7 +309,7 @@ export default function FeaturedPage() {
                 title: "الملعب",
                 cell: (p) => (
                   <div className="flex flex-col">
-                    <strong className="text-navy-900">{p.venueName || p.venueId.slice(0, 8)}</strong>
+                    <strong className="text-navy-900">{p.venueName || p.venueId?.slice(0, 8) || "إعلان عام"}</strong>
                     {p.title && <span className="text-xs text-gray-500">{p.title}</span>}
                   </div>
                 ),

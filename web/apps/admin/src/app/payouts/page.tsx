@@ -48,6 +48,7 @@ export default function PayoutsPage() {
       <PageHeader
         title="مستحقات الملاعب"
         sub="العربون بيوصل لحسابات المنصة. بعد ما الحجز يتأكد بنخصم العمولة، والباقي حق الملعب لحد ما نحوّله ونسجّل التحويل هنا."
+        count={balances.data?.length}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

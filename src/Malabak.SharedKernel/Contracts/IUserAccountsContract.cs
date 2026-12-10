@@ -16,6 +16,10 @@ public interface IUserAccountsContract
     Task<IReadOnlyDictionary<Guid, UserAccountSummary>> GetSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, UserAccountSummary>>(new Dictionary<Guid, UserAccountSummary>());
 
+    /// <summary>Verified E.164 phone numbers for explicitly selected transactional recipients.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+
     Task GrantRoleAsync(Guid userId, string role, CancellationToken cancellationToken = default);
 
     /// <summary>Sends the staff invitation link (email when given, otherwise SMS). The raw token is never logged.</summary>

@@ -3,6 +3,7 @@ using System.Text;
 using Malabak.Modules.Identity.Application.Common;
 using Malabak.Modules.Identity.Domain;
 using Malabak.SharedKernel;
+using Malabak.SharedKernel.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -13,7 +14,7 @@ namespace Malabak.Modules.Identity.Infrastructure.Sms;
 /// Cost-controlled sending (SECURITY.md §4.3, T2 SMS pumping): country allow-list, daily/monthly spend caps
 /// with an alert threshold, and failover across providers in configured order. Bodies are never logged.
 /// </summary>
-public sealed class SmsGateway : ISmsGateway
+public sealed class SmsGateway : ISmsGateway, ITransactionalMessageSender
 {
     private readonly IdentityDbContext _dbContext;
     private readonly IReadOnlyList<ISmsProvider> _providers;
@@ -93,6 +94,10 @@ public sealed class SmsGateway : ISmsGateway
         _logger.LogError("ALERT: all SMS providers failed for {Phone} ({Template})", dispatch.MaskedPhone, template);
         return SmsSendOutcome.AllProvidersFailed;
     }
+
+    public async Task<bool> SendAsync(string toE164, string body, string template, TransactionalMessageChannel channel,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync(toE164, body, template, SmsChannel.WhatsApp, cancellationToken) == SmsSendOutcome.Sent;
 
     private async Task<bool> WithinSpendCapsAsync(DateTime nowUtc, CancellationToken cancellationToken)
     {

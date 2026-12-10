@@ -12,6 +12,7 @@ public sealed class FeaturedPlacementConfiguration : IEntityTypeConfiguration<Fe
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).ValueGeneratedNever();
         builder.Property(p => p.Slot).HasConversion<string>().HasMaxLength(10);
+        builder.Property(p => p.ImageUrl).HasMaxLength(1000);
         builder.Property(p => p.Title).HasMaxLength(FeaturedPlacement.MaxTitleLength);
         builder.HasIndex(p => new { p.Slot, p.StartsAtUtc, p.EndsAtUtc });
         builder.HasIndex(p => p.VenueId);

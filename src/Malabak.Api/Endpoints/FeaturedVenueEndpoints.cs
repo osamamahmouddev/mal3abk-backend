@@ -60,7 +60,7 @@ public static class FeaturedVenueEndpoints
     }
 }
 
-public sealed record FeaturedPlacementApiRequest(Guid VenueId, string? Slot, string? Title, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder)
+public sealed record FeaturedPlacementApiRequest(Guid? VenueId, string? ImageUrl, string? Slot, string? Title, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder)
 {
-    public FeaturedPlacementInput ToInput() => new(VenueId, Slot, Title, StartsAtUtc, EndsAtUtc, SortOrder);
+    public FeaturedPlacementInput ToInput() => new(VenueId, ImageUrl, Slot, Title, StartsAtUtc, EndsAtUtc, SortOrder);
 }

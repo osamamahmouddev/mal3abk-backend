@@ -428,7 +428,7 @@ public sealed class AdminBookingService
             }
             else if (booking.Status == BookingStatus.PendingDeposit)
             {
-                decision = booking.ConfirmOnlinePayment("ADMIN", "ADMIN_CONFIRMED", booking.DepositAmount, nowUtc, actor);
+                decision = Result.Failure(BookingErrors.ProofRequired);
             }
             else
             {

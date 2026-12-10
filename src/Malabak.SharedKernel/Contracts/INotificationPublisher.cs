@@ -22,6 +22,7 @@ public static class NotificationTypes
     public const string PaymentProofSubmitted = "payment.proof_submitted";
     public const string BookingReminder24h = "booking.reminder_24h";
     public const string BookingReminder2h = "booking.reminder_2h";
+    public const string DepositUploadReminder = "booking.deposit_upload_reminder";
     public const string VenueApproved = "venue.approved";
     public const string VenueRejected = "venue.rejected";
     public const string VenueSuspended = "venue.suspended";
@@ -61,4 +62,7 @@ public static class NotificationTypes
     public const string PaymentDisputeOpened = "dispute.opened";
     public const string PaymentDisputeResolved = "dispute.resolved";
     public const string VenuePayoutRecorded = "payout.recorded";
+    public const string ChatMention = "chat.mention";
+    public const string ChatReply = "chat.reply";
+    public const string WelcomeTest = "player.welcome_test";
 }

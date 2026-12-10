@@ -4,6 +4,7 @@ using Malabak.SharedKernel;
 using Malabak.SharedKernel.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace Malabak.Modules.Booking.Application.Bookings.CancelBooking;
 
@@ -106,6 +107,11 @@ public sealed class CancelBookingHandler : ICommandHandler<CancelBookingCommand,
         catch (DbUpdateConcurrencyException)
         {
             // The booking changed while this request was running (a review, an expiry or a second cancel).
+            return Result.Failure(Error.Conflict("Booking.ConcurrentUpdate", "The booking was changed by another request. Please reload and try again."));
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Two concurrent cancellations raced to insert the single refund row for this booking.
             return Result.Failure(Error.Conflict("Booking.ConcurrentUpdate", "The booking was changed by another request. Please reload and try again."));
         }
 
