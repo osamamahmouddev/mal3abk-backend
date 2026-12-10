@@ -390,12 +390,12 @@ public sealed class ChatService
             .Distinct()
             .ToArray();
         var teamNameById = new Dictionary<Guid, string>();
-        foreach (var teamId in teamIds)
+        foreach (var currentTeamId in teamIds)
         {
-            var teamName = await _captaincyChecker.GetTeamNameAsync(teamId, cancellationToken);
+            var teamName = await _captaincyChecker.GetTeamNameAsync(currentTeamId, cancellationToken);
             if (!string.IsNullOrWhiteSpace(teamName))
             {
-                teamNameById[teamId] = teamName;
+                teamNameById[currentTeamId] = teamName;
             }
         }
         items = items.Select(item =>
