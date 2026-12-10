@@ -18,6 +18,8 @@ public sealed class CommunityDbContext : BaseDbContext, ICommunityDbContext
     public DbSet<ChatMute> ChatMutes => Set<ChatMute>();
     public DbSet<ChatBan> ChatBans => Set<ChatBan>();
     public DbSet<ChatReport> ChatReports => Set<ChatReport>();
+    public DbSet<ChatMessageReaction> ChatMessageReactions => Set<ChatMessageReaction>();
+    public DbSet<ChatRoomReadState> ChatRoomReadStates => Set<ChatRoomReadState>();
 
     public CommunityDbContext(DbContextOptions<CommunityDbContext> options, IClock? clock = null)
         : base(options, clock)

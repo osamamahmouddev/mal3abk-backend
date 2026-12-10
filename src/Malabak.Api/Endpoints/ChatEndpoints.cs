@@ -110,6 +110,37 @@ public static class ChatEndpoints
             .WithName("ReportChatMessage")
             .WithSummary("Report a retained chat message for moderation");
 
+        v1.MapPut("/chat/messages/{messageId:guid}/reaction", async (
+            Guid messageId,
+            ClaimsPrincipal user,
+            [FromBody] SetChatReactionRequest request,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.SetReactionAsync(messageId, user.GetUserId()!.Value, request.Reaction, ct), StatusCodes.Status200OK))
+            .RequireDistributedRateLimiting("chat-message", permitLimit: 40, windowSeconds: 60)
+            .WithName("SetChatMessageReaction");
+
+        v1.MapDelete("/chat/messages/{messageId:guid}/reaction", async (
+            Guid messageId,
+            ClaimsPrincipal user,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.ClearReactionAsync(messageId, user.GetUserId()!.Value, ct), StatusCodes.Status200OK))
+            .RequireDistributedRateLimiting("chat-message", permitLimit: 40, windowSeconds: 60)
+            .WithName("ClearChatMessageReaction");
+
+        v1.MapPost("/chat/global/read", async (ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+            ToResult(await service.MarkGlobalReadAsync(user.GetUserId()!.Value, ct), StatusCodes.Status204NoContent))
+            .WithName("MarkGlobalChatRead");
+
+        v1.MapPost("/teams/{teamId:guid}/chat/read", async (Guid teamId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+            ToResult(await service.MarkTeamReadAsync(teamId, user.GetUserId()!.Value, ct), StatusCodes.Status204NoContent))
+            .WithName("MarkTeamChatRead");
+
+        v1.MapGet("/chat/unread-summary", async (ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+            ToResult(await service.GetUnreadSummaryAsync(user.GetUserId()!.Value, ct)))
+            .WithName("GetChatUnreadSummary");
+
         var admin = v1.MapGroup("/admin/chat")
             .RequireAuthorization(Permissions.AdminChatModerate)
             .AddEndpointFilter<AdminIpAllowlistFilter>()
@@ -118,6 +149,7 @@ public static class ChatEndpoints
         admin.MapGet("/messages", async (
             [FromQuery] Guid? roomId,
             [FromQuery] Guid? teamId,
+            [FromQuery] bool? isGlobal,
             [FromQuery] Guid? senderUserId,
             [FromQuery] int? page,
             [FromQuery] int? pageSize,
@@ -126,7 +158,7 @@ public static class ChatEndpoints
             CancellationToken ct) =>
         {
             AdminResults.NoStore(http);
-            return AdminResults.From(await service.ListAdminMessagesAsync(roomId, teamId, senderUserId, page ?? 1, pageSize ?? 50, ct));
+            return AdminResults.From(await service.ListAdminMessagesAsync(roomId, teamId, isGlobal, senderUserId, page ?? 1, pageSize ?? 50, ct));
         })
         .RequireDistributedRateLimiting("admin-chat-read", permitLimit: 60, windowSeconds: 60)
         .WithName("AdminListChatMessages")
@@ -206,6 +238,12 @@ public static class ChatEndpoints
             : Problem(result.Error);
 
     private static IResult ToResult(Result<ChatMuteDto> result) =>
+        result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
+
+    private static IResult ToResult(Result<ChatMessageReactionsDto> result, int successStatus) =>
+        result.IsSuccess ? Results.Json(result.Value, statusCode: successStatus) : Problem(result.Error);
+
+    private static IResult ToResult(Result<ChatUnreadSummaryDto> result) =>
         result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
 
     private static IResult ToResult(Result result, int successStatus)

@@ -269,6 +269,40 @@ namespace Malabak.Modules.Community.Infrastructure.Migrations
                     b.ToTable("chat_reports", "community");
                 });
 
+            modelBuilder.Entity("Malabak.Modules.Community.Domain.ChatMessageReaction", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<DateTime?>("DeletedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<bool>("IsDeleted").HasColumnType("boolean");
+                    b.Property<Guid>("MessageId").HasColumnType("uuid");
+                    b.Property<string>("Reaction").IsRequired().HasMaxLength(16).HasColumnType("character varying(16)");
+                    b.Property<uint>("RowVersion").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.Property<DateTime?>("UpdatedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<Guid>("UserId").HasColumnType("uuid");
+                    b.HasKey("Id");
+                    b.HasIndex("MessageId");
+                    b.HasIndex("MessageId", "UserId").IsUnique();
+                    b.ToTable("chat_message_reactions", "community");
+                });
+
+            modelBuilder.Entity("Malabak.Modules.Community.Domain.ChatRoomReadState", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<DateTime?>("DeletedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<bool>("IsDeleted").HasColumnType("boolean");
+                    b.Property<DateTime>("LastReadAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<Guid>("RoomId").HasColumnType("uuid");
+                    b.Property<uint>("RowVersion").IsConcurrencyToken().ValueGeneratedOnAddOrUpdate().HasColumnType("xid").HasColumnName("xmin");
+                    b.Property<DateTime?>("UpdatedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<Guid>("UserId").HasColumnType("uuid");
+                    b.HasKey("Id");
+                    b.HasIndex("RoomId", "UserId").IsUnique();
+                    b.HasIndex("UserId", "LastReadAtUtc");
+                    b.ToTable("chat_room_read_states", "community");
+                });
+
             modelBuilder.Entity("Malabak.Modules.Community.Domain.ChatRoom", b =>
                 {
                     b.Property<Guid>("Id")

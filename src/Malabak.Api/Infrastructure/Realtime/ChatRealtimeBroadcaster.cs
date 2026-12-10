@@ -67,4 +67,37 @@ public sealed class ChatRealtimeBroadcaster : IChatRealtimeBroadcaster
             _logger.LogError(ex, "Failed to broadcast chat ban for user {UserId}", userId);
         }
     }
+
+    public async Task BroadcastReactionAsync(ChatRealtimeReaction reaction, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var client = reaction.IsGlobal
+                ? _hubContext.Clients.Group(ChatHub.GlobalGroupName)
+                : _hubContext.Clients.Group(ChatHub.RoomGroupName(reaction.RoomId));
+            await client.ChatReactionUpdated(new ChatReactionUpdatedNotification(
+                reaction.MessageId, reaction.RoomId, reaction.UserId, reaction.Reaction, reaction.Items,
+                reaction.IsGlobal, reaction.TeamId));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Failed to broadcast chat reaction for message {MessageId}", reaction.MessageId);
+        }
+    }
+
+    public async Task BroadcastTypingAsync(ChatRealtimeTyping typing, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var client = typing.IsGlobal
+                ? _hubContext.Clients.Group(ChatHub.GlobalGroupName)
+                : _hubContext.Clients.Group(ChatHub.RoomGroupName(typing.RoomId));
+            await client.ChatTyping(new ChatTypingNotification(
+                typing.RoomId, typing.UserId, typing.DisplayName, typing.IsTyping, typing.IsGlobal, typing.TeamId));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Failed to broadcast chat typing for user {UserId}", typing.UserId);
+        }
+    }
 }

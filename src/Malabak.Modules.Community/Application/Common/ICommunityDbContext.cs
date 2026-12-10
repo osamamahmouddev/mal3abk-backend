@@ -9,5 +9,7 @@ public interface ICommunityDbContext
     DbSet<ChatMessage> ChatMessages { get; }
     DbSet<ChatMessageMention> ChatMessageMentions { get; }
     DbSet<ChatMute> ChatMutes { get; }
+    DbSet<ChatMessageReaction> ChatMessageReactions { get; }
+    DbSet<ChatRoomReadState> ChatRoomReadStates { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

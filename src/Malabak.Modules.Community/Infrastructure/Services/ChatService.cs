@@ -9,9 +9,11 @@ namespace Malabak.Modules.Community.Infrastructure.Services;
 
 public sealed class ChatService
 {
+    private static readonly string[] AllowedReactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
     private readonly CommunityDbContext _dbContext;
     private readonly ITeamMembershipChecker _membershipChecker;
     private readonly ITeamCaptaincyChecker _captaincyChecker;
+    private readonly IUserAccountsContract _accounts;
     private readonly IClock _clock;
     private readonly IAuditLog _audit;
     private readonly IChatRealtimeBroadcaster _realtime;
@@ -21,6 +23,7 @@ public sealed class ChatService
         CommunityDbContext dbContext,
         ITeamMembershipChecker membershipChecker,
         ITeamCaptaincyChecker captaincyChecker,
+        IUserAccountsContract accounts,
         IClock clock,
         IAuditLog audit,
         IChatRealtimeBroadcaster realtime,
@@ -29,6 +32,7 @@ public sealed class ChatService
         _dbContext = dbContext;
         _membershipChecker = membershipChecker;
         _captaincyChecker = captaincyChecker;
+        _accounts = accounts;
         _clock = clock;
         _audit = audit;
         _realtime = realtime;
@@ -47,7 +51,7 @@ public sealed class ChatService
         {
             return Result.Failure<ChatMessagePageDto>(ChatErrors.MessageRejected);
         }
-        return await ReadMessagesAsync(room.Id, beforeUtc, beforeId, pageSize, cancellationToken);
+        return await ReadMessagesAsync(room.Id, playerId, beforeUtc, beforeId, pageSize, cancellationToken);
     }
 
     public async Task<Result<ChatMessagePageDto>> GetTeamMessagesAsync(
@@ -69,7 +73,106 @@ public sealed class ChatService
         {
             return Result.Failure<ChatMessagePageDto>(ChatErrors.MessageRejected);
         }
-        return await ReadMessagesAsync(room.Id, beforeUtc, beforeId, pageSize, cancellationToken);
+        return await ReadMessagesAsync(room.Id, playerId, beforeUtc, beforeId, pageSize, cancellationToken);
+    }
+
+    public async Task<Result<ChatMessageReactionsDto>> SetReactionAsync(Guid messageId, Guid playerId, string reaction, CancellationToken cancellationToken)
+    {
+        if (!AllowedReactions.Contains(reaction, StringComparer.Ordinal))
+        {
+            return Result.Failure<ChatMessageReactionsDto>(ChatErrors.MessageRejected);
+        }
+
+        var access = await GetMessageAccessAsync(messageId, playerId, cancellationToken);
+        if (access.IsFailure)
+        {
+            return Result.Failure<ChatMessageReactionsDto>(access.Error);
+        }
+
+        var existing = await _dbContext.ChatMessageReactions.FirstOrDefaultAsync(
+            item => item.MessageId == messageId && item.UserId == playerId, cancellationToken);
+        if (existing is null)
+        {
+            _dbContext.ChatMessageReactions.Add(ChatMessageReaction.Create(Guid.NewGuid(), messageId, playerId, reaction, _clock.UtcNow));
+        }
+        else
+        {
+            existing.Change(reaction, _clock.UtcNow);
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return await SaveAndBroadcastReactionsAsync(access.Value, messageId, playerId, reaction, cancellationToken);
+    }
+
+    public async Task<Result<ChatMessageReactionsDto>> ClearReactionAsync(Guid messageId, Guid playerId, CancellationToken cancellationToken)
+    {
+        var access = await GetMessageAccessAsync(messageId, playerId, cancellationToken);
+        if (access.IsFailure)
+        {
+            return Result.Failure<ChatMessageReactionsDto>(access.Error);
+        }
+
+        var existing = await _dbContext.ChatMessageReactions.FirstOrDefaultAsync(
+            item => item.MessageId == messageId && item.UserId == playerId, cancellationToken);
+        if (existing is not null)
+        {
+            _dbContext.ChatMessageReactions.Remove(existing);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return await SaveAndBroadcastReactionsAsync(access.Value, messageId, playerId, null, cancellationToken);
+    }
+
+    public async Task<Result> MarkGlobalReadAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var room = await GetOrCreateGlobalRoomAsync(cancellationToken);
+        await MarkReadAsync(room.Id, playerId, cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result> MarkTeamReadAsync(Guid teamId, Guid playerId, CancellationToken cancellationToken)
+    {
+        var access = await EnsureTeamMemberAsync(teamId, playerId, cancellationToken);
+        if (access.IsFailure)
+        {
+            return access;
+        }
+
+        var room = await GetOrCreateTeamRoomAsync(teamId, cancellationToken);
+        await MarkReadAsync(room.Id, playerId, cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result<ChatUnreadSummaryDto>> GetUnreadSummaryAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var teamIds = await _membershipChecker.GetActiveTeamIdsAsync(playerId, cancellationToken);
+        var rooms = await _dbContext.ChatRooms.AsNoTracking()
+            .Where(room => room.Type == ChatRoomType.Global || (room.Type == ChatRoomType.Team && room.TeamId.HasValue && teamIds.Contains(room.TeamId.Value)))
+            .Select(room => new { room.Id, room.TeamId, IsGlobal = room.Type == ChatRoomType.Global })
+            .ToListAsync(cancellationToken);
+        var roomIds = rooms.Select(room => room.Id).ToArray();
+        var readStates = await _dbContext.ChatRoomReadStates.AsNoTracking()
+            .Where(state => state.UserId == playerId && roomIds.Contains(state.RoomId))
+            .ToDictionaryAsync(state => state.RoomId, state => state.LastReadAtUtc, cancellationToken);
+        var messages = await _dbContext.ChatMessages.AsNoTracking()
+            .Where(message => roomIds.Contains(message.RoomId) && message.Status == ChatMessageStatus.Active)
+            .Select(message => new { message.Id, message.RoomId, message.SenderUserId, message.CreatedAtUtc })
+            .ToListAsync(cancellationToken);
+        var mentionRows = await _dbContext.ChatMessageMentions.AsNoTracking()
+            .Where(mention => messages.Select(message => message.Id).Contains(mention.MessageId))
+            .Select(mention => new { mention.MessageId, mention.TargetId, mention.Type })
+            .ToListAsync(cancellationToken);
+        var unread = rooms.Select(room =>
+        {
+            var cutoff = readStates.GetValueOrDefault(room.Id, DateTime.MinValue);
+            var roomMessages = messages.Where(message => message.RoomId == room.Id && message.CreatedAtUtc > cutoff && message.SenderUserId != playerId).ToList();
+            var mentionIds = roomMessages.Select(message => message.Id).ToHashSet();
+            var mentionCount = mentionRows.Count(mention => mentionIds.Contains(mention.MessageId)
+                && ((mention.Type == ChatMentionType.User && mention.TargetId == playerId)
+                    || (mention.Type == ChatMentionType.Team && teamIds.Contains(mention.TargetId))));
+            return new ChatUnreadRoomDto(room.Id, room.TeamId, room.IsGlobal, roomMessages.Count, mentionCount);
+        }).Where(room => room.UnreadCount > 0 || room.MentionCount > 0).ToArray();
+        return Result.Success(new ChatUnreadSummaryDto(unread.Sum(room => room.UnreadCount), unread.Sum(room => room.MentionCount), unread));
     }
 
     public async Task<Result<ChatMessageDto>> SendGlobalMessageAsync(
@@ -224,6 +327,7 @@ public sealed class ChatService
     public async Task<Result<AdminChatMessagePageDto>> ListAdminMessagesAsync(
         Guid? roomId,
         Guid? teamId,
+        bool? isGlobal,
         Guid? senderUserId,
         int page,
         int pageSize,
@@ -248,6 +352,14 @@ public sealed class ChatService
             query = query.Where(message => message.RoomId == teamRoomId.Value);
         }
 
+        if (isGlobal.HasValue)
+        {
+            query = query.Where(message => _dbContext.ChatRooms.Any(room =>
+                room.Id == message.RoomId && (isGlobal.Value
+                    ? room.Type == ChatRoomType.Global
+                    : room.Type == ChatRoomType.Team)));
+        }
+
         if (senderUserId.HasValue)
         {
             query = query.Where(message => message.SenderUserId == senderUserId.Value);
@@ -262,6 +374,40 @@ public sealed class ChatService
             .Take(safePageSize)
             .Select(message => new AdminChatMessageDto(message.Id, message.RoomId, message.SenderUserId, message.Body, message.CreatedAtUtc, message.Status.ToString()))
             .ToListAsync(cancellationToken);
+
+        var senderIds = items.Select(item => item.SenderUserId).Distinct().ToArray();
+        var senderNames = senderIds.Length == 0
+            ? new Dictionary<Guid, string>()
+            : await _accounts.GetFullNamesAsync(senderIds, cancellationToken);
+        var roomIds = items.Select(item => item.RoomId).Distinct().ToArray();
+        var rooms = await _dbContext.ChatRooms.AsNoTracking()
+            .Where(room => roomIds.Contains(room.Id))
+            .Select(room => new { room.Id, room.Type, room.TeamId })
+            .ToDictionaryAsync(room => room.Id, cancellationToken);
+        var teamIds = rooms.Values
+            .Where(room => room.Type == ChatRoomType.Team && room.TeamId.HasValue)
+            .Select(room => room.TeamId!.Value)
+            .Distinct()
+            .ToArray();
+        var teamNames = await Task.WhenAll(teamIds.Select(async id =>
+            (Id: id, Name: await _captaincyChecker.GetTeamNameAsync(id, cancellationToken))));
+        var teamNameById = teamNames
+            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+            .ToDictionary(item => item.Id, item => item.Name!);
+        items = items.Select(item =>
+        {
+            var room = rooms.GetValueOrDefault(item.RoomId);
+            var isRoomGlobal = room?.Type == ChatRoomType.Global;
+            var teamName = room?.TeamId is { } teamId
+                ? teamNameById.GetValueOrDefault(teamId)
+                : null;
+            return item with
+            {
+                SenderName = senderNames.GetValueOrDefault(item.SenderUserId),
+                IsGlobal = isRoomGlobal,
+                TeamName = teamName,
+            };
+        }).ToList();
 
         return Result.Success(new AdminChatMessagePageDto(items, safePage, safePageSize, total));
     }
@@ -439,6 +585,7 @@ public sealed class ChatService
 
     private async Task<Result<ChatMessagePageDto>> ReadMessagesAsync(
         Guid roomId,
+        Guid playerId,
         DateTime? beforeUtc,
         Guid? beforeId,
         int pageSize,
@@ -461,6 +608,18 @@ public sealed class ChatService
             .Select(m => new ChatMessageDto(m.Id, m.RoomId, m.SenderUserId, m.Body, m.CreatedAtUtc, false, m.ReplyToMessageId, _dbContext.ChatMessageMentions.Where(x => x.MessageId == m.Id).Select(x => new ChatMentionDto(x.TargetId, x.Type.ToString())).ToList()))
             .ToListAsync(cancellationToken);
 
+        var reactionRows = await _dbContext.ChatMessageReactions.AsNoTracking()
+            .Where(reaction => items.Select(item => item.Id).Contains(reaction.MessageId))
+            .Select(reaction => new { reaction.MessageId, reaction.UserId, reaction.Reaction })
+            .ToListAsync(cancellationToken);
+        items = items.Select(item => item with
+        {
+            Reactions = reactionRows.Where(reaction => reaction.MessageId == item.Id)
+                .GroupBy(reaction => reaction.Reaction)
+                .Select(group => new ChatReactionCountDto(group.Key, group.Count(), group.Any(item => item.UserId == playerId)))
+                .ToArray()
+        }).ToList();
+
         var hasMore = items.Count > safePageSize;
         if (hasMore)
         {
@@ -472,6 +631,76 @@ public sealed class ChatService
             hasMore ? items[^1].CreatedAtUtc : null,
             hasMore ? items[^1].Id : null));
     }
+
+    private async Task<Result<ChatMessageAccess>> GetMessageAccessAsync(Guid messageId, Guid playerId, CancellationToken cancellationToken)
+    {
+        var access = await _dbContext.ChatMessages.AsNoTracking()
+            .Join(_dbContext.ChatRooms.AsNoTracking(), message => message.RoomId, room => room.Id, (message, room) => new { message, room })
+            .FirstOrDefaultAsync(item => item.message.Id == messageId && item.message.Status == ChatMessageStatus.Active, cancellationToken);
+        if (access is null)
+        {
+            return Result.Failure<ChatMessageAccess>(ChatErrors.MessageNotFound);
+        }
+
+        if (access.room.Type == ChatRoomType.Team && access.room.TeamId.HasValue
+            && !await _membershipChecker.IsActiveMemberAsync(access.room.TeamId.Value, playerId, cancellationToken))
+        {
+            return Result.Failure<ChatMessageAccess>(ChatErrors.NotTeamMember);
+        }
+
+        if (await IsBannedAsync(playerId, access.room.Id, cancellationToken))
+        {
+            return Result.Failure<ChatMessageAccess>(ChatErrors.MessageRejected);
+        }
+
+        return Result.Success(new ChatMessageAccess(access.message, access.room));
+    }
+
+    private async Task<Result<ChatMessageReactionsDto>> SaveAndBroadcastReactionsAsync(
+        ChatMessageAccess access,
+        Guid messageId,
+        Guid playerId,
+        string? reaction,
+        CancellationToken cancellationToken)
+    {
+        var items = await _dbContext.ChatMessageReactions.AsNoTracking()
+            .Where(item => item.MessageId == messageId)
+            .GroupBy(item => item.Reaction)
+            .Select(group => new ChatReactionCountDto(
+                group.Key,
+                group.Count(),
+                group.Any(item => item.UserId == playerId)))
+            .ToListAsync(cancellationToken);
+        var result = new ChatMessageReactionsDto(messageId, items);
+        await _realtime.BroadcastReactionAsync(new ChatRealtimeReaction(
+            messageId,
+            access.Message.RoomId,
+            access.Room.Type == ChatRoomType.Global,
+            playerId,
+            reaction,
+            items,
+            access.Room.TeamId), cancellationToken);
+        return Result.Success(result);
+    }
+
+    private async Task MarkReadAsync(Guid roomId, Guid playerId, CancellationToken cancellationToken)
+    {
+        var now = _clock.UtcNow;
+        var state = await _dbContext.ChatRoomReadStates.FirstOrDefaultAsync(
+            item => item.RoomId == roomId && item.UserId == playerId, cancellationToken);
+        if (state is null)
+        {
+            _dbContext.ChatRoomReadStates.Add(ChatRoomReadState.Create(Guid.NewGuid(), roomId, playerId, now));
+        }
+        else
+        {
+            state.MarkRead(now);
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private sealed record ChatMessageAccess(ChatMessage Message, ChatRoom Room);
 
     private async Task<Result<ChatMessageDto>> SendAsync(
         ChatRoom room,

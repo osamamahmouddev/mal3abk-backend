@@ -8,7 +8,8 @@ public sealed record ChatMessageDto(
     DateTime CreatedAtUtc,
     bool IsDeleted,
     Guid? ReplyToMessageId,
-    IReadOnlyList<ChatMentionDto> Mentions);
+    IReadOnlyList<ChatMentionDto> Mentions,
+    IReadOnlyList<ChatReactionCountDto>? Reactions = null);
 
 public sealed record ChatMentionDto(Guid TargetId, string Type);
 
@@ -26,6 +27,12 @@ public sealed record SendChatMessageRequest(
 public sealed record ChatMuteDto(bool IsMuted, DateTime? MutedUntilUtc);
 public sealed record SetChatMuteRequest(DateTime? MutedUntilUtc);
 
+public sealed record SetChatReactionRequest(string Reaction);
+public sealed record ChatReactionCountDto(string Reaction, int Count, bool ReactedByMe);
+public sealed record ChatMessageReactionsDto(Guid MessageId, IReadOnlyList<ChatReactionCountDto> Items);
+public sealed record ChatUnreadRoomDto(Guid RoomId, Guid? TeamId, bool IsGlobal, int UnreadCount, int MentionCount);
+public sealed record ChatUnreadSummaryDto(int TotalUnread, int TotalMentions, IReadOnlyList<ChatUnreadRoomDto> Rooms);
+
 public sealed record ReportChatMessageRequest(string Reason);
 
 public sealed record AdminChatMessageDto(
@@ -34,7 +41,10 @@ public sealed record AdminChatMessageDto(
     Guid SenderUserId,
     string Body,
     DateTime CreatedAtUtc,
-    string Status);
+    string Status,
+    string? SenderName = null,
+    bool IsGlobal = false,
+    string? TeamName = null);
 
 public sealed record AdminChatMessagePageDto(
     IReadOnlyList<AdminChatMessageDto> Items,

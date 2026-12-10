@@ -28,12 +28,16 @@ public sealed record ChatMessageDeletedNotification(
     Guid ActorUserId);
 
 public sealed record ChatUserBannedNotification(Guid UserId, Guid? RoomId);
+public sealed record ChatReactionUpdatedNotification(Guid MessageId, Guid RoomId, Guid UserId, string? Reaction, IReadOnlyList<ChatReactionCountDto> Items, bool IsGlobal, Guid? TeamId);
+public sealed record ChatTypingNotification(Guid RoomId, Guid UserId, string DisplayName, bool IsTyping, bool IsGlobal, Guid? TeamId);
 
 public interface IChatHubClient
 {
     Task ChatMessageCreated(ChatMessageCreatedNotification notification);
     Task ChatMessageDeleted(ChatMessageDeletedNotification notification);
     Task ChatUserBanned(ChatUserBannedNotification notification);
+    Task ChatReactionUpdated(ChatReactionUpdatedNotification notification);
+    Task ChatTyping(ChatTypingNotification notification);
 }
 
 [Authorize(AuthenticationSchemes = RealtimeAuthenticationExtensions.WsTicketScheme)]
@@ -41,15 +45,21 @@ public sealed class ChatHub : Hub<IChatHubClient>
 {
     private readonly CommunityDbContext _dbContext;
     private readonly ITeamMembershipChecker _membershipChecker;
+    private readonly IUserAccountsContract _accounts;
+    private readonly IChatRealtimeBroadcaster _broadcaster;
     private readonly ILogger<ChatHub> _logger;
 
     public ChatHub(
         CommunityDbContext dbContext,
         ITeamMembershipChecker membershipChecker,
+        IUserAccountsContract accounts,
+        IChatRealtimeBroadcaster broadcaster,
         ILogger<ChatHub> logger)
     {
         _dbContext = dbContext;
         _membershipChecker = membershipChecker;
+        _accounts = accounts;
+        _broadcaster = broadcaster;
         _logger = logger;
     }
 
@@ -104,6 +114,48 @@ public sealed class ChatHub : Hub<IChatHubClient>
                 await Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId.Value));
             }
         }
+    }
+
+    [HubMethodName("SendGlobalTyping")]
+    public async Task SendGlobalTypingAsync(bool isTyping)
+    {
+        var userId = RequireUserId();
+        var roomId = await _dbContext.ChatRooms.AsNoTracking()
+            .Where(room => room.Type == ChatRoomType.Global)
+            .Select(room => (Guid?)room.Id)
+            .FirstOrDefaultAsync(Context.ConnectionAborted);
+        if (!roomId.HasValue)
+        {
+            return;
+        }
+
+        await BroadcastTypingAsync(roomId.Value, null, true, userId, isTyping);
+    }
+
+    [HubMethodName("SendTeamTyping")]
+    public async Task SendTeamTypingAsync(Guid teamId, bool isTyping)
+    {
+        var userId = RequireUserId();
+        if (teamId == Guid.Empty || !await _membershipChecker.IsActiveMemberAsync(teamId, userId, Context.ConnectionAborted))
+        {
+            throw new HubException("Forbidden: You are not an active team member.");
+        }
+
+        var roomId = await _dbContext.ChatRooms.AsNoTracking()
+            .Where(room => room.Type == ChatRoomType.Team && room.TeamId == teamId)
+            .Select(room => (Guid?)room.Id)
+            .FirstOrDefaultAsync(Context.ConnectionAborted);
+        if (roomId.HasValue)
+        {
+            await BroadcastTypingAsync(roomId.Value, teamId, false, userId, isTyping);
+        }
+    }
+
+    private async Task BroadcastTypingAsync(Guid roomId, Guid? teamId, bool isGlobal, Guid userId, bool isTyping)
+    {
+        var names = await _accounts.GetFullNamesAsync([userId], Context.ConnectionAborted);
+        await _broadcaster.BroadcastTypingAsync(new ChatRealtimeTyping(
+            roomId, isGlobal, teamId, userId, names.GetValueOrDefault(userId, "لاعب"), isTyping), Context.ConnectionAborted);
     }
 
     public const string GlobalGroupName = "chat:global";

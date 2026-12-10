@@ -11,9 +11,14 @@ public sealed record ChatRealtimeMessage(
     Guid? ReplyToMessageId,
     IReadOnlyList<ChatMentionDto> Mentions);
 
+public sealed record ChatRealtimeReaction(Guid MessageId, Guid RoomId, bool IsGlobal, Guid UserId, string? Reaction, IReadOnlyList<ChatReactionCountDto> Items, Guid? TeamId);
+public sealed record ChatRealtimeTyping(Guid RoomId, bool IsGlobal, Guid? TeamId, Guid UserId, string DisplayName, bool IsTyping);
+
 public interface IChatRealtimeBroadcaster
 {
     Task BroadcastMessageCreatedAsync(ChatRealtimeMessage message, CancellationToken cancellationToken = default);
     Task BroadcastMessageDeletedAsync(Guid roomId, bool isGlobal, Guid messageId, Guid actorUserId, CancellationToken cancellationToken = default);
     Task BroadcastUserBannedAsync(Guid? roomId, Guid userId, CancellationToken cancellationToken = default);
+    Task BroadcastReactionAsync(ChatRealtimeReaction reaction, CancellationToken cancellationToken = default);
+    Task BroadcastTypingAsync(ChatRealtimeTyping typing, CancellationToken cancellationToken = default);
 }
