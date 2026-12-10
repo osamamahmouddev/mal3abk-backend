@@ -70,7 +70,7 @@ type UserOption = {
 };
 
 export default function ChatModerationPage() {
-    const [tab, setTab] = useState<ChatTab>("reports");
+    const [tab, setTab] = useState<ChatTab>("messages");
     const notice = useNotice();
     return (
         <Page>
@@ -80,9 +80,9 @@ export default function ChatModerationPage() {
             />
             <Tabs<ChatTab>
                 tabs={[
-                    ["reports", "البلاغات"],
                     ["messages", "كل الرسائل"],
                     ["bans", "المحظورين"],
+                    ["reports", "البلاغات"],
                 ]}
                 value={tab}
                 onChange={(value) => {
