@@ -71,6 +71,26 @@ public sealed class NotificationTests
     }
 
     [Fact]
+    public async Task WelcomeTest_ProducesLocalizedInAppNotificationAsync()
+    {
+        await using var db = NewDb();
+        await new OutboxNotificationPublisher(db, _clock).PublishAsync(new NotificationRequest(
+            _userId,
+            NotificationTypes.WelcomeTest,
+            new Dictionary<string, string>(),
+            $"welcome-test:{_userId:N}:1"));
+
+        (await Dispatcher(db).ProcessPendingAsync()).Should().Be(1);
+
+        var arabic = await new UserNotificationService(db, _clock).ListAsync(_userId, 1, 20, arabic: true);
+        var english = await new UserNotificationService(db, _clock).ListAsync(_userId, 1, 20, arabic: false);
+
+        arabic.Items.Should().ContainSingle().Which.Title.Should().Be("أهلًا بيك في ملعبك 👋");
+        english.Items.Should().ContainSingle().Which.Title.Should().Be("Welcome to Mal3abk 👋");
+        arabic.Items[0].DeepLink.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Publish_ThenDispatch_CreatesNotification_WithDeepLink_AndRendersPerLanguageAsync()
     {
         await using var db = NewDb();

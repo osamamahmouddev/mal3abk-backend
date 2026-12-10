@@ -224,7 +224,11 @@ public static class NotificationCatalog
         [NotificationTypes.SubscriptionPaymentReported] = new(NotificationCategory.Payments,
             "تم إرسال إيصال السداد", "قام المالك {ownerName} بإرسال إيصال سداد لطلب ترقية باقة {planName}.",
             "Payment receipt submitted", "Owner {ownerName} submitted payment receipt for {planName} plan upgrade.",
-            _ => DeepLinks.Billing)
+            _ => DeepLinks.Billing),
+        [NotificationTypes.WelcomeTest] = new(NotificationCategory.Marketing,
+            "أهلًا بيك في ملعبك 👋", "نورت تطبيق ملعبك! نتمنالك تجربة ممتعة.",
+            "Welcome to Mal3abk 👋", "Welcome to Mal3abk! We hope you enjoy the experience.",
+            _ => null)
     };
 
     public static bool TryGet(string type, out NotificationTemplate template) => _templates.TryGetValue(type, out template!);

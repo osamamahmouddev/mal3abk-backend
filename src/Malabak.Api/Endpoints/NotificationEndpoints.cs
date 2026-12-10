@@ -4,6 +4,7 @@ using Asp.Versioning.Builder;
 using Malabak.Api.Infrastructure.Authorization;
 using Malabak.Modules.Notifications.Application;
 using Malabak.Modules.Notifications.Domain;
+using Malabak.SharedKernel.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Malabak.Api.Endpoints;
@@ -37,6 +38,25 @@ public static class NotificationEndpoints
         group.MapPost("/notifications/read-all", async (ClaimsPrincipal user, [FromQuery] NotificationSurface? surface, UserNotificationService notifications, CancellationToken ct) =>
             Results.Ok(new { Marked = await notifications.MarkAllReadAsync(user.GetUserId()!.Value, surface, ct) }))
         .WithName("MarkAllNotificationsRead");
+
+        group.MapPost("/notifications/welcome-test", async (ClaimsPrincipal user, INotificationPublisher notifications, CancellationToken ct) =>
+        {
+            var userId = user.GetUserId();
+            if (!userId.HasValue)
+            {
+                return Results.Unauthorized();
+            }
+
+            await notifications.PublishAsync(new NotificationRequest(
+                userId.Value,
+                NotificationTypes.WelcomeTest,
+                new Dictionary<string, string>(),
+                $"welcome-test:{userId.Value:N}:{Guid.CreateVersion7():N}"), ct);
+
+            return Results.Accepted(value: new { queued = true });
+        })
+        .WithName("SendWelcomeTestNotification")
+        .WithSummary("Queue a localized welcome push notification for the current signed-in device account");
 
         group.MapGet("/notification-preferences", async (ClaimsPrincipal user, UserNotificationService notifications, CancellationToken ct) =>
             Results.Ok(await notifications.GetPreferencesAsync(user.GetUserId()!.Value, ct)))

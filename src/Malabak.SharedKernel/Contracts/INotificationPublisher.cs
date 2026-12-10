@@ -64,4 +64,5 @@ public static class NotificationTypes
     public const string VenuePayoutRecorded = "payout.recorded";
     public const string ChatMention = "chat.mention";
     public const string ChatReply = "chat.reply";
+    public const string WelcomeTest = "player.welcome_test";
 }
