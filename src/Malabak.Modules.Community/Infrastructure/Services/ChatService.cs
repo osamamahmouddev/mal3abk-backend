@@ -608,6 +608,14 @@ public sealed class ChatService
             .Select(m => new ChatMessageDto(m.Id, m.RoomId, m.SenderUserId, m.Body, m.CreatedAtUtc, false, m.ReplyToMessageId, _dbContext.ChatMessageMentions.Where(x => x.MessageId == m.Id).Select(x => new ChatMentionDto(x.TargetId, x.Type.ToString())).ToList()))
             .ToListAsync(cancellationToken);
 
+        var senderNames = await _accounts.GetFullNamesAsync(
+            items.Select(item => item.SenderUserId).Distinct().ToArray(),
+            cancellationToken);
+        items = items.Select(item => item with
+        {
+            SenderName = senderNames.GetValueOrDefault(item.SenderUserId)
+        }).ToList();
+
         var reactionRows = await _dbContext.ChatMessageReactions.AsNoTracking()
             .Where(reaction => items.Select(item => item.Id).Contains(reaction.MessageId))
             .Select(reaction => new { reaction.MessageId, reaction.UserId, reaction.Reaction })
@@ -743,11 +751,15 @@ public sealed class ChatService
 
         await PublishChatNotificationsAsync(room, message, userIds, teamIds, cancellationToken);
 
+        var senderName = (await _accounts.GetFullNamesAsync([message.SenderUserId], cancellationToken))
+            .GetValueOrDefault(message.SenderUserId);
+
         await _realtime.BroadcastMessageCreatedAsync(new ChatRealtimeMessage(
             message.Id,
             message.RoomId,
             room.Type == ChatRoomType.Global,
             message.SenderUserId,
+            senderName,
             message.Body,
             message.CreatedAtUtc,
             room.TeamId,
@@ -757,7 +769,8 @@ public sealed class ChatService
                 .ToArray()), cancellationToken);
 
         return Result.Success(new ChatMessageDto(message.Id, message.RoomId, message.SenderUserId, message.Body, message.CreatedAtUtc, false, message.ReplyToMessageId,
-            userIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.User))).Concat(teamIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.Team))).ToArray()).ToArray()));
+            userIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.User))).Concat(teamIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.Team))).ToArray()).ToArray(),
+            SenderName: senderName));
     }
 
     private async Task PublishChatNotificationsAsync(ChatRoom room, ChatMessage message, IReadOnlyCollection<Guid> userIds, IReadOnlyCollection<Guid> teamIds, CancellationToken cancellationToken)

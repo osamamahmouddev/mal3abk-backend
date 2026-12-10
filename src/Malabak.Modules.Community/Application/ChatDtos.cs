@@ -9,7 +9,8 @@ public sealed record ChatMessageDto(
     bool IsDeleted,
     Guid? ReplyToMessageId,
     IReadOnlyList<ChatMentionDto> Mentions,
-    IReadOnlyList<ChatReactionCountDto>? Reactions = null);
+    IReadOnlyList<ChatReactionCountDto>? Reactions = null,
+    string? SenderName = null);
 
 public sealed record ChatMentionDto(Guid TargetId, string Type);
 
