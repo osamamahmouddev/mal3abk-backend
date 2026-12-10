@@ -389,11 +389,15 @@ public sealed class ChatService
             .Select(room => room.TeamId!.Value)
             .Distinct()
             .ToArray();
-        var teamNames = await Task.WhenAll(teamIds.Select(async id =>
-            (Id: id, Name: await _captaincyChecker.GetTeamNameAsync(id, cancellationToken))));
-        var teamNameById = teamNames
-            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
-            .ToDictionary(item => item.Id, item => item.Name!);
+        var teamNameById = new Dictionary<Guid, string>();
+        foreach (var teamId in teamIds)
+        {
+            var teamName = await _captaincyChecker.GetTeamNameAsync(teamId, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(teamName))
+            {
+                teamNameById[teamId] = teamName;
+            }
+        }
         items = items.Select(item =>
         {
             var room = rooms.GetValueOrDefault(item.RoomId);
