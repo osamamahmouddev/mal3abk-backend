@@ -4,10 +4,10 @@ public sealed record ChatRealtimeMessage(
     Guid Id,
     Guid RoomId,
     bool IsGlobal,
-    Guid? TeamId,
     Guid SenderUserId,
     string Body,
     DateTime CreatedAtUtc,
+    Guid? TeamId,
     Guid? ReplyToMessageId,
     IReadOnlyList<ChatMentionDto> Mentions);
 
