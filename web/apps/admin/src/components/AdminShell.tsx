@@ -29,12 +29,14 @@ import {
     Megaphone,
     Menu,
     MessageCircle,
+    MessageSquareHeart,
     ReceiptText,
     Scale,
     ScrollText,
     Settings,
     ShieldCheck,
     Sparkles,
+    Star,
     Trash2,
     Trophy,
     UserCog,
@@ -85,6 +87,12 @@ const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
                 title: "متابعة الملاعب",
                 href: "/crm",
                 icon: Handshake,
+            },
+            {
+                key: "approvals",
+                title: "تقييمات الملاعب",
+                href: "/reviews",
+                icon: Star,
             },
             {
                 key: "featured",
@@ -153,6 +161,12 @@ const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
                 title: "تذاكر الدعم",
                 href: "/support",
                 icon: LifeBuoy,
+            },
+            {
+                key: "users",
+                title: "آراء المستخدمين",
+                href: "/feedback",
+                icon: MessageSquareHeart,
             },
         ],
     },
@@ -328,6 +342,17 @@ function SideNav({
             ),
         refetchInterval: 60_000,
     });
+    const reviews = useQuery({
+        queryKey: ["admin-reviews-pending-count"],
+        enabled: keys.has("approvals"),
+        queryFn: () =>
+            unwrap(
+                api.GET("/api/v1/admin/reviews", {
+                    params: { query: { status: 0, page: 1, pageSize: 1 } },
+                }),
+            ),
+        refetchInterval: 120_000,
+    });
     const chatReports = useQuery({
         queryKey: ["admin-chat-reports-badge"],
         enabled: keys.has("moderation"),
@@ -345,6 +370,7 @@ function SideNav({
         ).length ?? 0;
     const badge: Record<string, number> = {
         "/approvals": pending.data?.length ?? 0,
+        "/reviews": reviews.data?.pendingCount ?? 0,
         "/deposits": deposits.data?.total ?? 0,
         "/disputes": figures.data?.figures["disputes.open"] ?? 0,
         "/support": figures.data?.figures["support.open"] ?? 0,

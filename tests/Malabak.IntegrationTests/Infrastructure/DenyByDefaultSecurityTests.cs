@@ -74,6 +74,8 @@ public sealed class DenyByDefaultSecurityTests : IClassFixture<WebApplicationFac
         "/api/v{version:apiVersion}/reference/surfaces",
         "/api/v{version:apiVersion}/venues/{venueId:guid}",
         "/api/v{version:apiVersion}/venues/{venueId:guid}/availability",
+        // Published venue reviews: first names only, moderated by staff before they show.
+        "/api/v{version:apiVersion}/venues/{venueId:guid}/reviews",
         "/api/v{version:apiVersion}/venues/{venueId:guid}/pitches",
         "/api/v{version:apiVersion}/venues/areas",
         "/api/v{version:apiVersion}/venues/explore",
