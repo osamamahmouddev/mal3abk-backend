@@ -30,8 +30,12 @@ public sealed class ExternalVenueMatchTests
 
     [Theory]
     [InlineData("0100 123 4567", "01001234567")]
-    [InlineData("+20 100-123-4567", "+201001234567")]
+    [InlineData("+20 100-123-4567", "01001234567")]
+    [InlineData("00201201234567", "01201234567")]
+    [InlineData("٠١٥٥٥٥١٢٣٤٥", "01555512345")]
     [InlineData("(02) 2555.1234", "0225551234")]
+    [InlineData("03 4567890", "034567890")]
+    [InlineData("040 1234567", "0401234567")]
     public void Create_normalises_the_phone_number(string raw, string expected)
     {
         var venue = ExternalVenue.Create("  ملعب الشباب  ", 30.05, 31.23, raw);
@@ -48,6 +52,8 @@ public sealed class ExternalVenueMatchTests
     [InlineData("ملعب", 95.0, 31.0, "01001234567", "ExternalVenue.InvalidLocation")]
     [InlineData("ملعب", 30.0, 31.0, null, "ExternalVenue.InvalidPhone")]
     [InlineData("ملعب", 30.0, 31.0, "12345", "ExternalVenue.InvalidPhone")]
+    [InlineData("ملعب", 30.0, 31.0, "01301234567", "ExternalVenue.InvalidPhone")]
+    [InlineData("ملعب", 30.0, 31.0, "+966501234567", "ExternalVenue.InvalidPhone")]
     [InlineData("ملعب", 30.0, 31.0, "0100abc4567", "ExternalVenue.InvalidPhone")]
     public void Create_rejects_an_incomplete_venue(string name, double? lat, double? lng, string? phone, string code)
     {

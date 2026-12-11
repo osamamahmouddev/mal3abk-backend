@@ -99,7 +99,9 @@ public sealed class ExternalVenueDirectory
         if (!string.IsNullOrEmpty(text))
         {
             var lowered = text.ToLowerInvariant();
-            var digits = ExternalVenue.NormalizePhone(text);
+            // Part of a number: its digits, so "2555-1234" finds 0225551234.
+            var typed = new string(text.Where(char.IsAsciiDigit).ToArray());
+            var digits = typed.Length >= 4 ? typed : null;
             rows = rows.Where(m => m.VenueName!.ToLower().Contains(lowered) || (digits != null && m.VenuePhone!.Contains(digits)));
         }
 
