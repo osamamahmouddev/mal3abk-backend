@@ -12,7 +12,7 @@ import { api, unwrap } from "@/lib/api";
 import { useVenue } from "./Providers";
 import { P } from "@/lib/permissions";
 import { toArabicDigits } from "./ui";
-import { Bell, CalendarDays, ChartColumn, ChevronDown, ClipboardList, Clock, HandCoins, LayoutDashboard, LogOut, ScrollText, Settings, Tag, UserCog, Users, X, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, ChartColumn, ChevronDown, ClipboardList, Clock, HandCoins, LayoutDashboard, LogOut, ScrollText, Settings, Star, Tag, UserCog, Users, X, type LucideIcon } from "lucide-react";
 import { Pitch } from "./icons";
 import { withBase } from "@/lib/base-path";
 
@@ -42,6 +42,7 @@ const NAV_GROUPS: readonly { id: string; title: string | null; items: readonly N
       { title: "تقويم الحجوزات", href: "/calendar", icon: CalendarDays },
       { title: "الحجوزات", href: "/reservations", icon: ClipboardList },
       { title: "العملاء", href: "/customers", permission: P.customersView, icon: Users },
+      { title: "التقييمات", href: "/reviews", icon: Star },
     ],
   },
   {

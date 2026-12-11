@@ -46,7 +46,13 @@ public sealed record VenueDetailsDto(
     int PitchCount,
     IReadOnlyList<string> PitchTypes,
     int FavoritesCount,
-    VenueOffer? Offer = null);
+    VenueOffer? Offer = null)
+{
+    /// <summary>Average of published reviews (one decimal); null until the venue has one.</summary>
+    public double? RatingAverage { get; init; }
+
+    public int RatingCount { get; init; }
+}
 
 public sealed record PitchDetailsDto(
     Guid PitchId,
@@ -100,6 +106,8 @@ public sealed class VenueDetailsQuery
             .ToListAsync(cancellationToken);
         var favorites = await _dbContext.FavoriteVenues.AsNoTracking().CountAsync(f => f.VenueId == venueId, cancellationToken);
         var policy = await _policies.GetCurrentSnapshotAsync(venueId, cancellationToken);
+        var ratings = await Reviews.VenueReviews.RatingsAsync(_dbContext, [venueId], cancellationToken);
+        var rating = ratings.TryGetValue(venueId, out var found) ? found : ((double, int)?)null;
 
         var prices = pitches.Select(p => BaseRate(rates, p.Id)).Where(r => r is not null).ToList();
         var today = _clock.CairoToday;
@@ -119,7 +127,11 @@ public sealed class VenueDetailsQuery
             pitches.Count,
             pitches.Select(p => PitchType(p.Capacity)).Distinct().Order().ToList(),
             favorites,
-            VenueOffers.Pick(discounts, today, prices.Min())));
+            VenueOffers.Pick(discounts, today, prices.Min()))
+        {
+            RatingAverage = rating?.Item1,
+            RatingCount = rating?.Item2 ?? 0,
+        });
     }
 
     public async Task<Result<IReadOnlyList<PitchDetailsDto>>> GetPitchesAsync(Guid venueId, CancellationToken cancellationToken = default)
