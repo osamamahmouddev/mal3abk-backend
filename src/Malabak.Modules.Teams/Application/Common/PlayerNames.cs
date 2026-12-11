@@ -20,9 +20,12 @@ public static class PlayerNames
         return members.Select(member =>
         {
             var profile = profiles.GetValueOrDefault(member.PlayerId);
+            var fallbackName = names.TryGetValue(member.PlayerId, out var name)
+                ? name
+                : member.PlayerName;
             return member with
             {
-                PlayerName = profile?.FullName ?? names.GetValueOrDefault(member.PlayerId, member.PlayerName),
+                PlayerName = profile?.FullName ?? fallbackName,
                 AvatarUrl = profile?.AvatarUrl,
             };
         }).ToList();
