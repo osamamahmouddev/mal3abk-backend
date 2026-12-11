@@ -36,7 +36,28 @@ public sealed record MatchDto(
     string VenueBookingStatus = nameof(Domain.VenueBookingStatus.NotRequired),
     Guid? VenueBookedByTeamId = null,
     DateTime? VenueBookedAtUtc = null,
-    MatchBookingReceiptDto? BookingReceipt = null);
+    MatchBookingReceiptDto? BookingReceipt = null)
+{
+    /// <summary>Why the match was called off (None, TeamWithdrew, LateWithdrawal, NotBooked, SlotTaken).</summary>
+    public string CancellationKind { get; init; } = nameof(Domain.MatchCancellationKind.None);
+
+    public string? CancellationReason { get; init; }
+
+    public Guid? CancelledByTeamId { get; init; }
+
+    /// <summary>The pitch must be booked by then or the match is called off.</summary>
+    public DateTime BookingDeadlineUtc { get; init; }
+
+    /// <summary>Set when the hour was booked by someone else at the venue; the teams should pick another one.</summary>
+    public DateTime? SlotTakenAtUtc { get; init; }
+}
+
+/// <summary>How reliable a team is about matches it agreed to, over the last <see cref="Days"/> days.</summary>
+public sealed record TeamReliabilityDto(Guid TeamId, int Days, int Played, int Withdrawals, int LateWithdrawals, int NotBooked);
+
+public sealed record WithdrawFromMatchRequest(string? Reason);
+
+public sealed record ProposeNewMatchTimeRequest(DateTime NewStartUtc, int? DurationMinutes = null, Guid? PitchId = null);
 
 public sealed record MatchBookingReceiptDto(
     Guid BookingId,

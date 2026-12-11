@@ -33,7 +33,9 @@ public static class BookingModule
         services.AddScoped<IBookingReferenceGenerator, BookingReferenceGenerator>();
 
         // Cross-module contracts
-        services.AddScoped<IUpcomingBookingsReader, UpcomingBookingsReader>();
+        services.AddScoped<UpcomingBookingsReader>();
+        services.AddScoped<IUpcomingBookingsReader>(sp => sp.GetRequiredService<UpcomingBookingsReader>());
+        services.AddScoped<IBookingActivityReader>(sp => sp.GetRequiredService<UpcomingBookingsReader>());
         services.AddScoped<IPlayedBookingsReader, PlayedBookingsReader>();
         services.AddScoped<Malabak.SharedKernel.Contracts.IUserActivityProvider, Application.Admin.BookingUserActivityProvider>();
         services.AddScoped<Malabak.SharedKernel.Contracts.IVenueBookingStatsReader, Application.Admin.VenueBookingStatsReader>();
