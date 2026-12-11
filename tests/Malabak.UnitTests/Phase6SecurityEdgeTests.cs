@@ -223,11 +223,11 @@ public sealed class Phase6SecurityEdgeTests
         var flags = new Flags();
         flags.On.Add(FeatureFlagKeys.FeaturedVenues);
         var service = new FeaturedVenueService(db, Explore(db), flags, _recorder, _clock);
-        var placement = (await service.CreateAsync(new FeaturedPlacementInput(venue.Id, "Explore", null, _now.AddHours(-1), _now.AddDays(2), 0), _admin)).Value;
+        var placement = (await service.CreateAsync(new FeaturedPlacementInput(venue.Id, null, "Explore", null, _now.AddHours(-1), _now.AddDays(2), 0), _admin)).Value;
 
-        (await service.UpdateAsync(Guid.NewGuid(), new FeaturedPlacementInput(venue.Id, "Explore", null, _now, _now.AddDays(1), 0), _admin)).Error.Should().Be(FeaturedErrors.NotFound);
-        (await service.UpdateAsync(placement.Id, new FeaturedPlacementInput(venue.Id, "Explore", null, _now, _now.AddDays(100), 0), _admin)).Error.Should().Be(FeaturedErrors.InvalidSchedule);
-        (await service.UpdateAsync(placement.Id, new FeaturedPlacementInput(venue.Id, "Banner", null, _now, _now.AddDays(1), 0), _admin)).Error.Should().Be(FeaturedErrors.Invalid);
+        (await service.UpdateAsync(Guid.NewGuid(), new FeaturedPlacementInput(venue.Id, null, "Explore", null, _now, _now.AddDays(1), 0), _admin)).Error.Should().Be(FeaturedErrors.NotFound);
+        (await service.UpdateAsync(placement.Id, new FeaturedPlacementInput(venue.Id, null, "Explore", null, _now, _now.AddDays(100), 0), _admin)).Error.Should().Be(FeaturedErrors.InvalidSchedule);
+        (await service.UpdateAsync(placement.Id, new FeaturedPlacementInput(venue.Id, null, "Banner", null, _now, _now.AddDays(1), 0), _admin)).Error.Should().Be(FeaturedErrors.Invalid);
         (await service.LiveAsync(FeaturedPlacementSlot.Explore, null)).Should().ContainSingle();
 
         var tracked = await db.Venues.SingleAsync();
@@ -237,7 +237,7 @@ public sealed class Phase6SecurityEdgeTests
 
         (await service.CancelAsync(placement.Id, _admin)).Value.IsCancelled.Should().BeTrue();
         (await service.CancelAsync(placement.Id, _admin)).Error.Should().Be(FeaturedErrors.Cancelled);
-        (await service.UpdateAsync(placement.Id, new FeaturedPlacementInput(venue.Id, "Explore", null, _now, _now.AddDays(1), 0), _admin)).Error.Should().Be(FeaturedErrors.Cancelled);
+        (await service.UpdateAsync(placement.Id, new FeaturedPlacementInput(venue.Id, null, "Explore", null, _now, _now.AddDays(1), 0), _admin)).Error.Should().Be(FeaturedErrors.Cancelled);
         (await service.ListAsync(includeEnded: false)).Should().BeEmpty();
         (await service.ListAsync(includeEnded: true)).Should().ContainSingle();
     }
