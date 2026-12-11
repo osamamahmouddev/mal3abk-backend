@@ -190,9 +190,11 @@ test("a store analytics 401 keeps the platform cards visible and does not log th
     await expect(
         page.getByText("Google Play (أندرويد)", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("قريبًا", { exact: true })).toBeVisible();
-    await expect(page.getByRole("alert")).toContainText(
-        "تعذر تحديث بيانات المتاجر:",
-    );
+    // Neither store has figures to show, so both cards say so.
+    await expect(page.getByText("قريبًا", { exact: true })).toHaveCount(2);
+    // Next.js keeps its own empty route announcer with role="alert", so pick the page's message by its text.
+    await expect(
+        page.getByRole("alert").filter({ hasText: "تعذر تحديث بيانات المتاجر:" }),
+    ).toBeVisible();
     await expect(page).not.toHaveURL(/\/login/);
 });

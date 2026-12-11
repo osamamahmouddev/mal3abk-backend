@@ -138,6 +138,12 @@ public sealed class FeaturedVenueService
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.NotFound);
         }
 
+        // A cancelled placement stays cancelled, whatever its venue's state now.
+        if (placement.CancelledAtUtc is not null)
+        {
+            return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Cancelled);
+        }
+
         if (input.VenueId is null && string.IsNullOrWhiteSpace(input.ImageUrl))
         {
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);

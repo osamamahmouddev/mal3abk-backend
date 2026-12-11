@@ -233,7 +233,9 @@ public static class NotificationCatalog
             "تم إرسال إيصال السداد", "قام المالك {ownerName} بإرسال إيصال سداد لطلب ترقية باقة {planName}.",
             "Payment receipt submitted", "Owner {ownerName} submitted payment receipt for {planName} plan upgrade.",
             _ => DeepLinks.Billing),
-        [NotificationTypes.WelcomeTest] = new(NotificationCategory.Marketing,
+        // Sent only when the user asks for it to check notifications reach the phone, so it must not wait for a
+        // marketing opt-in; system messages always arrive.
+        [NotificationTypes.WelcomeTest] = new(NotificationCategory.Security,
             "أهلًا بيك في ملعبك 👋", "نورت تطبيق ملعبك! نتمنالك تجربة ممتعة.",
             "Welcome to Mal3abk 👋", "Welcome to Mal3abk! We hope you enjoy the experience.",
             _ => null)
