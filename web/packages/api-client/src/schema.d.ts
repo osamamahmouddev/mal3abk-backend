@@ -7378,8 +7378,7 @@ export interface components {
         FairPlayReportStatus: 1 | 2 | 3 | 4 | 5 | 6;
         FeaturedPlacementApiRequest: {
             /** Format: uuid */
-            venueId?: string | null;
-            imageUrl?: string | null;
+            venueId: string;
             slot?: string | null;
             title?: string | null;
             /** Format: date-time */
@@ -7393,11 +7392,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
-            venueId?: string | null;
+            venueId: string;
             venueName: string;
             slot: string;
             title?: string | null;
-            imageUrl?: string | null;
             /** Format: date-time */
             startsAtUtc: string;
             /** Format: date-time */
@@ -7703,7 +7701,7 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        MediaPurpose: 0 | 1 | 2 | 3 | 4;
+        MediaPurpose: 0 | 1 | 2 | 3;
         MetaEventRecordDto: {
             /** Format: uuid */
             id: string;
@@ -8599,8 +8597,7 @@ export interface components {
         SponsoredItem: {
             label: string;
             title: string;
-            venue?: components["schemas"]["ExploreVenueCard"] | null;
-            imageUrl?: string | null;
+            venue: components["schemas"]["ExploreVenueCard"];
         };
         StaffInvitationDto: {
             /** Format: uuid */
