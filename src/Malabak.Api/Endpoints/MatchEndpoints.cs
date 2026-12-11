@@ -5,6 +5,7 @@ using FluentValidation;
 using Malabak.Api.Infrastructure.Authorization;
 using Malabak.Modules.Matches.Application.Common;
 using Malabak.Modules.Matches.Application.ExternalVenues;
+using Malabak.Modules.Matches.Application.Matches.BookingWatch;
 using Malabak.Modules.Matches.Application.Matches.CancelMatch;
 using Malabak.Modules.Matches.Application.Matches.GetDisputedMatches;
 using Malabak.Modules.Matches.Application.Matches.GetMatchById;
@@ -157,6 +158,36 @@ public static class MatchEndpoints
         })
         .WithName("LinkMatchBooking")
         .WithSummary("Link an existing pitch booking to a scheduled match (Captain only)");
+
+        // 5b. The hour was taken at the venue: propose another one to the other team (this match is called off for nobody)
+        matches.MapPost("/{id:guid}/new-time", async (
+            Guid id,
+            [FromQuery] Guid teamId,
+            ClaimsPrincipal user,
+            [FromBody] ProposeNewMatchTimeRequest request,
+            MatchCommitments commitments,
+            CancellationToken ct) =>
+        {
+            var result = await commitments.ProposeNewTimeAsync(id, teamId, user.GetUserId()!.Value, request, ct);
+            return result.IsSuccess
+                ? Results.Created($"/api/v1/matches/challenges/{result.Value.Id}", result.Value)
+                : Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: result.Error.Type switch
+                {
+                    ErrorType.NotFound => StatusCodes.Status404NotFound,
+                    ErrorType.Forbidden => StatusCodes.Status403Forbidden,
+                    _ => StatusCodes.Status400BadRequest
+                });
+        })
+        .Produces<TeamChallengeDto>(StatusCodes.Status201Created)
+        .WithName("ProposeNewMatchTime")
+        .WithSummary("After the match's hour was booked by someone else, propose another hour at the same venue (Captain only)");
+
+        // 5c. How reliable a team is about matches it agreed to
+        matches.MapGet("/teams/{teamId:guid}/reliability", async (Guid teamId, MatchCommitments commitments, CancellationToken ct) =>
+            Results.Ok(await commitments.GetReliabilityAsync(teamId, ct)))
+        .Produces<TeamReliabilityDto>()
+        .WithName("GetTeamReliability")
+        .WithSummary("Matches played, withdrawals, late withdrawals and matches called off unbooked over the last 90 days");
 
         // 6a. Pitches outside Malabak other teams played at, near the player or by name (the point is never stored)
         matches.MapGet("/external-venues/suggestions", async (

@@ -30,6 +30,8 @@ public static class MatchesModule
         services.AddScoped<ICommandHandler<SendChallengeCommand, Result<TeamChallengeDto>>, SendChallengeHandler>();
         services.AddScoped<Application.Admin.AdminMatchModerationService>();
         services.AddScoped<Application.ExternalVenues.ExternalVenueDirectory>();
+        services.AddScoped<Application.Matches.BookingWatch.MatchBookingWatch>();
+        services.AddScoped<Application.Matches.BookingWatch.MatchCommitments>();
         services.AddScoped<ICommandHandler<RespondToChallengeCommand, Result<TeamChallengeDto>>, RespondToChallengeHandler>();
         services.AddScoped<ICommandHandler<LinkChallengeBookingCommand, Result<TeamChallengeDto>>, LinkChallengeBookingHandler>();
         services.AddScoped<ICommandHandler<CancelChallengeCommand, Result<TeamChallengeDto>>, CancelChallengeHandler>();

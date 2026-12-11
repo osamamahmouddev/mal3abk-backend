@@ -372,6 +372,7 @@ else
 
 builder.Services.AddNotificationsModule(fcmOptions);
 builder.Services.AddHostedService<NotificationDispatchService>();
+builder.Services.AddHostedService<Malabak.Api.Infrastructure.MatchBookingWatchService>();
 
 var app = builder.Build();
 

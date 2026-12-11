@@ -52,6 +52,12 @@ namespace Malabak.Modules.Matches.Infrastructure.Migrations
                     b.Property<Guid?>("BookingId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("BookingReminderSentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CancellationKind")
+                        .HasColumnType("integer");
+
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -130,6 +136,9 @@ namespace Malabak.Modules.Matches.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("ScheduledStartUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SlotTakenAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Status")

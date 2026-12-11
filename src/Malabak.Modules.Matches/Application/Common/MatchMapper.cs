@@ -57,7 +57,14 @@ public static class MatchMapper
                     bookingReceipt.OnlinePaidAmount,
                     bookingReceipt.Currency,
                     bookingReceipt.IsDepositPaid,
-                    bookingReceipt.PaidAtUtc));
+                    bookingReceipt.PaidAtUtc))
+        {
+            CancellationKind = match.CancellationKind.ToString(),
+            CancellationReason = match.CancellationReason,
+            CancelledByTeamId = match.CancelledByTeamId,
+            BookingDeadlineUtc = match.BookingDeadlineUtc,
+            SlotTakenAtUtc = match.SlotTakenAtUtc,
+        };
     }
 
     public static ExternalVenueDto ToDto(ExternalVenue venue) =>

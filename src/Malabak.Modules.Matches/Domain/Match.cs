@@ -12,6 +12,15 @@ public sealed class Match : Entity<Guid>
     public const int ResultSubmissionWindowHours = 6;
     public const int MaxDurationMinutes = 240;
 
+    /// <summary>The pitch must be booked this long before kick-off, or the match is called off.</summary>
+    public static readonly TimeSpan BookingDeadline = TimeSpan.FromHours(1);
+
+    /// <summary>When the teams are reminded that the pitch is not booked yet.</summary>
+    public static readonly TimeSpan BookingReminderLead = TimeSpan.FromHours(3);
+
+    /// <summary>Withdrawing this close to kick-off counts against the team.</summary>
+    public static readonly TimeSpan LateWithdrawalWindow = TimeSpan.FromHours(3);
+
     public Guid? ChallengeId { get; private set; }
     public Guid HomeTeamId { get; private set; }
     public Guid AwayTeamId { get; private set; }
@@ -44,6 +53,13 @@ public sealed class Match : Entity<Guid>
     public DateTime? DisputedAtUtc { get; private set; }
     public Guid? CancelledByTeamId { get; private set; }
     public string? CancellationReason { get; private set; }
+    public MatchCancellationKind CancellationKind { get; private set; }
+    public DateTime? BookingReminderSentAtUtc { get; private set; }
+
+    /// <summary>When the hour was found booked by someone else at the venue; the teams should pick another one.</summary>
+    public DateTime? SlotTakenAtUtc { get; private set; }
+
+    public DateTime BookingDeadlineUtc => ScheduledStartUtc - BookingDeadline;
     public string? Notes { get; private set; }
     public Guid? AdminResolvedByUserId { get; private set; }
     public DateTime? AdminResolvedAtUtc { get; private set; }
@@ -227,20 +243,67 @@ public sealed class Match : Entity<Guid>
             return Result.Failure(MatchErrors.NotAuthorizedCaptain);
         }
 
-        if (Status != MatchStatus.Scheduled)
+        if (Status != MatchStatus.Scheduled || nowUtc >= ScheduledStartUtc)
         {
             return Result.Failure(MatchErrors.InvalidStatus);
         }
 
+        var late = nowUtc >= ScheduledStartUtc - LateWithdrawalWindow;
+        CallOff(late ? MatchCancellationKind.LateWithdrawal : MatchCancellationKind.TeamWithdrew, callerTeamId, reason, nowUtc);
+        return Result.Success();
+    }
+
+    /// <summary>Nobody booked the pitch by the deadline: called off for both teams.</summary>
+    public Result CancelUnbooked(DateTime nowUtc)
+    {
+        if (Status != MatchStatus.Scheduled || nowUtc < BookingDeadlineUtc)
+        {
+            return Result.Failure(MatchErrors.InvalidStatus);
+        }
+
+        CallOff(MatchCancellationKind.NotBooked, null, null, nowUtc);
+        return Result.Success();
+    }
+
+    /// <summary>The hour is gone at the venue and a team proposed another one instead: called off for nobody.</summary>
+    public Result CancelForNewTime(Guid callerTeamId, DateTime nowUtc)
+    {
+        if (callerTeamId != HomeTeamId && callerTeamId != AwayTeamId)
+        {
+            return Result.Failure(MatchErrors.NotAuthorizedCaptain);
+        }
+
+        if (Status != MatchStatus.Scheduled || SlotTakenAtUtc is null)
+        {
+            return Result.Failure(MatchErrors.InvalidStatus);
+        }
+
+        CallOff(MatchCancellationKind.SlotTaken, callerTeamId, null, nowUtc);
+        return Result.Success();
+    }
+
+    public void MarkBookingReminderSent(DateTime nowUtc)
+    {
+        BookingReminderSentAtUtc = nowUtc;
+        UpdatedAtUtc = nowUtc;
+    }
+
+    public void MarkSlotTaken(DateTime nowUtc)
+    {
+        SlotTakenAtUtc ??= nowUtc;
+        UpdatedAtUtc = nowUtc;
+    }
+
+    private void CallOff(MatchCancellationKind kind, Guid? teamId, string? reason, DateTime nowUtc)
+    {
         Status = MatchStatus.Cancelled;
         Outcome = MatchOutcome.Cancelled;
-        CancelledByTeamId = callerTeamId;
-        CancellationReason = reason?.Trim();
+        CancellationKind = kind;
+        CancelledByTeamId = teamId;
+        CancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         UpdatedAtUtc = nowUtc;
 
-        RaiseDomainEvent(new MatchCancelledDomainEvent(Id, callerTeamId, reason));
-
-        return Result.Success();
+        RaiseDomainEvent(new MatchCancelledDomainEvent(Id, teamId ?? Guid.Empty, reason));
     }
 
     public Result SubmitResult(int homeScore, int awayScore, Guid submittedByTeamId, Guid submittedByPlayerId, DateTime nowUtc)
