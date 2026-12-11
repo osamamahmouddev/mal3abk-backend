@@ -7701,7 +7701,7 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        MediaPurpose: 0 | 1 | 2 | 3;
+        MediaPurpose: 0 | 1 | 2 | 3 | 4;
         MetaEventRecordDto: {
             /** Format: uuid */
             id: string;

@@ -73,7 +73,7 @@ public sealed class TrashServiceTests
         first.IsSuccess.Should().BeTrue();
         second.IsSuccess.Should().BeTrue();
         second.Value.Id.Should().Be(first.Value.Id);
-        _users.Trashed.Should().ContainSingle(id);
+        _users.Trashed.Should().ContainSingle(value => value == id);
         (await db.TrashEntries.CountAsync()).Should().Be(1);
     }
 

@@ -16,7 +16,7 @@ public sealed class GlobalChallengeTests
             .Options);
 
     [Fact]
-    public async Task GetAllChallenges_ReturnsTeamPairAndScheduleWithoutPrivateFields()
+    public async Task GetAllChallenges_ReturnsTeamPairAndScheduleWithoutPrivateFieldsAsync()
     {
         await using var db = CreateDb();
         var challengerTeamId = Guid.NewGuid();
@@ -51,7 +51,7 @@ public sealed class GlobalChallengeTests
     }
 
     [Fact]
-    public async Task GetAllChallenges_ClampsInvalidPaginationAndFiltersByStatus()
+    public async Task GetAllChallenges_ClampsInvalidPaginationAndFiltersByStatusAsync()
     {
         await using var db = CreateDb();
         var challengedTeamId = Guid.NewGuid();
