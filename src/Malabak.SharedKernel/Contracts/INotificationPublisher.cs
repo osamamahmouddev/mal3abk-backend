@@ -37,8 +37,10 @@ public static class NotificationTypes
     public const string TeamChallengeAccepted = "team.challenge_accepted";
     public const string TeamChallengeDeclined = "team.challenge_declined";
     public const string TeamChallengeCountered = "team.challenge_countered";
+    public const string TeamChallengeCancelled = "team.challenge_cancelled";
     public const string TeamRankingUpdated = "team.ranking_updated";
     public const string MatchScheduled = "match.scheduled";
+    public const string MatchCancelled = "match.cancelled";
     public const string MatchVenueBooked = "match.venue_booked";
     public const string MatchVenueBookingReopened = "match.venue_booking_reopened";
     public const string MatchResultSubmitted = "match.result_submitted";

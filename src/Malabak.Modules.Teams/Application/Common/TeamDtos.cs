@@ -9,7 +9,8 @@ public sealed record TeamMemberDto(
     int? JerseyNumber,
     string? Position,
     DateTime JoinedAtUtc,
-    string? PlayerName = null);
+    string? PlayerName = null,
+    string? AvatarUrl = null);
 
 public sealed record TeamSummaryDto(
     Guid Id,
@@ -87,6 +88,12 @@ public sealed record TeamStatsDto(
     double Rating,
     int Rank);
 
+public sealed record TeamTacticsDto(
+    int PlayersPerSide,
+    string FormationName,
+    IReadOnlyList<Guid?> Slots,
+    DateTime UpdatedAtUtc);
+
 public sealed record MatchSummaryDto(
     Guid MatchId,
     Guid HomeTeamId,
@@ -119,7 +126,8 @@ public sealed record TeamProfileDto(
     TeamStatsDto Stats,
     IReadOnlyList<TeamMemberDto> Roster,
     IReadOnlyList<MatchSummaryDto> RecentMatches,
-    IReadOnlyList<MatchSummaryDto> UpcomingMatches);
+    IReadOnlyList<MatchSummaryDto> UpcomingMatches,
+    TeamTacticsDto? Tactics = null);
 
 public sealed record PagedList<T>(
     IReadOnlyList<T> Items,

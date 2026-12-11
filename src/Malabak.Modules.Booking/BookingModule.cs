@@ -45,6 +45,7 @@ public static class BookingModule
         services.AddScoped<IPersonalDataContributor, BookingPersonalData>();
         services.AddScoped<IBookingPaymentConfirmationContract, BookingPaymentConfirmationService>();
         services.AddScoped<IBookingPaymentDetailsProvider, BookingPaymentConfirmationService>();
+        services.AddScoped<IBookingMatchReceiptProvider, BookingPaymentConfirmationService>();
 
         // Handlers
         services.AddScoped<ICommandHandler<CreateBookingCommand, Result<CreateBookingResponse>>, CreateBookingHandler>();

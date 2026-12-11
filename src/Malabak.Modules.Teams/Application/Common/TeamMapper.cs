@@ -1,4 +1,5 @@
 using Malabak.Modules.Teams.Domain;
+using System.Text.Json;
 
 namespace Malabak.Modules.Teams.Application.Common;
 
@@ -92,7 +93,33 @@ public static class TeamMapper
             ToStatsDto(team, rank),
             team.Members.Where(m => m.IsActive).Select(ToMemberDto).ToList(),
             recentMatches ?? [],
-            upcomingMatches ?? []);
+            upcomingMatches ?? [],
+            ToTacticsDto(team));
+    }
+
+    public static TeamTacticsDto? ToTacticsDto(Team team)
+    {
+        var formationName = team.TacticsFormationName;
+        var slotsJson = team.TacticsSlotsJson;
+        if (team.TacticsPlayersPerSide is not { } playersPerSide ||
+            string.IsNullOrWhiteSpace(formationName) ||
+            string.IsNullOrWhiteSpace(slotsJson) ||
+            team.TacticsUpdatedAtUtc is not { } updatedAtUtc)
+        {
+            return null;
+        }
+
+        try
+        {
+            var slots = JsonSerializer.Deserialize<List<Guid?>>(slotsJson);
+            return slots is null
+                ? null
+                : new TeamTacticsDto(playersPerSide, formationName, slots, updatedAtUtc);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     public static TeamDetailDto ToDetailDto(Team team, bool includePrivateInfo = false)

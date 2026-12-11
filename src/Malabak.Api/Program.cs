@@ -329,6 +329,9 @@ chatOptions.Validate();
 builder.Services.AddCommunityModule(chatOptions);
 builder.Services.AddScoped<Malabak.Modules.Community.Application.IChatRealtimeBroadcaster, Malabak.Api.Infrastructure.Realtime.ChatRealtimeBroadcaster>();
 builder.Services.AddMatchesModule();
+builder.Services.AddScoped<
+    Malabak.Modules.Identity.Application.Profile.IPlayerStatsSummaryProvider,
+    Malabak.Api.Infrastructure.Profile.PublicPlayerStatsSummaryProvider>();
 var fcmSection = builder.Configuration.GetSection("Push:Fcm");
 FcmOptions? fcmOptions = null;
 string? fcmLoadError = null;

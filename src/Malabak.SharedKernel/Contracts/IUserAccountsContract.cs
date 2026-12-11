@@ -16,6 +16,12 @@ public interface IUserAccountsContract
     Task<IReadOnlyDictionary<Guid, UserAccountSummary>> GetSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, UserAccountSummary>>(new Dictionary<Guid, UserAccountSummary>());
 
+    /// <summary>Privacy-safe public profile fields for player-facing cards and rosters.</summary>
+    Task<IReadOnlyDictionary<Guid, PublicUserProfileSummary>> GetPublicProfilesAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, PublicUserProfileSummary>>(
+            new Dictionary<Guid, PublicUserProfileSummary>());
+
     /// <summary>Verified E.164 phone numbers for explicitly selected transactional recipients.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
@@ -42,3 +48,5 @@ public sealed record InvitedStaffAccount(
 }
 
 public sealed record UserAccountSummary(Guid Id, string FullName, string? MaskedPhone, string? Email);
+
+public sealed record PublicUserProfileSummary(Guid Id, string FullName, string? AvatarUrl);

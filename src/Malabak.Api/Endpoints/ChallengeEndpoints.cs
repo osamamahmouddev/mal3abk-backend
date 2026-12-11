@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using Asp.Versioning.Builder;
 using Malabak.Api.Infrastructure.Authorization;
+using Malabak.Modules.Matches.Application.Challenges.GetAllChallenges;
 using Malabak.Modules.Matches.Application.Challenges.GetChallengeById;
 using Malabak.Modules.Matches.Application.Challenges.GetTeamChallenges;
 using Malabak.Modules.Matches.Application.Challenges.LinkBooking;
+using Malabak.Modules.Matches.Application.Challenges.CancelChallenge;
 using Malabak.Modules.Matches.Application.Challenges.RespondToChallenge;
 using Malabak.Modules.Matches.Application.Challenges.SendChallenge;
 using Malabak.Modules.Matches.Application.Common;
@@ -24,7 +26,24 @@ public static class ChallengeEndpoints
             .RequireAuthorization(Permissions.TeamsParticipate)
             .WithTags("Matches", "Challenges");
 
-        // 1. Send challenge to another team
+        // 1. List challenges between all teams. The response is a safe,
+        // paginated summary and does not expose private captain/booking data.
+        matches.MapGet("/", async (
+            [FromQuery] ChallengeStatus? status,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            IQueryHandler<GetAllChallengesQuery, Result<PagedList<GlobalChallengeDto>>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(
+                new GetAllChallengesQuery(status, page ?? 1, pageSize ?? 20),
+                ct);
+            return ToResult(result);
+        })
+        .WithName("GetAllChallenges")
+        .WithSummary("List paginated challenge summaries between all teams");
+
+        // 2. Send challenge to another team
         matches.MapPost("/", async (
             ClaimsPrincipal user,
             [FromBody] SendChallengeRequest request,
@@ -50,7 +69,7 @@ public static class ChallengeEndpoints
         .WithName("SendChallenge")
         .WithSummary("Send a match challenge to another team (Captain or ViceCaptain only)");
 
-        // 2. Respond to challenge (Accept, Decline, CounterPropose)
+        // 3. Respond to challenge (Accept, Decline, CounterPropose)
         matches.MapPost("/{id:guid}/respond", async (
             Guid id,
             ClaimsPrincipal user,
@@ -79,7 +98,22 @@ public static class ChallengeEndpoints
         .WithName("RespondToChallenge")
         .WithSummary("Respond to a challenge: Accept, Decline, or CounterPropose (Acceptance does not automatically book a pitch)");
 
-        // 2b. Link pitch booking to accepted challenge
+        // 3a. Cancel the latest challenge offer. Only the team that made the latest offer may cancel it.
+        matches.MapPost("/{id:guid}/cancel", async (
+            Guid id,
+            ClaimsPrincipal user,
+            [FromBody] CancelChallengeRequest request,
+            ICommandHandler<CancelChallengeCommand, Result<TeamChallengeDto>> handler,
+            CancellationToken ct) =>
+        {
+            var callerId = user.GetUserId()!.Value;
+            var result = await handler.HandleAsync(new CancelChallengeCommand(id, request.TeamId, callerId), ct);
+            return ToResult(result);
+        })
+        .WithName("CancelChallenge")
+        .WithSummary("Cancel an open challenge offer made by the caller's team");
+
+        // 3b. Link pitch booking to accepted challenge
         matches.MapPost("/{id:guid}/link-booking", async (
             Guid id,
             ClaimsPrincipal user,
@@ -95,7 +129,7 @@ public static class ChallengeEndpoints
         .WithName("LinkChallengeBooking")
         .WithSummary("Link an accepted challenge to a pitch booking");
 
-        // 3. Get challenge by ID
+        // 4. Get challenge by ID
         matches.MapGet("/{id:guid}", async (
             Guid id,
             ClaimsPrincipal user,
@@ -109,7 +143,7 @@ public static class ChallengeEndpoints
         .WithName("GetChallengeById")
         .WithSummary("Get match challenge details");
 
-        // 4. List team challenges
+        // 5. List team challenges
         var teamChallenges = app.MapGroup("/api/v{version:apiVersion}/teams/{teamId:guid}/challenges")
             .WithApiVersionSet(apiVersionSet)
             .MapToApiVersion(1, 0)
