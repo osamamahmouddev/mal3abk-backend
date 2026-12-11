@@ -33,6 +33,6 @@ public sealed class GetTeamByIdHandler : IQueryHandler<GetTeamByIdQuery, Result<
             team.Members.Any(m => m.PlayerId == query.RequestingPlayerId.Value && m.IsActive);
 
         var detail = TeamMapper.ToDetailDto(team, includePrivateInfo: isCallerMember);
-        return Result.Success(detail with { Members = await detail.Members.WithNamesAsync(_accounts, cancellationToken) });
+        return Result.Success(detail with { Members = await detail.Members.WithPublicProfilesAsync(_accounts, cancellationToken) });
     }
 }

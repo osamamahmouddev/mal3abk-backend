@@ -27,6 +27,23 @@ public sealed record TeamChallengeDto(
     DateTime CreatedAtUtc,
     ExternalVenueDto? ProposedExternalVenue = null);
 
+/// <summary>
+/// Safe summary used by the all-teams challenge feed. Private challenge data
+/// such as captain ids, notes, booking links and external venue coordinates is
+/// intentionally excluded from this DTO.
+/// </summary>
+public sealed record GlobalChallengeDto(
+    Guid Id,
+    Guid ChallengerTeamId,
+    string ChallengerTeamName,
+    Guid ChallengedTeamId,
+    string ChallengedTeamName,
+    DateTime ProposedDateUtc,
+    int ProposedDurationMinutes,
+    string? ProposedVenueName,
+    ChallengeStatus Status,
+    DateTime CreatedAtUtc);
+
 /// <summary>A pitch outside Malabak: shown with its location and number only to the two teams.</summary>
 public sealed record ExternalVenueDto(
     string Name,

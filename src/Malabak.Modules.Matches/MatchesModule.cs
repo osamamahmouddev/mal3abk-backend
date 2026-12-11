@@ -1,6 +1,8 @@
 using Malabak.Modules.Matches.Application.Challenges.GetChallengeById;
+using Malabak.Modules.Matches.Application.Challenges.GetAllChallenges;
 using Malabak.Modules.Matches.Application.Challenges.GetTeamChallenges;
 using Malabak.Modules.Matches.Application.Challenges.LinkBooking;
+using Malabak.Modules.Matches.Application.Challenges.CancelChallenge;
 using Malabak.Modules.Matches.Application.Challenges.RespondToChallenge;
 using Malabak.Modules.Matches.Application.Challenges.SendChallenge;
 using Malabak.Modules.Matches.Application.Common;
@@ -30,6 +32,7 @@ public static class MatchesModule
         services.AddScoped<Application.ExternalVenues.ExternalVenueDirectory>();
         services.AddScoped<ICommandHandler<RespondToChallengeCommand, Result<TeamChallengeDto>>, RespondToChallengeHandler>();
         services.AddScoped<ICommandHandler<LinkChallengeBookingCommand, Result<TeamChallengeDto>>, LinkChallengeBookingHandler>();
+        services.AddScoped<ICommandHandler<CancelChallengeCommand, Result<TeamChallengeDto>>, CancelChallengeHandler>();
 
         // Commands - Matches
         services.AddScoped<ICommandHandler<ScheduleMatchCommand, Result<MatchDto>>, ScheduleMatchHandler>();
@@ -49,6 +52,7 @@ public static class MatchesModule
 
         // Queries - Challenges
         services.AddScoped<IQueryHandler<GetChallengeByIdQuery, Result<TeamChallengeDto>>, GetChallengeByIdHandler>();
+        services.AddScoped<IQueryHandler<GetAllChallengesQuery, Result<PagedList<GlobalChallengeDto>>>, GetAllChallengesHandler>();
         services.AddScoped<IQueryHandler<GetTeamChallengesQuery, Result<IReadOnlyList<TeamChallengeDto>>>, GetTeamChallengesHandler>();
 
         // Queries - Matches

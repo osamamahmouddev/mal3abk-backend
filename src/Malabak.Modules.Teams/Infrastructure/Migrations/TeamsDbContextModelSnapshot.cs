@@ -70,6 +70,19 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
 
+                    b.Property<string>("TacticsFormationName")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int?>("TacticsPlayersPerSide")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TacticsSlotsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("TacticsUpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Governorate")
                         .IsRequired()
                         .HasMaxLength(100)

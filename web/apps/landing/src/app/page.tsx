@@ -205,6 +205,37 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+
+            <div className="story-strip" aria-label="ستوري التحديات">
+              <div className="story-intro">
+                <span className="story-live"><i aria-hidden="true" /> ستوري ملعبك</span>
+                <b>التحديات اللي بتحصل دلوقتي</b>
+                <small>تابع فريقك، شوف مين بيتحداك، وادخل الماتش.</small>
+              </div>
+              <div className="story-list" role="list">
+                <article className="story-card story-card-red" role="listitem">
+                  <div className="story-progress" aria-hidden="true"><span /></div>
+                  <span className="story-avatar">صق</span>
+                  <b>الصقور بيتحدّوكم</b>
+                  <small>الجمعة ٩ م · ملعب ٢</small>
+                  <span className="story-action">قبول التحدي</span>
+                </article>
+                <article className="story-card story-card-gold" role="listitem">
+                  <div className="story-progress" aria-hidden="true"><span /></div>
+                  <span className="story-avatar">نج</span>
+                  <b>فريق النجوم كسب</b>
+                  <small>النتيجة اتأكدت من الفريقين</small>
+                  <span className="story-action">شوف الترتيب</span>
+                </article>
+                <article className="story-card story-card-navy" role="listitem">
+                  <div className="story-progress" aria-hidden="true"><span /></div>
+                  <span className="story-avatar">مع</span>
+                  <b>المعادي يونايتد</b>
+                  <small>المركز الأول · ٥٦ نقطة</small>
+                  <span className="story-action">تحدى فريق</span>
+                </article>
+              </div>
+            </div>
           </div>
         </header>
 

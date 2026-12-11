@@ -105,9 +105,29 @@ public sealed class TrashService
             }
         }
 
+        // A retry can arrive after the module has already closed the item but before the caller received
+        // the successful response. Treat it as idempotent instead of turning a successful delete into a 404.
+        var existing = await _dbContext.TrashEntries.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Kind == kind && e.EntityId == id, cancellationToken);
+        if (existing is not null)
+        {
+            return Result.Success(await ToDtoAsync(existing, cancellationToken));
+        }
+
         var moved = await provider.MoveToTrashAsync(id, adminId, cancellationToken);
         if (moved.IsFailure)
         {
+            // Cover the small race where another request created the trash entry after the check above.
+            if (moved.Error == TrashErrors.NotFound)
+            {
+                existing = await _dbContext.TrashEntries.AsNoTracking()
+                    .FirstOrDefaultAsync(e => e.Kind == kind && e.EntityId == id, cancellationToken);
+                if (existing is not null)
+                {
+                    return Result.Success(await ToDtoAsync(existing, cancellationToken));
+                }
+            }
+
             return Result.Failure<TrashItemDto>(moved.Error);
         }
 
@@ -129,6 +149,14 @@ public sealed class TrashService
         var names = await _users.GetFullNamesAsync([adminId], cancellationToken);
         return Result.Success(new TrashItemDto(entry.Id, kind, id, entry.Title, entry.Subtitle, entry.Reason, adminId,
             names.GetValueOrDefault(adminId), entry.DeletedAtUtc, entry.DeletedAtUtc + TrashRules.Retention));
+    }
+
+    private async Task<TrashItemDto> ToDtoAsync(TrashEntry entry, CancellationToken cancellationToken)
+    {
+        var names = await _users.GetFullNamesAsync([entry.DeletedByUserId], cancellationToken);
+        return new TrashItemDto(entry.Id, entry.Kind, entry.EntityId, entry.Title, entry.Subtitle, entry.Reason,
+            entry.DeletedByUserId, names.GetValueOrDefault(entry.DeletedByUserId), entry.DeletedAtUtc,
+            entry.DeletedAtUtc + TrashRules.Retention);
     }
 
     public async Task<Result> RestoreAsync(Guid entryId, Guid adminId, CancellationToken cancellationToken = default)

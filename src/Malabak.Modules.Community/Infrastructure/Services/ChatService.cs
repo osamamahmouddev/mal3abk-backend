@@ -9,7 +9,7 @@ namespace Malabak.Modules.Community.Infrastructure.Services;
 
 public sealed class ChatService
 {
-    private static readonly string[] AllowedReactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+    private static readonly string[] _allowedReactions = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
     private readonly CommunityDbContext _dbContext;
     private readonly ITeamMembershipChecker _membershipChecker;
     private readonly ITeamCaptaincyChecker _captaincyChecker;
@@ -78,7 +78,7 @@ public sealed class ChatService
 
     public async Task<Result<ChatMessageReactionsDto>> SetReactionAsync(Guid messageId, Guid playerId, string reaction, CancellationToken cancellationToken)
     {
-        if (!AllowedReactions.Contains(reaction, StringComparer.Ordinal))
+        if (!_allowedReactions.Contains(reaction, StringComparer.Ordinal))
         {
             return Result.Failure<ChatMessageReactionsDto>(ChatErrors.MessageRejected);
         }

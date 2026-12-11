@@ -7,7 +7,16 @@ using Microsoft.Extensions.Logging;
 
 namespace Malabak.Modules.Notifications.Application;
 
-public sealed record NotificationDto(Guid Id, string Type, string Category, string Title, string Body, string? DeepLink, bool IsRead, DateTime CreatedAtUtc);
+public sealed record NotificationDto(
+    Guid Id,
+    string Type,
+    string Category,
+    string Title,
+    string Body,
+    IReadOnlyDictionary<string, string> Data,
+    string? DeepLink,
+    bool IsRead,
+    DateTime CreatedAtUtc);
 
 public sealed record NotificationPageDto(IReadOnlyList<NotificationDto> Items, int Page, int PageSize, int TotalCount, int UnreadCount);
 
@@ -226,6 +235,15 @@ public sealed class UserNotificationService
             body = NotificationCatalog.Render(arabic ? template.BodyAr : template.BodyEn, data);
         }
 
-        return new NotificationDto(n.Id, n.Type, n.Category.ToString(), title, body, n.DeepLink, n.ReadAtUtc is not null, n.CreatedAtUtc);
+        return new NotificationDto(
+            n.Id,
+            n.Type,
+            n.Category.ToString(),
+            title,
+            body,
+            n.Data,
+            n.DeepLink,
+            n.ReadAtUtc is not null,
+            n.CreatedAtUtc);
     }
 }

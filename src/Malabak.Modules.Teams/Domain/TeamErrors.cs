@@ -31,4 +31,6 @@ public static class TeamErrors
     public static readonly Error RemovedFromTeam = Error.Forbidden("Team.RemovedFromTeam", "A team leader removed you from this team. Ask them to invite you again or send a join request.");
     public static readonly Error InvalidRole = Error.Validation("Team.InvalidRole", "Only ViceCaptain (2) or Member (3) can be assigned. Use captaincy transfer to change the captain.");
     public static readonly Error InviteCodeUnavailable = Error.Conflict("Team.InviteCodeUnavailable", "Could not generate a unique invite code. Please try again.");
+    public static readonly Error InvalidTactics = Error.Validation("Team.InvalidTactics", "The team formation is invalid.");
+    public static readonly Error TacticsPlayerNotMember = Error.Validation("Team.TacticsPlayerNotMember", "Every player in the formation must be an active team member.");
 }

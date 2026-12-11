@@ -36,6 +36,10 @@ public sealed class Team : Entity<Guid>
     public int Losses { get; private set; }
     public int GoalsFor { get; private set; }
     public int GoalsAgainst { get; private set; }
+    public int? TacticsPlayersPerSide { get; private set; }
+    public string? TacticsFormationName { get; private set; }
+    public string? TacticsSlotsJson { get; private set; }
+    public DateTime? TacticsUpdatedAtUtc { get; private set; }
     public int Points => (Wins * 3) + Draws;
     public int GoalDifference => GoalsFor - GoalsAgainst;
 
@@ -407,6 +411,35 @@ public sealed class Team : Entity<Guid>
         IsOpenForChallenges = isOpenForChallenges;
         SetUpdatedAt(nowUtc);
 
+        return Result.Success();
+    }
+
+    public Result UpdateTactics(
+        int playersPerSide,
+        string formationName,
+        string slotsJson,
+        Guid requestedByPlayerId,
+        DateTime nowUtc)
+    {
+        var caller = _members.FirstOrDefault(m => m.PlayerId == requestedByPlayerId && m.IsActive);
+        if (caller is null)
+        {
+            return Result.Failure(TeamErrors.PlayerNotInTeam);
+        }
+
+        if (playersPerSide is not (5 or 7 or 11) ||
+            string.IsNullOrWhiteSpace(formationName) ||
+            formationName.Trim().Length > 32 ||
+            string.IsNullOrWhiteSpace(slotsJson))
+        {
+            return Result.Failure(TeamErrors.InvalidTactics);
+        }
+
+        TacticsPlayersPerSide = playersPerSide;
+        TacticsFormationName = formationName.Trim();
+        TacticsSlotsJson = slotsJson;
+        TacticsUpdatedAtUtc = nowUtc;
+        SetUpdatedAt(nowUtc);
         return Result.Success();
     }
 

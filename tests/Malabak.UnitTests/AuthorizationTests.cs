@@ -23,11 +23,20 @@ public sealed class AuthorizationTests
     }
 
     [Fact]
-    public void RolePermissions_VenueOwner_CanEnterVenueManagementButHasNoAdminPermissions()
+    public void RolePermissions_VenueOwner_CanManageVenuesAndJoinTeamsButHasNoAdminPermissions()
     {
         var permissions = RolePermissions.For([UserRole.VenueOwner]);
 
-        permissions.Should().Contain(Permissions.VenuesManage);
+        permissions.Should().Contain([Permissions.VenuesManage, Permissions.TeamsParticipate]);
+        permissions.Should().NotContain(p => p.StartsWith("admin.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void RolePermissions_VenueStaff_CanJoinTeamsButHasNoAdminPermissions()
+    {
+        var permissions = RolePermissions.For([UserRole.VenueStaff]);
+
+        permissions.Should().Contain(Permissions.TeamsParticipate);
         permissions.Should().NotContain(p => p.StartsWith("admin.", StringComparison.Ordinal));
     }
 

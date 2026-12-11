@@ -7,7 +7,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Malabak.Modules.Booking.Application.Bookings.PaymentDetails;
 
-public sealed class BookingPaymentConfirmationService : IBookingPaymentConfirmationContract, IBookingPaymentDetailsProvider
+public sealed class BookingPaymentConfirmationService :
+    IBookingPaymentConfirmationContract,
+    IBookingPaymentDetailsProvider,
+    IBookingMatchReceiptProvider
 {
     private readonly IBookingDbContext _dbContext;
     private readonly IClock _clock;
@@ -55,6 +58,33 @@ public sealed class BookingPaymentConfirmationService : IBookingPaymentConfirmat
             booking.TotalPrice.Currency,
             booking.Status.ToString(),
             booking.IsCommissionPaid));
+    }
+
+    public async Task<Result<MatchBookingReceiptDetails>> GetMatchBookingReceiptAsync(
+        Guid bookingId,
+        CancellationToken cancellationToken = default)
+    {
+        var booking = await _dbContext.Bookings.AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == bookingId && !b.IsDeleted, cancellationToken);
+
+        if (booking is null)
+        {
+            return Result.Failure<MatchBookingReceiptDetails>(
+                Error.NotFound("Booking.NotFound", $"Booking {bookingId} was not found."));
+        }
+
+        var isDepositPaid = booking.Status is (BookingStatus.Confirmed or BookingStatus.Completed or BookingStatus.NoShow)
+            && booking.OnlinePaidAmount.Amount > 0;
+
+        return Result.Success(new MatchBookingReceiptDetails(
+            booking.Id,
+            booking.BookingReference,
+            booking.Status.ToString(),
+            booking.DepositAmount.Amount,
+            booking.OnlinePaidAmount.Amount,
+            booking.TotalPrice.Currency,
+            isDepositPaid,
+            isDepositPaid ? booking.ConfirmedAtUtc : null));
     }
 
     public async Task<Result> ConfirmCommissionPaymentAsync(ConfirmBookingCommissionRequest request, CancellationToken cancellationToken = default)
