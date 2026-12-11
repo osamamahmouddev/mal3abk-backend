@@ -64,7 +64,13 @@ public sealed record ExploreVenueCard(
     int FavoritesCount,
     DateTime? NextAvailableStartUtc,
     bool IsFavorite = false,
-    VenueOffer? Offer = null);
+    VenueOffer? Offer = null)
+{
+    /// <summary>Average of published reviews (one decimal); null until the venue has one.</summary>
+    public double? RatingAverage { get; init; }
+
+    public int RatingCount { get; init; }
+}
 
 /// <summary>A filter the player could relax when nothing matched, and how many venues would then match.</summary>
 public sealed record ExploreSuggestion(string Code, string Message, int MatchCount);
@@ -250,7 +256,9 @@ public sealed partial class VenueExplore
                 pitches.Select(p => p.TurfType).Distinct().Order().ToList(),
                 c.Facilities.ToList(), c.FavoritesCount, null)
             {
-                Offer = VenueOffers.Pick(c.Offers, _clock.CairoToday, fromPrice)
+                Offer = VenueOffers.Pick(c.Offers, _clock.CairoToday, fromPrice),
+                RatingAverage = c.RatingAverage,
+                RatingCount = c.RatingCount,
             });
         }
 

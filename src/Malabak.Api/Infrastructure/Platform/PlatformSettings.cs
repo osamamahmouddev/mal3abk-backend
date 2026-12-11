@@ -107,6 +107,7 @@ public sealed class PlatformDbContext : DbContext
     public DbSet<TrashEntry> TrashEntries => Set<TrashEntry>();
     public DbSet<Malabak.Api.Infrastructure.Marketing.MetaEventRecord> MetaEvents => Set<Malabak.Api.Infrastructure.Marketing.MetaEventRecord>();
     public DbSet<Malabak.Api.Infrastructure.Marketing.LandingEvent> LandingEvents => Set<Malabak.Api.Infrastructure.Marketing.LandingEvent>();
+    public DbSet<Malabak.Api.Infrastructure.Feedback.AppFeedbackEntry> AppFeedback => Set<Malabak.Api.Infrastructure.Feedback.AppFeedbackEntry>();
 
     public PlatformDbContext(DbContextOptions<PlatformDbContext> options)
         : base(options)
@@ -154,6 +155,17 @@ public sealed class PlatformDbContext : DbContext
             b.Property(e => e.Status).HasMaxLength(10).IsRequired();
             b.Property(e => e.Error).HasMaxLength(300);
             b.HasIndex(e => e.CreatedAtUtc);
+        });
+        modelBuilder.Entity<Malabak.Api.Infrastructure.Feedback.AppFeedbackEntry>(b =>
+        {
+            b.ToTable("app_feedback");
+            b.HasKey(f => f.Id);
+            b.Property(f => f.Id).ValueGeneratedNever();
+            b.Property(f => f.Message).HasMaxLength(Malabak.Api.Infrastructure.Feedback.AppFeedbackEntry.MaxMessageLength);
+            b.Property(f => f.Platform).HasMaxLength(Malabak.Api.Infrastructure.Feedback.AppFeedbackEntry.MaxPlatformLength).IsRequired();
+            b.Property(f => f.AppVersion).HasMaxLength(Malabak.Api.Infrastructure.Feedback.AppFeedbackEntry.MaxVersionLength);
+            b.HasIndex(f => f.CreatedAtUtc);
+            b.HasIndex(f => f.UserId);
         });
         modelBuilder.Entity<TrashEntry>(b =>
         {

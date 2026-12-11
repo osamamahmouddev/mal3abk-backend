@@ -24,7 +24,8 @@ internal sealed record PitchCandidate(Guid Id, Guid VenueId, int Capacity, strin
 internal sealed record VenueCandidate(
     Guid Id, string Name, string Slug, string City, string Area, double? Latitude, double? Longitude,
     IReadOnlyCollection<string> Facilities, IReadOnlyCollection<string> Photos, List<PitchCandidate> Pitches,
-    List<(Guid? PitchId, decimal Amount)> BaseRates, string Currency, int FavoritesCount, List<OfferRule> Offers)
+    List<(Guid? PitchId, decimal Amount)> BaseRates, string Currency, int FavoritesCount, List<OfferRule> Offers,
+    double? RatingAverage = null, int RatingCount = 0)
 {
     /// <summary>City and area in lower case, matched against the place variants of a search.</summary>
     public string CityKey { get; } = City.ToLowerInvariant();
@@ -125,6 +126,8 @@ public sealed class VenueCatalogCache
             .Select(g => new { VenueId = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
 
+        var ratings = await Reviews.VenueReviews.RatingsAsync(db, ids, cancellationToken);
+
         // Lookups keep assembly linear in the number of venues.
         var pitchesByVenue = pitches.ToLookup(p => p.VenueId);
         var rulesByVenue = baseRules.ToLookup(r => r.VenueId);
@@ -136,6 +139,8 @@ public sealed class VenueCatalogCache
             rulesByVenue[v.Id].Select(r => (r.PitchId, r.Amount ?? 0m)).ToList(),
             rulesByVenue[v.Id].FirstOrDefault()?.Currency ?? Money.DefaultCurrency,
             favoritesByVenue.GetValueOrDefault(v.Id),
-            offersByVenue[v.Id].ToList())).ToList();
+            offersByVenue[v.Id].ToList(),
+            ratings.TryGetValue(v.Id, out var rating) ? rating.Average : null,
+            ratings.TryGetValue(v.Id, out var counted) ? counted.Count : 0)).ToList();
     }
 }

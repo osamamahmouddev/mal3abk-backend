@@ -37,6 +37,7 @@ public sealed class VenuesDbContext : BaseDbContext
     public DbSet<RecentlyViewedVenue> RecentlyViewedVenues => Set<RecentlyViewedVenue>();
     public DbSet<FeaturedPlacement> FeaturedPlacements => Set<FeaturedPlacement>();
     public DbSet<CustomArea> CustomAreas => Set<CustomArea>();
+    public DbSet<VenueReview> VenueReviews => Set<VenueReview>();
 
     public VenuesDbContext(
         DbContextOptions<VenuesDbContext> options,
