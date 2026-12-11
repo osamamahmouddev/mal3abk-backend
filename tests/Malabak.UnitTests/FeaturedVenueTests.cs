@@ -27,11 +27,11 @@ public sealed class FeaturedVenueTests
     public void Placements_NeedAValidScheduleOfAtMost90Days()
     {
         var venue = Guid.NewGuid();
-        FeaturedPlacement.Schedule(venue, FeaturedPlacementSlot.Home, null, _now, _now, 0, _admin, _now).Error.Should().Be(FeaturedErrors.InvalidSchedule);
-        FeaturedPlacement.Schedule(venue, FeaturedPlacementSlot.Home, null, _now, _now.AddDays(91), 0, _admin, _now).Error.Should().Be(FeaturedErrors.InvalidSchedule);
-        FeaturedPlacement.Schedule(venue, FeaturedPlacementSlot.Home, new string('x', 81), _now, _now.AddDays(1), 0, _admin, _now).Error.Should().Be(FeaturedErrors.Invalid);
+        FeaturedPlacement.Schedule(venue, null, FeaturedPlacementSlot.Home, null, _now, _now, 0, _admin, _now).Error.Should().Be(FeaturedErrors.InvalidSchedule);
+        FeaturedPlacement.Schedule(venue, null, FeaturedPlacementSlot.Home, null, _now, _now.AddDays(91), 0, _admin, _now).Error.Should().Be(FeaturedErrors.InvalidSchedule);
+        FeaturedPlacement.Schedule(venue, null, FeaturedPlacementSlot.Home, new string('x', 81), _now, _now.AddDays(1), 0, _admin, _now).Error.Should().Be(FeaturedErrors.Invalid);
 
-        var placement = FeaturedPlacement.Schedule(venue, FeaturedPlacementSlot.Explore, "  Weekend offer ", _now.AddDays(-1), _now.AddDays(1), 2, _admin, _now).Value;
+        var placement = FeaturedPlacement.Schedule(venue, null, FeaturedPlacementSlot.Explore, "  Weekend offer ", _now.AddDays(-1), _now.AddDays(1), 2, _admin, _now).Value;
         placement.Title.Should().Be("Weekend offer");
         placement.IsLiveAt(_now).Should().BeTrue();
         placement.Cancel(_now).IsSuccess.Should().BeTrue();
@@ -47,16 +47,16 @@ public sealed class FeaturedVenueTests
         await db.SaveChangesAsync();
         var service = Service(db);
 
-        (await service.CreateAsync(new FeaturedPlacementInput(hidden, "Explore", null, _now, _now.AddDays(7), 0), _admin)).Error.Should().Be(FeaturedErrors.VenueNotLive);
-        (await service.CreateAsync(new FeaturedPlacementInput(live, "Banner", null, _now, _now.AddDays(7), 0), _admin)).Error.Should().Be(FeaturedErrors.Invalid);
+        (await service.CreateAsync(new FeaturedPlacementInput(hidden, null, "Explore", null, _now, _now.AddDays(7), 0), _admin)).Error.Should().Be(FeaturedErrors.VenueNotLive);
+        (await service.CreateAsync(new FeaturedPlacementInput(live, null, "Banner", null, _now, _now.AddDays(7), 0), _admin)).Error.Should().Be(FeaturedErrors.Invalid);
 
         for (var i = 0; i < FeaturedVenueService.MaxConcurrentPerSlot; i++)
         {
-            (await service.CreateAsync(new FeaturedPlacementInput(live, "Explore", null, _now, _now.AddDays(7), i), _admin)).IsSuccess.Should().BeTrue();
+            (await service.CreateAsync(new FeaturedPlacementInput(live, null, "Explore", null, _now, _now.AddDays(7), i), _admin)).IsSuccess.Should().BeTrue();
         }
 
-        (await service.CreateAsync(new FeaturedPlacementInput(live, "explore", null, _now.AddDays(1), _now.AddDays(2), 0), _admin)).Error.Should().Be(FeaturedErrors.SlotFull);
-        (await service.CreateAsync(new FeaturedPlacementInput(live, "Home", null, _now, _now.AddDays(7), 0), _admin)).IsSuccess.Should().BeTrue("other slots are separate");
+        (await service.CreateAsync(new FeaturedPlacementInput(live, null, "explore", null, _now.AddDays(1), _now.AddDays(2), 0), _admin)).Error.Should().Be(FeaturedErrors.SlotFull);
+        (await service.CreateAsync(new FeaturedPlacementInput(live, null, "Home", null, _now, _now.AddDays(7), 0), _admin)).IsSuccess.Should().BeTrue("other slots are separate");
         _audit.Entries.Should().HaveCount(FeaturedVenueService.MaxConcurrentPerSlot + 1).And.OnlyContain(a => a.Action == "admin.featured.created");
     }
 
@@ -68,16 +68,16 @@ public sealed class FeaturedVenueTests
         var second = AddVenue(db, "Beta Arena", publish: true);
         await db.SaveChangesAsync();
         var service = Service(db);
-        await service.CreateAsync(new FeaturedPlacementInput(first, "Explore", null, _now.AddHours(-1), _now.AddDays(3), 5), _admin);
-        await service.CreateAsync(new FeaturedPlacementInput(second, "Explore", "Ramadan nights", _now.AddHours(-1), _now.AddDays(3), 1), _admin);
-        var future = (await service.CreateAsync(new FeaturedPlacementInput(first, "Explore", null, _now.AddDays(1), _now.AddDays(3), 0), _admin)).Value;
+        await service.CreateAsync(new FeaturedPlacementInput(first, null, "Explore", null, _now.AddHours(-1), _now.AddDays(3), 5), _admin);
+        await service.CreateAsync(new FeaturedPlacementInput(second, null, "Explore", "Ramadan nights", _now.AddHours(-1), _now.AddDays(3), 1), _admin);
+        var future = (await service.CreateAsync(new FeaturedPlacementInput(first, null, "Explore", null, _now.AddDays(1), _now.AddDays(3), 0), _admin)).Value;
 
         (await service.LiveAsync(FeaturedPlacementSlot.Explore, null)).Should().BeEmpty("the venues.featured flag is off");
 
         _flags.On.Add(FeatureFlagKeys.FeaturedVenues);
         var items = await service.LiveAsync(FeaturedPlacementSlot.Explore, null);
 
-        items.Select(i => i.Venue.VenueId).Should().Equal(second, first);
+        items.Select(i => i.Venue!.VenueId).Should().Equal(second, first);
         items.Should().OnlyContain(i => i.Label == FeaturedPlacement.SponsoredLabel);
         items[0].Title.Should().Be("Ramadan nights");
         items[1].Title.Should().Be("Alpha Arena", "without a title the venue name is used");
@@ -91,13 +91,13 @@ public sealed class FeaturedVenueTests
         var venue = AddVenue(db, "Home Arena", publish: true);
         await db.SaveChangesAsync();
         var service = Service(db);
-        await service.CreateAsync(new FeaturedPlacementInput(venue, "Home", null, _now.AddHours(-1), _now.AddDays(1), 0), _admin);
+        await service.CreateAsync(new FeaturedPlacementInput(venue, null, "Home", null, _now.AddHours(-1), _now.AddDays(1), 0), _admin);
         _flags.On.Add(FeatureFlagKeys.SponsoredHomeItems);
 
         var feed = new HomeFeed(Explore(db), db, new HomeFeedSettings(false), _flags, _clock, NullLogger<HomeFeed>.Instance, service);
         var result = (await feed.GetAsync(new HomeFeedQuery(), null)).Value;
 
-        result.Sponsored!.Items.Should().ContainSingle(i => i.Venue.VenueId == venue && i.Label == FeaturedPlacement.SponsoredLabel);
+        result.Sponsored!.Items.Should().ContainSingle(i => i.Venue != null && i.Venue.VenueId == venue && i.Label == FeaturedPlacement.SponsoredLabel);
     }
 
     private FeaturedVenueService Service(VenuesDbContext db) => new(db, Explore(db), _flags, _audit, _clock);

@@ -104,6 +104,14 @@ public static class NotificationCatalog
             "دعوة للانضمام إلى فريق", "تمت دعوتك للانضمام إلى فريق {teamName}. كود الدعوة: {inviteCode}",
             "Team invitation", "You have been invited to join {teamName}. Invite code: {inviteCode}",
             d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.ChatMention] = new(NotificationCategory.Teams,
+            "تم ذكرك في الشات", "ذكرك {senderName} في شات الفريق.",
+            "You were mentioned", "{senderName} mentioned you in the team chat.",
+            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.ChatReply] = new(NotificationCategory.Teams,
+            "رد جديد على رسالتك", "رد {senderName} على رسالتك في شات الفريق.",
+            "New reply", "{senderName} replied to your team chat message.",
+            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.TeamChallengeReceived] = new(NotificationCategory.Teams,
             "تحدي جديد", "فريق {teamName} يتحداك!",
             "New challenge", "{teamName} challenged your team!",
@@ -120,6 +128,10 @@ public static class NotificationCatalog
             "موعد بديل للتحدي", "اقترح فريق {teamName} موعداً بديلاً للتحدي يوم {newDate}.",
             "Challenge counter-proposal", "{teamName} proposed an alternative time for the challenge on {newDate}.",
             d => DeepLinks.From(d, "challengeId", DeepLinks.Challenge) ?? DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.TeamChallengeCancelled] = new(NotificationCategory.Teams,
+            "تم إلغاء التحدي", "ألغى فريق {teamName} التحدي.",
+            "Challenge cancelled", "{teamName} cancelled the challenge.",
+            d => DeepLinks.From(d, "challengeId", DeepLinks.Challenge) ?? DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.TeamRankingUpdated] = new(NotificationCategory.Teams,
             "تحديث تصنيف الفريق", "تم تحديث تصنيف فريقك {teamName} ليصبح {newRating} نقطة.",
             "Team ranking updated", "Your team {teamName} rating was updated to {newRating} pts.",
@@ -127,6 +139,10 @@ public static class NotificationCatalog
         [NotificationTypes.MatchScheduled] = new(NotificationCategory.Teams,
             "مباراة جديدة مجدولة", "تم تحديد موعد مباراة جديدة لفريقك يوم {matchDate}.",
             "Match scheduled", "A new match has been scheduled for your team on {matchDate}.",
+            d => DeepLinks.From(d, "matchId", DeepLinks.Match)),
+        [NotificationTypes.MatchCancelled] = new(NotificationCategory.Teams,
+            "تم إلغاء المباراة", "اعتذر فريق {teamName} عن المباراة المجدولة. السبب: {reason}",
+            "Match cancelled", "Team {teamName} cancelled the scheduled match. Reason: {reason}",
             d => DeepLinks.From(d, "matchId", DeepLinks.Match)),
         [NotificationTypes.MatchVenueBooked] = new(NotificationCategory.Teams,
             "تم حجز الملعب", "أكد فريق {teamName} حجز ملعب {venueName} لمباراة {matchDate}.",
@@ -216,7 +232,13 @@ public static class NotificationCatalog
         [NotificationTypes.SubscriptionPaymentReported] = new(NotificationCategory.Payments,
             "تم إرسال إيصال السداد", "قام المالك {ownerName} بإرسال إيصال سداد لطلب ترقية باقة {planName}.",
             "Payment receipt submitted", "Owner {ownerName} submitted payment receipt for {planName} plan upgrade.",
-            _ => DeepLinks.Billing)
+            _ => DeepLinks.Billing),
+        // Sent only when the user asks for it to check notifications reach the phone, so it must not wait for a
+        // marketing opt-in; system messages always arrive.
+        [NotificationTypes.WelcomeTest] = new(NotificationCategory.Security,
+            "أهلًا بيك في ملعبك 👋", "نورت تطبيق ملعبك! نتمنالك تجربة ممتعة.",
+            "Welcome to Mal3abk 👋", "Welcome to Mal3abk! We hope you enjoy the experience.",
+            _ => null)
     };
 
     public static bool TryGet(string type, out NotificationTemplate template) => _templates.TryGetValue(type, out template!);

@@ -44,6 +44,6 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
 
         var profile = TeamMapper.ToProfileDto(team, rank, query.RequestingPlayerId);
 
-        return Result.Success(profile with { Roster = await profile.Roster.WithNamesAsync(_accounts, cancellationToken) });
+        return Result.Success(profile with { Roster = await profile.Roster.WithPublicProfilesAsync(_accounts, cancellationToken) });
     }
 }

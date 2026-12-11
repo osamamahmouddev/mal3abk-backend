@@ -109,6 +109,16 @@ public sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
             .HasDefaultValue(0)
             .IsRequired();
 
+        builder.Property(t => t.TacticsPlayersPerSide);
+
+        builder.Property(t => t.TacticsFormationName)
+            .HasMaxLength(32);
+
+        builder.Property(t => t.TacticsSlotsJson)
+            .HasColumnType("jsonb");
+
+        builder.Property(t => t.TacticsUpdatedAtUtc);
+
         builder.Property(t => t.RowVersion)
             .IsRowVersion();
 

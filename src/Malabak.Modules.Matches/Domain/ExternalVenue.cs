@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Malabak.SharedKernel;
 
 namespace Malabak.Modules.Matches.Domain;
@@ -6,20 +7,18 @@ namespace Malabak.Modules.Matches.Domain;
 /// A pitch that is not on Malabak, picked by the teams themselves: a name, where it is and the number to call. The teams
 /// book it by phone outside the app; a member then marks the match's venue as booked.
 /// </summary>
-public sealed record ExternalVenue(string Name, double Latitude, double Longitude, string PhoneNumber)
+public sealed partial record ExternalVenue(string Name, double Latitude, double Longitude, string PhoneNumber)
 {
     public const int MinNameLength = 2;
     public const int MaxNameLength = 120;
-    public const int MinPhoneDigits = 7;
-    public const int MaxPhoneDigits = 15;
-    public const int MaxPhoneLength = MaxPhoneDigits + 1;
+    public const int MaxPhoneLength = 16;
 
     /// <summary>0,0 is what an unset map pin sends; nobody plays football in the Gulf of Guinea.</summary>
     private const double _nullIslandTolerance = 0.0001;
 
     /// <summary>
-    /// Validates and normalises a venue the teams typed in: trimmed name, coordinates on the globe (not 0,0), and a phone
-    /// number reduced to digits with an optional leading <c>+</c>.
+    /// Validates and normalises a venue the teams typed in: trimmed name, coordinates on the globe (not 0,0), and an
+    /// Egyptian phone number in national form.
     /// </summary>
     public static Result<ExternalVenue> Create(string? name, double? latitude, double? longitude, string? phoneNumber)
     {
@@ -46,7 +45,11 @@ public sealed record ExternalVenue(string Name, double Latitude, double Longitud
         return Result.Success(new ExternalVenue(trimmedName, Math.Round(lat, 6), Math.Round(lng, 6), phone));
     }
 
-    /// <summary>Digits with an optional leading <c>+</c>; spaces, dashes, dots and brackets are dropped. Null when invalid.</summary>
+    /// <summary>
+    /// The number in national form (<c>01001234567</c>, <c>0225551234</c>) however it was written: <c>+20</c> or <c>0020</c>,
+    /// spaces, dashes, brackets or Arabic-Indic digits. Null unless it is an Egyptian mobile (010/011/012/015 and 8 digits)
+    /// or landline (02 and 8 digits for Cairo and Giza, 03 and 7 for Alexandria, a two-digit area code and 7 elsewhere).
+    /// </summary>
     public static string? NormalizePhone(string? phoneNumber)
     {
         if (string.IsNullOrWhiteSpace(phoneNumber))
@@ -59,9 +62,9 @@ public sealed record ExternalVenue(string Name, double Latitude, double Longitud
         var digits = new System.Text.StringBuilder(trimmed.Length);
         foreach (var c in plus ? trimmed[1..] : trimmed)
         {
-            if (char.IsAsciiDigit(c))
+            if (char.IsDigit(c))
             {
-                digits.Append(c);
+                digits.Append((char)('0' + (int)char.GetNumericValue(c)));
             }
             else if (c is not (' ' or '-' or '.' or '(' or ')'))
             {
@@ -69,13 +72,27 @@ public sealed record ExternalVenue(string Name, double Latitude, double Longitud
             }
         }
 
-        if (digits.Length is < MinPhoneDigits or > MaxPhoneDigits)
+        var number = digits.ToString();
+        if (plus || number.StartsWith("0020", StringComparison.Ordinal))
         {
-            return null;
+            var country = plus ? 2 : 4;
+            if (!number[(plus ? 0 : 2)..].StartsWith("20", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            number = "0" + number[country..];
+        }
+        else if (number.StartsWith("20", StringComparison.Ordinal) && number.Length >= 11)
+        {
+            number = "0" + number[2..];
         }
 
-        return plus ? "+" + digits : digits.ToString();
+        return EgyptianNumber().IsMatch(number) ? number : null;
     }
+
+    [GeneratedRegex(@"^0(?:1[0125]\d{8}|2\d{8}|3\d{7}|[4-9]\d{8})$", RegexOptions.CultureInvariant)]
+    private static partial Regex EgyptianNumber();
 }
 
 /// <summary>Whether a match still needs its pitch booked. Only an external venue is booked outside the app.</summary>
@@ -98,7 +115,7 @@ public static class ExternalVenueErrors
 
     public static readonly Error InvalidPhone = Error.Validation(
         "ExternalVenue.InvalidPhone",
-        $"Enter the venue's phone number ({ExternalVenue.MinPhoneDigits} to {ExternalVenue.MaxPhoneDigits} digits).");
+        "Enter the pitch's Egyptian mobile (010/011/012/015) or landline number.");
 
     public static readonly Error VenueConflict = Error.Validation(
         "ExternalVenue.VenueConflict",

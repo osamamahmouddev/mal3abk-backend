@@ -35,7 +35,18 @@ public sealed record MatchDto(
     ExternalVenueDto? ExternalVenue = null,
     string VenueBookingStatus = nameof(Domain.VenueBookingStatus.NotRequired),
     Guid? VenueBookedByTeamId = null,
-    DateTime? VenueBookedAtUtc = null);
+    DateTime? VenueBookedAtUtc = null,
+    MatchBookingReceiptDto? BookingReceipt = null);
+
+public sealed record MatchBookingReceiptDto(
+    Guid BookingId,
+    string BookingReference,
+    string Status,
+    decimal DepositAmount,
+    decimal OnlinePaidAmount,
+    string Currency,
+    bool IsDepositPaid,
+    DateTime? PaidAtUtc);
 
 public sealed record SubmitMatchResultRequest(
     int HomeScore,

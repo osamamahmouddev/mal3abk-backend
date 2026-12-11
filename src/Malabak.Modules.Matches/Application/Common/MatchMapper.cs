@@ -1,4 +1,5 @@
 using Malabak.Modules.Matches.Domain;
+using Malabak.SharedKernel.Contracts;
 
 namespace Malabak.Modules.Matches.Application.Common;
 
@@ -8,7 +9,12 @@ public static class MatchMapper
     /// True for members of the two teams and staff: they see where an external venue is and its number. Everyone else
     /// sees only its name.
     /// </param>
-    public static MatchDto ToDto(Match match, string homeTeamName, string awayTeamName, bool showVenueContact)
+    public static MatchDto ToDto(
+        Match match,
+        string homeTeamName,
+        string awayTeamName,
+        bool showVenueContact,
+        MatchBookingReceiptDetails? bookingReceipt = null)
     {
         var external = match.ExternalVenue;
         return new MatchDto(
@@ -40,7 +46,18 @@ public static class MatchMapper
             showVenueContact && external is not null ? ToDto(external) : null,
             match.VenueBookingStatus.ToString(),
             match.VenueBookedByTeamId,
-            match.VenueBookedAtUtc);
+            match.VenueBookedAtUtc,
+            bookingReceipt is null
+                ? null
+                : new MatchBookingReceiptDto(
+                    bookingReceipt.BookingId,
+                    bookingReceipt.BookingReference,
+                    bookingReceipt.Status,
+                    bookingReceipt.DepositAmount,
+                    bookingReceipt.OnlinePaidAmount,
+                    bookingReceipt.Currency,
+                    bookingReceipt.IsDepositPaid,
+                    bookingReceipt.PaidAtUtc));
     }
 
     public static ExternalVenueDto ToDto(ExternalVenue venue) =>

@@ -62,6 +62,22 @@ public sealed class TrashServiceTests
     }
 
     [Fact]
+    public async Task RepeatingDeleteForAnAlreadyTrashedItem_IsIdempotentAsync()
+    {
+        await using var db = Db();
+        var id = Guid.NewGuid();
+
+        var first = await Service(db).MoveToTrashAsync("user", id, "حساب مكرر", null, _admin);
+        var second = await Service(db).MoveToTrashAsync("user", id, "حساب مكرر", null, _admin);
+
+        first.IsSuccess.Should().BeTrue();
+        second.IsSuccess.Should().BeTrue();
+        second.Value.Id.Should().Be(first.Value.Id);
+        _users.Trashed.Should().ContainSingle(value => value == id);
+        (await db.TrashEntries.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
     public async Task Restoring_PutsItBack_AndTakesItOutOfTheTrashAsync()
     {
         await using var db = Db();

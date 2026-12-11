@@ -10,15 +10,18 @@ public sealed class CancelMatchHandler : ICommandHandler<CancelMatchCommand, Res
 {
     private readonly IMatchesDbContext _dbContext;
     private readonly ITeamCaptaincyChecker _captaincyChecker;
+    private readonly INotificationPublisher _notificationPublisher;
     private readonly IClock _clock;
 
     public CancelMatchHandler(
         IMatchesDbContext dbContext,
         ITeamCaptaincyChecker captaincyChecker,
+        INotificationPublisher notificationPublisher,
         IClock clock)
     {
         _dbContext = dbContext;
         _captaincyChecker = captaincyChecker;
+        _notificationPublisher = notificationPublisher;
         _clock = clock;
     }
 
@@ -45,6 +48,35 @@ public sealed class CancelMatchHandler : ICommandHandler<CancelMatchCommand, Res
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var otherTeamId = command.CallerTeamId == match.HomeTeamId
+            ? match.AwayTeamId
+            : match.HomeTeamId;
+        var otherCaptainId = await _captaincyChecker.GetCaptainPlayerIdAsync(
+            otherTeamId,
+            cancellationToken);
+        if (otherCaptainId is { } recipient && recipient != Guid.Empty)
+        {
+            var cancellingTeamName = await _captaincyChecker.GetTeamNameAsync(
+                command.CallerTeamId,
+                cancellationToken) ?? "Opponent Team";
+            await _notificationPublisher.PublishAsync(
+                new NotificationRequest(
+                    recipient,
+                    NotificationTypes.MatchCancelled,
+                    new Dictionary<string, string>
+                    {
+                        ["teamName"] = cancellingTeamName,
+                        ["reason"] = string.IsNullOrWhiteSpace(command.Reason)
+                            ? "No reason specified"
+                            : command.Reason.Trim(),
+                        ["matchId"] = match.Id.ToString("D"),
+                        ["teamId"] = command.CallerTeamId.ToString("D")
+                    },
+                    $"match-cancel:{match.Id}"),
+                cancellationToken);
+        }
+
         return Result.Success();
     }
 }

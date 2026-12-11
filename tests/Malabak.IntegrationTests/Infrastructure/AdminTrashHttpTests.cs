@@ -39,6 +39,9 @@ public sealed class AdminTrashHttpTests : IClassFixture<BookingApiFactory>
         deleted.StatusCode.Should().Be(HttpStatusCode.OK, await deleted.Content.ReadAsStringAsync());
         (await player.GetAsync("/api/v1/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "a deleted account is signed out everywhere");
 
+        var repeated = await SendAsync(admin, adminId, $"/api/v1/admin/trash/items/user/{playerId}", new { reason = "حساب وهمي بيحجز ومبيجيش" });
+        repeated.StatusCode.Should().Be(HttpStatusCode.OK, "a retry must return the existing trash item instead of Trash.NotFound");
+
         var entryId = await EntryIdAsync(admin, playerId);
         (await admin.PostAsync($"/api/v1/admin/trash/{entryId}/restore", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await UserAsync(playerId)).IsDeleted.Should().BeFalse();

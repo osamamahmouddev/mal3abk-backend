@@ -14,6 +14,26 @@ public interface IBookingPaymentDetailsProvider
     Task<Result<PayableBookingDetails>> GetPayableBookingAsync(Guid bookingId, Guid playerId, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Safe, non-personal payment summary shown to members of a match.
+/// </summary>
+public sealed record MatchBookingReceiptDetails(
+    Guid BookingId,
+    string BookingReference,
+    string Status,
+    decimal DepositAmount,
+    decimal OnlinePaidAmount,
+    string Currency,
+    bool IsDepositPaid,
+    DateTime? PaidAtUtc);
+
+public interface IBookingMatchReceiptProvider
+{
+    Task<Result<MatchBookingReceiptDetails>> GetMatchBookingReceiptAsync(
+        Guid bookingId,
+        CancellationToken cancellationToken = default);
+}
+
 public sealed record ConfirmBookingCommissionRequest(
     Guid BookingId,
     string ProviderOrderId,

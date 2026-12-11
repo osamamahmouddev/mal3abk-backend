@@ -2,6 +2,7 @@
 
 import { TrashButton } from "@/components/TrashButton";
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
 import { KV, Page, PageHeader, Pill, ReasonModal, Switch, type ReasonRequest, SearchBox, btnDanger, btnOutline, btnPrimary, btnSmall, card, inputClass, money, muted, toArabicDigits } from "@/components/ui";
@@ -56,12 +57,14 @@ const TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = {
 const PAGE_SIZE = 24;
 
 export default function VenuesPage() {
+  const router = useRouter();
   const place = usePlaceNames();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [viewMode, setViewMode] = useListView();
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
+  const openVenue = (id: string) => router.push(`/venues/${id}`);
 
   const venues = useQuery({
     queryKey: ["admin-venues", q, status, page],
@@ -78,6 +81,7 @@ export default function VenuesPage() {
       <PageHeader
         title="دليل الملاعب وإدارتها"
         sub="استعراض كافة الملاعب المسجلة على المنصة، متابعة باقات اشتراك الملاك، وحالات النشر والاعتماد."
+        count={venues.data?.total}
       />
 
       {/* Control & Search Bar */}
@@ -185,7 +189,7 @@ export default function VenuesPage() {
                         {/* Venue Cover Image or Placeholder Banner */}
                         <div
                           className="relative h-44 w-full rounded-2xl overflow-hidden bg-slate-100 cursor-pointer group border border-slate-200 shrink-0"
-                          onClick={() => setSelected(r.id)}
+                          onClick={() => openVenue(r.id)}
                         >
                           {hasPhotos ? (
                             <>
@@ -303,7 +307,7 @@ export default function VenuesPage() {
                           <button
                             type="button"
                             className={`${btnPrimary} min-h-[36px] text-xs px-4`}
-                            onClick={() => setSelected(r.id)}
+                            onClick={() => openVenue(r.id)}
                           >
                             معاينة وإدارة الملعب<ChevronLeft className="size-3.5 inline-block align-[-3px] ms-1" />
                           </button>
@@ -324,7 +328,7 @@ export default function VenuesPage() {
                 rows={items}
                 rowKey={(r) => r.id}
                 selected={selected}
-                onSelect={(r) => setSelected(r.id)}
+                onSelect={(r) => openVenue(r.id)}
                 columns={[
                   {
                     title: "الملعب والمكان",
@@ -392,7 +396,7 @@ export default function VenuesPage() {
                         className={`${btnSmall} text-slate-700 hover:bg-slate-100`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          setSelected(r.id);
+                          openVenue(r.id);
                         }}
                       >
                         معاينة<ChevronLeft className="size-3.5 inline-block align-[-3px] ms-1" />

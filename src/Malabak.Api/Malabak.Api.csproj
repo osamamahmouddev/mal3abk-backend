@@ -13,6 +13,7 @@
     <ProjectReference Include="..\Malabak.Modules.Booking\Malabak.Modules.Booking.csproj" />
     <ProjectReference Include="..\Malabak.Modules.Payments\Malabak.Modules.Payments.csproj" />
     <ProjectReference Include="..\Malabak.Modules.Teams\Malabak.Modules.Teams.csproj" />
+    <ProjectReference Include="..\Malabak.Modules.Community\Malabak.Modules.Community.csproj" />
     <ProjectReference Include="..\Malabak.Modules.Matches\Malabak.Modules.Matches.csproj" />
     <ProjectReference Include="..\Malabak.Modules.Notifications\Malabak.Modules.Notifications.csproj" />
     <ProjectReference Include="..\Malabak.Modules.Subscriptions\Malabak.Modules.Subscriptions.csproj" />

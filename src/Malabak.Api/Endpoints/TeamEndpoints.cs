@@ -21,6 +21,7 @@ using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamById;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamStats;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamSettings;
+using Malabak.Modules.Teams.Application.Teams.Tactics.SaveTeamTactics;
 using Malabak.Modules.Teams.Domain;
 using Malabak.SharedKernel;
 using Malabak.SharedKernel.Authorization;
@@ -247,6 +248,28 @@ public static class TeamEndpoints
         })
         .WithName("GetTeamProfile")
         .WithSummary("Get full team profile including stats projection and roster");
+
+        // 6b. Save the shared team formation. Any active team member may update it; the profile controls visibility.
+        teams.MapPut("/{id:guid}/tactics", async (
+            Guid id,
+            ClaimsPrincipal user,
+            [FromBody] SaveTeamTacticsApiRequest request,
+            ICommandHandler<SaveTeamTacticsCommand, Result<TeamTacticsDto>> handler,
+            CancellationToken ct) =>
+        {
+            var playerId = user.GetUserId()!.Value;
+            var command = new SaveTeamTacticsCommand(
+                id,
+                playerId,
+                request.PlayersPerSide,
+                request.FormationName,
+                request.Slots);
+
+            var result = await handler.HandleAsync(command, ct);
+            return ToResult(result);
+        })
+        .WithName("SaveTeamTactics")
+        .WithSummary("Save the shared team formation and player positions");
 
         // 6c. Get team statistics projection
         teams.MapGet("/{id:guid}/stats", async (
@@ -570,6 +593,11 @@ public static class TeamEndpoints
 
     /// <summary>2 = ViceCaptain, 3 = Member.</summary>
     public sealed record UpdateMemberRoleApiRequest(int Role);
+
+    public sealed record SaveTeamTacticsApiRequest(
+        int PlayersPerSide,
+        string FormationName,
+        IReadOnlyList<Guid?> Slots);
 
     public sealed record RequestToJoinTeamApiRequest(string? Message);
 }

@@ -24,6 +24,9 @@ using Malabak.Api.Infrastructure.Validation;
 using Malabak.Modules.Booking;
 using Malabak.Modules.Booking.Application.Bookings.CreateBooking;
 using Malabak.Modules.Booking.Infrastructure;
+using Malabak.Modules.Community;
+using Malabak.Modules.Community.Application.Common;
+using Malabak.Modules.Community.Infrastructure;
 using Malabak.Modules.Identity;
 using Malabak.Modules.Identity.Application.Common;
 using Malabak.Modules.Identity.Application.Sessions;
@@ -217,6 +220,11 @@ builder.Services.AddDbContext<TeamsDbContext>(options =>
         npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TeamsDbContext.Schema)));
 builder.Services.AddScoped<ITeamsDbContext>(sp => sp.GetRequiredService<TeamsDbContext>());
 
+builder.Services.AddDbContext<CommunityDbContext>(options =>
+    options.UseNpgsql(postgresConnectionString, npgsql =>
+        npgsql.MigrationsHistoryTable("__EFMigrationsHistory", CommunityDbContext.Schema)));
+builder.Services.AddScoped<ICommunityDbContext>(sp => sp.GetRequiredService<CommunityDbContext>());
+
 builder.Services.AddDbContext<MatchesDbContext>(options =>
     options.UseNpgsql(postgresConnectionString, npgsql =>
         npgsql.MigrationsHistoryTable("__EFMigrationsHistory", MatchesDbContext.Schema)));
@@ -279,6 +287,8 @@ builder.Services.AddMemoryCache();
 builder.Services.Configure<Malabak.Api.Infrastructure.Marketing.StoreAnalyticsOptions>(
     builder.Configuration.GetSection(Malabak.Api.Infrastructure.Marketing.StoreAnalyticsOptions.SectionName));
 builder.Services.AddHttpClient<Malabak.Api.Infrastructure.Marketing.StoreAnalyticsService>(c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddScoped<Malabak.Api.Infrastructure.Feedback.AppFeedbackService>();
+builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IPersonalDataContributor, Malabak.Api.Infrastructure.Feedback.AppFeedbackPersonalData>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Marketing.LandingEventRetention>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IDataRetentionTask, Malabak.Api.Infrastructure.Marketing.MetaEventRetention>();
 builder.Services.AddScoped<Malabak.Api.Infrastructure.Platform.DataRetentionJob>();
@@ -316,7 +326,14 @@ builder.Services.Configure<Malabak.Modules.Venues.Application.Explore.ExploreOpt
     builder.Configuration.GetSection(Malabak.Modules.Venues.Application.Explore.ExploreOptions.SectionName));
 builder.Services.AddBookingModule();
 builder.Services.AddTeamsModule();
+var chatOptions = builder.Configuration.GetSection(ChatOptions.SectionName).Get<ChatOptions>() ?? new ChatOptions();
+chatOptions.Validate();
+builder.Services.AddCommunityModule(chatOptions);
+builder.Services.AddScoped<Malabak.Modules.Community.Application.IChatRealtimeBroadcaster, Malabak.Api.Infrastructure.Realtime.ChatRealtimeBroadcaster>();
 builder.Services.AddMatchesModule();
+builder.Services.AddScoped<
+    Malabak.Modules.Identity.Application.Profile.IPlayerStatsSummaryProvider,
+    Malabak.Api.Infrastructure.Profile.PublicPlayerStatsSummaryProvider>();
 var fcmSection = builder.Configuration.GetSection("Push:Fcm");
 FcmOptions? fcmOptions = null;
 string? fcmLoadError = null;
@@ -618,11 +635,14 @@ app.MapAreaEndpoints(apiVersionSet);
 app.MapImpersonationEndpoints(apiVersionSet);
 app.MapPlatformEndpoints(apiVersionSet);
 app.MapPlayerVenueListEndpoints(apiVersionSet);
+app.MapVenueReviewEndpoints(apiVersionSet);
+app.MapAppFeedbackEndpoints(apiVersionSet);
 app.MapPrivacyEndpoints(apiVersionSet);
 app.MapRealtimeEndpoints(apiVersionSet);
 app.MapBookingEndpoints(apiVersionSet);
 app.MapPaymentEndpoints(apiVersionSet);
 app.MapTeamEndpoints(apiVersionSet);
+app.MapChatEndpoints(apiVersionSet);
 app.MapInviteLinkEndpoints();
 app.MapChallengeEndpoints(apiVersionSet);
 app.MapMatchEndpoints(apiVersionSet);
@@ -630,6 +650,7 @@ app.MapWaitlistEndpoints(apiVersionSet);
 
 // WebSockets only (SECURITY.md): long polling and server-sent events would validate the single-use ticket on every request.
 app.MapHub<BookingHub>("/hubs/booking", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
+app.MapHub<ChatHub>("/hubs/chat", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
 
 app.MapGet("/.well-known/security.txt", () => Results.Text(
     """

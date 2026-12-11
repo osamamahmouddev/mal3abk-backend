@@ -52,7 +52,11 @@ export default function UsersPage() {
 
   return (
     <Page>
-      <PageHeader title="المستخدمين" sub="الأرقام مخفية في القائمة. فتح تفاصيل أي مستخدم بيتسجل في سجل التدقيق." />
+      <PageHeader
+        title="المستخدمين"
+        sub="الأرقام مخفية في القائمة. فتح تفاصيل أي مستخدم بيتسجل في سجل التدقيق."
+        count={users.data?.total}
+      />
       
       <div className="flex flex-wrap gap-2.5 items-center justify-between bg-white p-3.5 rounded-2xl border border-[#EEF1F6] shadow-xs">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">

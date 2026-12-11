@@ -110,6 +110,6 @@ public sealed class CreateTeamHandler : ICommandHandler<CreateTeamCommand, Resul
         }
 
         var detail = TeamMapper.ToDetailDto(team, includePrivateInfo: true);
-        return Result.Success(detail with { Members = await detail.Members.WithNamesAsync(_accounts, cancellationToken) });
+        return Result.Success(detail with { Members = await detail.Members.WithPublicProfilesAsync(_accounts, cancellationToken) });
     }
 }

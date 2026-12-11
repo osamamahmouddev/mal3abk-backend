@@ -73,7 +73,7 @@ export default function TrashPage() {
 
   return (
     <Page>
-      <PageHeader title="المحذوف مؤخراً" sub="أي حاجة بتتحذف من لوحة الإدارة بتفضل هنا ٣٠ يوم تقدر ترجّعها فيهم، وبعدين بتتمسح نهائي لوحدها.">
+      <PageHeader title="المحذوف مؤخراً" sub="أي حاجة بتتحذف من لوحة الإدارة بتفضل هنا ٣٠ يوم تقدر ترجّعها فيهم، وبعدين بتتمسح نهائي لوحدها." count={list.data ? items.length : undefined}>
         {items.length > 0 && !kind && (
           <button type="button" className={btnDanger} onClick={() => { setTyped(""); setConfirming({ item: null }); }}>
             <Trash2 className="size-4" />

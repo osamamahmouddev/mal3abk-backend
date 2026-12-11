@@ -2,6 +2,7 @@ using Malabak.Api.Infrastructure.Media;
 using Malabak.Api.Infrastructure.Security;
 using Malabak.Modules.Audit.Infrastructure;
 using Malabak.Modules.Booking.Infrastructure;
+using Malabak.Modules.Community.Infrastructure;
 using Malabak.Modules.Identity.Infrastructure;
 using Malabak.Modules.Matches.Infrastructure;
 using Malabak.Modules.Notifications.Infrastructure;
@@ -23,6 +24,7 @@ public static class DatabaseMigrator
         typeof(VenuesDbContext),
         typeof(BookingDbContext),
         typeof(TeamsDbContext),
+        typeof(CommunityDbContext),
         typeof(MatchesDbContext),
         typeof(MediaDbContext),
         typeof(NotificationsDbContext),

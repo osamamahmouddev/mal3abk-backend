@@ -14,6 +14,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Malabak.Modules.Payments", 
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Malabak.Modules.Teams", "src\Malabak.Modules.Teams\Malabak.Modules.Teams.csproj", "{F6666666-6666-6666-6666-666666666666}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Malabak.Modules.Community", "src\Malabak.Modules.Community\Malabak.Modules.Community.csproj", "{1C999999-9999-9999-9999-999999999999}"
+EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Malabak.Modules.Matches", "src\Malabak.Modules.Matches\Malabak.Modules.Matches.csproj", "{A7777777-7777-7777-7777-777777777777}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Malabak.Modules.Notifications", "src\Malabak.Modules.Notifications\Malabak.Modules.Notifications.csproj", "{B8888888-8888-8888-8888-888888888888}"
@@ -62,6 +64,10 @@ Global
 		{F6666666-6666-6666-6666-666666666666}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F6666666-6666-6666-6666-666666666666}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F6666666-6666-6666-6666-666666666666}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1C999999-9999-9999-9999-999999999999}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1C999999-9999-9999-9999-999999999999}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1C999999-9999-9999-9999-999999999999}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1C999999-9999-9999-9999-999999999999}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A7777777-7777-7777-7777-777777777777}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A7777777-7777-7777-7777-777777777777}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A7777777-7777-7777-7777-777777777777}.Release|Any CPU.ActiveCfg = Release|Any CPU

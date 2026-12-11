@@ -26,7 +26,7 @@ public sealed record HomeSection<T>(string Status, IReadOnlyList<T> Items)
 }
 
 /// <summary>A paid placement. Always labeled so players can tell it apart from organic results.</summary>
-public sealed record SponsoredItem(string Label, string Title, ExploreVenueCard Venue);
+public sealed record SponsoredItem(string Label, string Title, ExploreVenueCard? Venue, string? ImageUrl = null);
 
 public sealed record HomeFeedDto(
     HomeSection<ExploreVenueCard> Nearby,

@@ -13,8 +13,10 @@ public static class RolePermissions
         new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase)
         {
             [UserRole.Player] = [Permissions.ProfileManage, Permissions.BookingsCreate, Permissions.TeamsParticipate],
-            [UserRole.VenueOwner] = [Permissions.ProfileManage, Permissions.VenuesManage],
-            [UserRole.VenueStaff] = [Permissions.ProfileManage, Permissions.VenuesManage],
+            // Venue owners and staff are also players in the mobile app; keep venue management separate
+            // while allowing them to join teams and use the community features.
+            [UserRole.VenueOwner] = [Permissions.ProfileManage, Permissions.VenuesManage, Permissions.TeamsParticipate],
+            [UserRole.VenueStaff] = [Permissions.ProfileManage, Permissions.VenuesManage, Permissions.TeamsParticipate],
             [UserRole.Admin] =
             [
                 Permissions.ProfileManage,
@@ -25,6 +27,7 @@ public static class RolePermissions
                 Permissions.AdminVenuesApprove,
                 Permissions.AdminBookingsView,
                 Permissions.AdminDisputesResolve,
+                Permissions.AdminChatModerate,
                 Permissions.AdminSettingsManage,
                 Permissions.AdminPaymentsManage,
                 Permissions.AuditLogView,
@@ -42,6 +45,7 @@ public static class RolePermissions
                 Permissions.AdminVenuesApprove,
                 Permissions.AdminBookingsView,
                 Permissions.AdminDisputesResolve,
+                Permissions.AdminChatModerate,
                 Permissions.AdminSettingsManage,
                 Permissions.AdminPaymentsManage,
                 Permissions.AuditLogView,
