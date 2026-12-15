@@ -237,7 +237,8 @@ public static class VenueManagerEndpoints
                 Capacity: request.Capacity,
                 LengthMeters: request.LengthMeters,
                 WidthMeters: request.WidthMeters,
-                Photos: request.Photos);
+                Photos: request.Photos,
+                IsCovered: request.IsCovered);
 
             var result = await handler.HandleAsync(command, cancellationToken);
             if (result.IsFailure)
@@ -581,7 +582,8 @@ public static class VenueManagerEndpoints
         double? Longitude,
         string PhoneNumber,
         IEnumerable<string>? Facilities,
-        IEnumerable<string>? Photos);
+        IEnumerable<string>? Photos,
+        bool IsCovered = false);
 
     public sealed record UpdateVenueApiRequest(
         string Name,
@@ -606,7 +608,8 @@ public static class VenueManagerEndpoints
         int Capacity,
         decimal? LengthMeters,
         decimal? WidthMeters,
-        IEnumerable<string>? Photos);
+        IEnumerable<string>? Photos,
+        bool IsCovered = false);
 
     public sealed record SetPitchActiveApiRequest(bool IsActive);
 
@@ -616,7 +619,8 @@ public static class VenueManagerEndpoints
             int Capacity,
             decimal? LengthMeters,
             decimal? WidthMeters,
-            IEnumerable<string>? Photos);
+            IEnumerable<string>? Photos,
+            bool IsCovered = false);
 
     public sealed record ScheduleItemApiRequest(
         DayOfWeek DayOfWeek,

@@ -51,6 +51,13 @@ public sealed class CancelChallengeHandler : ICommandHandler<CancelChallengeComm
             return Result.Failure<TeamChallengeDto>(cancelResult.Error);
         }
 
+        _dbContext.ChallengeEvents.Add(ChallengeEvent.Create(
+            challenge.Id,
+            "cancelled",
+            command.TeamId,
+            command.CallerPlayerId,
+            _clock.UtcNow));
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var otherTeamId = command.TeamId == challenge.ChallengerTeamId

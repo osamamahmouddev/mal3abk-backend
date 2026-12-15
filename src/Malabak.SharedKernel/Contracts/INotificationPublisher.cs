@@ -33,6 +33,9 @@ public static class NotificationTypes
     public const string NewDeviceSignIn = "security.new_device";
     public const string ImpersonationStarted = "security.impersonation_started";
     public const string TeamInvitationReceived = "team.invitation_received";
+    public const string TeamCaptaincyOffered = "team.captaincy_offered";
+    public const string TeamCaptaincyAccepted = "team.captaincy_accepted";
+    public const string TeamCaptaincyDeclined = "team.captaincy_declined";
     public const string TeamChallengeReceived = "team.challenge_received";
     public const string TeamChallengeAccepted = "team.challenge_accepted";
     public const string TeamChallengeDeclined = "team.challenge_declined";

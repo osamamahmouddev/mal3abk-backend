@@ -94,6 +94,29 @@ public sealed class UserAccountsContract : IUserAccountsContract
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<PublicPlayerSearchResult>> SearchPlayersAsync(
+        string query, Guid excludeUserId, int limit = 20, CancellationToken cancellationToken = default)
+    {
+        var term = query.Trim();
+        if (term.Length < 2 || term.Length > 100)
+        {
+            return [];
+        }
+
+        var normalized = term.ToLowerInvariant();
+        var safeLimit = Math.Clamp(limit, 1, 30);
+        return await _dbContext.Users.AsNoTracking()
+            .Where(u => u.Id != excludeUserId
+                && !u.IsDeleted
+                && u.OnboardingCompletedAtUtc != null
+                && u.Roles.Contains(UserRole.Player)
+                && u.FullName.ToLower().Contains(normalized))
+            .OrderBy(u => u.FullName)
+            .Take(safeLimit)
+            .Select(u => new PublicPlayerSearchResult(u.Id, u.FullName, u.AvatarUrl, u.City))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
     {
         if (userIds.Count == 0)

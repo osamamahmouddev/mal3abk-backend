@@ -12,4 +12,5 @@ public sealed record PitchDto(
     decimal? LengthMeters,
     decimal? WidthMeters,
     bool IsActive,
-    IReadOnlyList<string> Photos);
+    IReadOnlyList<string> Photos,
+    bool IsCovered = false);

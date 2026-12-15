@@ -19,7 +19,7 @@ public sealed class ExploreOptions
     public int CatalogCacheSeconds { get; set; } = 30;
 }
 
-internal sealed record PitchCandidate(Guid Id, Guid VenueId, int Capacity, string TurfType);
+internal sealed record PitchCandidate(Guid Id, Guid VenueId, int Capacity, string TurfType, bool IsCovered);
 
 internal sealed record VenueCandidate(
     Guid Id, string Name, string Slug, string City, string Area, double? Latitude, double? Longitude,
@@ -111,7 +111,7 @@ public sealed class VenueCatalogCache
 
         var pitches = await db.Pitches.AsNoTracking()
             .Where(p => ids.Contains(p.VenueId) && p.IsActive && !p.IsDeleted)
-            .Select(p => new PitchCandidate(p.Id, p.VenueId, p.Capacity, p.TurfType))
+            .Select(p => new PitchCandidate(p.Id, p.VenueId, p.Capacity, p.TurfType, p.IsCovered))
             .ToListAsync(cancellationToken);
         var baseRules = await db.PriceRules.AsNoTracking()
             .Where(r => ids.Contains(r.VenueId) && r.Kind == PriceRuleKind.Base && r.IsActive && !r.IsDeleted)

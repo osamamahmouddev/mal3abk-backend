@@ -27,7 +27,9 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
             return Result.Failure<TeamDetailDto>(TeamErrors.InvalidInviteCode);
         }
 
-        var teamId = await _dbContext.Teams
+        var targetedInvitation = await _dbContext.TeamInvitations
+            .FirstOrDefaultAsync(x => x.InviteCode == normalizedCode && x.Status == TeamInvitationStatus.Pending, cancellationToken);
+        var teamId = targetedInvitation?.TeamId ?? await _dbContext.Teams
             .Where(t => t.InviteCode == normalizedCode)
             .Select(t => (Guid?)t.Id)
             .FirstOrDefaultAsync(cancellationToken);
@@ -50,6 +52,20 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
             return Result.Failure<TeamDetailDto>(TeamErrors.InvalidInviteCode);
         }
 
+        if (targetedInvitation is not null)
+        {
+            if (targetedInvitation.ExpireIfNeeded(_clock.UtcNow))
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return Result.Failure<TeamDetailDto>(TeamErrors.InvitationExpired);
+            }
+
+            if (targetedInvitation.InvitedPlayerId != command.PlayerId)
+            {
+                return Result.Failure<TeamDetailDto>(TeamErrors.InvitationNotForPlayer);
+            }
+        }
+
         var activeTeamsCount = await _dbContext.TeamMembers
             .CountAsync(m => m.PlayerId == command.PlayerId && m.IsActive, cancellationToken);
 
@@ -68,6 +84,15 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
         if (_dbContext.TeamMembers.Entry(member).State == EntityState.Detached)
         {
             _dbContext.TeamMembers.Add(member);
+        }
+
+        if (targetedInvitation is not null)
+        {
+            var accepted = targetedInvitation.Accept(_clock.UtcNow);
+            if (!accepted.IsSuccess)
+            {
+                return Result.Failure<TeamDetailDto>(accepted.Error);
+            }
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);

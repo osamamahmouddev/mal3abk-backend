@@ -34,6 +34,10 @@ public sealed class PitchConfiguration : IEntityTypeConfiguration<Pitch>
         builder.Property(p => p.WidthMeters)
             .HasPrecision(6, 2);
 
+        builder.Property(p => p.IsCovered)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         builder.Property(p => p.IsActive)
             .IsRequired()
             .HasDefaultValue(true);

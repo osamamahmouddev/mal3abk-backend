@@ -19,6 +19,7 @@ public static class PitchMapper
             pitch.LengthMeters,
             pitch.WidthMeters,
             pitch.IsActive,
-            pitch.Photos.ToList());
+            pitch.Photos.ToList(),
+            pitch.IsCovered);
     }
 }

@@ -1,4 +1,5 @@
 using Malabak.Modules.Matches.Application.Common;
+using Malabak.Modules.Matches.Application.Matches.BookingWatch;
 using Malabak.Modules.Matches.Domain;
 using Malabak.SharedKernel;
 using Malabak.SharedKernel.Contracts;
@@ -10,6 +11,7 @@ namespace Malabak.Modules.Matches.Application.Matches.VerifyResult;
 public sealed class VerifyMatchResultHandler : ICommandHandler<VerifyMatchResultCommand, Result<MatchDto>>
 {
     private readonly IMatchesDbContext _dbContext;
+    private readonly IBookingActivityReader _bookings;
     private readonly ITeamCaptaincyChecker _captaincyChecker;
     private readonly ITeamMatchResultRecorder _teamMatchResultRecorder;
     private readonly INotificationPublisher _notificationPublisher;
@@ -18,6 +20,7 @@ public sealed class VerifyMatchResultHandler : ICommandHandler<VerifyMatchResult
 
     public VerifyMatchResultHandler(
         IMatchesDbContext dbContext,
+        IBookingActivityReader bookings,
         ITeamCaptaincyChecker captaincyChecker,
         ITeamMatchResultRecorder teamMatchResultRecorder,
         INotificationPublisher notificationPublisher,
@@ -25,6 +28,7 @@ public sealed class VerifyMatchResultHandler : ICommandHandler<VerifyMatchResult
         IDomainEventDispatcher? domainEventDispatcher = null)
     {
         _dbContext = dbContext;
+        _bookings = bookings;
         _captaincyChecker = captaincyChecker;
         _teamMatchResultRecorder = teamMatchResultRecorder;
         _notificationPublisher = notificationPublisher;
@@ -46,6 +50,13 @@ public sealed class VerifyMatchResultHandler : ICommandHandler<VerifyMatchResult
         if (match is null)
         {
             return Result.Failure<MatchDto>(MatchErrors.NotFound);
+        }
+
+        IReadOnlyCollection<Guid> linkedBookingIds = match.BookingId is { } bookingId ? [bookingId] : [];
+        var holdingBookings = await _bookings.GetHoldingAsync(linkedBookingIds, cancellationToken);
+        if (!MatchBookingWatch.IsBooked(match, holdingBookings))
+        {
+            return Result.Failure<MatchDto>(MatchErrors.VenueNotBooked);
         }
 
         var verifyResult = match.VerifyResult(

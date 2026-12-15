@@ -33,6 +33,32 @@ public static class AdminModerationEndpoints
             .Produces<AdminTeamPage>().ProducesProblem(StatusCodes.Status400BadRequest)
             .WithName("AdminSearchTeams").WithSummary("Teams with members, rating and open fair-play reports against them");
 
+        moderation.MapGet("/teams/{teamId:guid}", async (Guid teamId, HttpContext http, AdminTeamModerationService service, CancellationToken ct) =>
+            {
+                AdminResults.NoStore(http);
+                return AdminResults.From(await service.GetDetailsAsync(teamId, ct));
+            })
+            .Produces<AdminTeamDetails>().ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("AdminGetTeamDetails").WithSummary("Full team profile, roster, join requests and fair-play history");
+
+        moderation.MapGet("/teams/{teamId:guid}/matches", async (Guid teamId, [FromQuery] int? page, [FromQuery] int? pageSize,
+                HttpContext http, AdminTeamActivityService service, CancellationToken ct) =>
+            {
+                AdminResults.NoStore(http);
+                return AdminResults.From(await service.GetMatchesAsync(teamId, page ?? 1, pageSize ?? 20, ct));
+            })
+            .Produces<PagedList<AdminTeamMatchItem>>().ProducesProblem(StatusCodes.Status400BadRequest)
+            .WithName("AdminGetTeamMatches").WithSummary("Team matches with results, booking and cancellation status");
+
+        moderation.MapGet("/teams/{teamId:guid}/challenges", async (Guid teamId, [FromQuery] int? page, [FromQuery] int? pageSize,
+                HttpContext http, AdminTeamActivityService service, CancellationToken ct) =>
+            {
+                AdminResults.NoStore(http);
+                return AdminResults.From(await service.GetChallengesAsync(teamId, page ?? 1, pageSize ?? 20, ct));
+            })
+            .Produces<PagedList<AdminTeamChallengeItem>>().ProducesProblem(StatusCodes.Status400BadRequest)
+            .WithName("AdminGetTeamChallenges").WithSummary("Team challenges with both teams, date, venue and status");
+
         moderation.MapPost("/teams/{teamId:guid}/suspend", async (Guid teamId, [FromBody] AdminReasonApiRequest request, ClaimsPrincipal user, AdminTeamModerationService service, CancellationToken ct) =>
                 AdminResults.From(await service.SuspendAsync(teamId, request.Reason, user.GetUserId()!.Value, ct)))
             .Produces<AdminTeamListItem>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)

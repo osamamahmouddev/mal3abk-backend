@@ -53,6 +53,53 @@ public sealed class AdminModerationTests
     }
 
     [Fact]
+    public async Task TeamDetails_ExposeRosterStatsAndReports_ForAdminInspectionAsync()
+    {
+        await using var db = TeamsDb();
+        var reporter = Team.Create(Guid.NewGuid(), "Giza Hawks", "giza-hawks", "Giza", "Giza", Guid.NewGuid(), "HAWK01", _now).Value;
+        var team = Team.Create(Guid.NewGuid(), "Cairo Lions", "cairo-lions", "Cairo", "Cairo", _captain, "INV001", _now).Value;
+        var player = Guid.NewGuid();
+        team.JoinWithInviteCode("INV001", player, _now).IsSuccess.Should().BeTrue();
+        db.Teams.AddRange(team, reporter);
+        var report = TeamFairPlayReport.Create(reporter.Id, Guid.NewGuid(), team.Id, FairPlayReportCategory.UnsportsmanlikeBehavior,
+            "Repeated abusive conduct", _now.AddHours(-1)).Value;
+        db.FairPlayReports.Add(report);
+        await db.SaveChangesAsync();
+
+        var service = new AdminTeamModerationService(db, _recorder, _recorder, _clock);
+        var details = (await service.GetDetailsAsync(team.Id)).Value;
+
+        details.Name.Should().Be("Cairo Lions");
+        details.CaptainId.Should().Be(_captain);
+        details.MembersCount.Should().Be(2);
+        details.Members.Should().Contain(m => m.PlayerId == player && m.Role == TeamRole.Member);
+        details.ReportsCount.Should().Be(1);
+        details.Reports.Should().ContainSingle().Which.Description.Should().Be("Repeated abusive conduct");
+    }
+
+    [Fact]
+    public async Task TeamActivity_ReturnsMatchesAndChallengesWithPaginationAsync()
+    {
+        await using var db = MatchesDb();
+        var opponent = Guid.NewGuid();
+        var match = Match.Schedule(null, _captain, opponent, _now.AddDays(1), 60, null, null, "Cairo Club", null, null, _now).Value;
+        var challenge = TeamChallenge.Create(Guid.NewGuid(), _captain, opponent, _captain, _now.AddDays(2), _now).Value;
+        db.Matches.Add(match);
+        db.TeamChallenges.Add(challenge);
+        await db.SaveChangesAsync();
+
+        var service = new AdminTeamActivityService(db, new Captains(_captain, _captain, opponent, Guid.NewGuid()));
+        var matches = (await service.GetMatchesAsync(_captain, 1, 20)).Value;
+        var challenges = (await service.GetChallengesAsync(_captain, 1, 20)).Value;
+
+        matches.TotalCount.Should().Be(1);
+        matches.Items.Should().ContainSingle().Which.VenueName.Should().Be("Cairo Club");
+        challenges.TotalCount.Should().Be(1);
+        challenges.Items.Should().ContainSingle().Which.ChallengedTeamId.Should().Be(opponent);
+        (await service.GetMatchesAsync(_captain, 0, 20)).IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task CorrectingAResult_OnlyWorksOnConfirmedMatches_ReplaysRankings_AndTellsBothCaptainsAsync()
     {
         await using var db = MatchesDb();

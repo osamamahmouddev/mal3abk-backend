@@ -69,6 +69,20 @@ public sealed record MatchBookingReceiptDto(
     bool IsDepositPaid,
     DateTime? PaidAtUtc);
 
+public sealed record MatchAttendanceDto(
+    Guid PlayerId,
+    string PlayerName,
+    string? AvatarUrl,
+    Domain.MatchAttendanceStatus Status,
+    DateTime UpdatedAtUtc);
+
+public sealed record MatchAttendanceSummaryDto(
+    IReadOnlyList<MatchAttendanceDto> Items,
+    int GoingCount,
+    int MaybeCount,
+    int NotGoingCount,
+    Domain.MatchAttendanceStatus? MyStatus);
+
 public sealed record SubmitMatchResultRequest(
     int HomeScore,
     int AwayScore);
@@ -107,6 +121,18 @@ public sealed record CancelMatchRequest(
 
 public sealed record LinkMatchBookingRequest(
     Guid BookingId);
+
+public sealed record UpdateMatchAttendanceRequest(
+    Domain.MatchAttendanceStatus Status);
+
+public sealed record ChallengeEventDto(
+    Guid Id,
+    string EventType,
+    Guid? ActorTeamId,
+    string? ActorTeamName,
+    DateTime? ProposedDateUtc,
+    string? Reason,
+    DateTime OccurredAtUtc);
 
 public sealed record ResolveMatchDisputeRequest(
     Domain.MatchDisputeResolutionAction Action,

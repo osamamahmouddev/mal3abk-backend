@@ -7,6 +7,8 @@ using Malabak.Modules.Teams.Application.Teams.CreateTeam;
 using Malabak.Modules.Teams.Application.Teams.Invitations.AcceptTeamInvitation;
 using Malabak.Modules.Teams.Application.Teams.Invitations.CreateTeamInvitation;
 using Malabak.Modules.Teams.Application.Teams.Invitations.PreviewTeamInvitation;
+using Malabak.Modules.Teams.Application.Teams.Invitations.GetPendingTeamInvitations;
+using Malabak.Modules.Teams.Application.Teams.Invitations.CancelTeamInvitation;
 using Malabak.Modules.Teams.Application.Teams.JoinRequests.ApproveJoinRequest;
 using Malabak.Modules.Teams.Application.Teams.JoinRequests.DeclineJoinRequest;
 using Malabak.Modules.Teams.Application.Teams.JoinRequests.GetTeamJoinRequests;
@@ -14,8 +16,10 @@ using Malabak.Modules.Teams.Application.Teams.JoinRequests.RequestToJoinTeam;
 using Malabak.Modules.Teams.Application.Teams.Members.LeaveTeam;
 using Malabak.Modules.Teams.Application.Teams.Members.RemoveTeamMember;
 using Malabak.Modules.Teams.Application.Teams.Members.TransferCaptaincy;
+using Malabak.Modules.Teams.Application.Teams.Members.CaptaincyOffers;
 using Malabak.Modules.Teams.Application.Teams.Members.UpdateMemberRole;
 using Malabak.Modules.Teams.Application.Teams.Queries.DiscoverTeams;
+using Malabak.Modules.Teams.Application.Teams.Queries.CheckTeamNameAvailability;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetMyTeams;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamById;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamProfile;
@@ -100,6 +104,19 @@ public static class TeamEndpoints
         .WithSummary("Discover public teams with filters, pagination, and challenge eligibility");
 
         // 1. Create team (Creator becomes Captain)
+        teams.MapGet("/name-availability", async (
+            [FromQuery] string name,
+            [FromQuery] string city,
+            IQueryHandler<CheckTeamNameAvailabilityQuery, Result<TeamNameAvailabilityDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new CheckTeamNameAvailabilityQuery(name, city), ct);
+            return ToResult(result);
+        })
+        .WithName("CheckTeamNameAvailability")
+        .WithSummary("Check whether a team name is already used in the selected city");
+
+        // 1b. Create team (Creator becomes Captain)
         teams.MapPost("/", async (
             ClaimsPrincipal user,
             [FromBody] CreateTeamApiRequest request,
@@ -172,6 +189,31 @@ public static class TeamEndpoints
         .WithSummary("Public facts of the team behind a valid invite code; never joins")
         .RequireRateLimiting(InviteRateLimitPolicy);
 
+        teams.MapGet("/{id:guid}/invitations/pending", async (
+            Guid id,
+            ClaimsPrincipal user,
+            IQueryHandler<GetPendingTeamInvitationsQuery, Result<IReadOnlyList<PendingTeamInvitationDto>>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new GetPendingTeamInvitationsQuery(id, user.GetUserId()!.Value), ct);
+            return ToResult(result);
+        })
+        .WithName("GetPendingTeamInvitations")
+        .WithSummary("List targeted invitations still waiting for players");
+
+        teams.MapDelete("/{id:guid}/invitations/{invitationId:guid}", async (
+            Guid id,
+            Guid invitationId,
+            ClaimsPrincipal user,
+            ICommandHandler<CancelTeamInvitationCommand, Result> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new CancelTeamInvitationCommand(id, invitationId, user.GetUserId()!.Value), ct);
+            return ToResult(result, StatusCodes.Status204NoContent);
+        })
+        .WithName("CancelTeamInvitation")
+        .WithSummary("Cancel a pending targeted team invitation");
+
         // 4. Remove member or leave team
         teams.MapDelete("/{id:guid}/members/{memberPlayerId:guid}", async (
             Guid id,
@@ -202,7 +244,60 @@ public static class TeamEndpoints
             return ToResult(result);
         })
         .WithName("TransferTeamCaptaincy")
-        .WithSummary("Transfer team captaincy to an active team member (Captain only)");
+        .WithSummary("Legacy immediate captaincy transfer; pending-offer endpoints should be used by player clients");
+
+        // 5a. Captaincy offer flow: the recipient must explicitly accept.
+        teams.MapPost("/{id:guid}/captaincy/offers", async (
+            Guid id,
+            ClaimsPrincipal user,
+            [FromBody] CreateCaptaincyOfferApiRequest request,
+            ICommandHandler<CreateCaptaincyOfferCommand, Result<CaptaincyOfferDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new CreateCaptaincyOfferCommand(id, request.ToPlayerId, user.GetUserId()!.Value), ct);
+            return ToResult(result, StatusCodes.Status201Created);
+        })
+        .WithName("CreateCaptaincyOffer")
+        .WithSummary("Offer captaincy to an active member; the member must accept");
+
+        teams.MapGet("/{id:guid}/captaincy/offers/pending", async (
+            Guid id,
+            ClaimsPrincipal user,
+            IQueryHandler<GetPendingCaptaincyOfferQuery, Result<CaptaincyOfferDto?>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new GetPendingCaptaincyOfferQuery(id, user.GetUserId()!.Value), ct);
+            return ToResult(result);
+        })
+        .WithName("GetPendingCaptaincyOffer")
+        .WithSummary("Get the pending captaincy offer visible to the current team member");
+
+        teams.MapPost("/{id:guid}/captaincy/offers/{offerId:guid}/respond", async (
+            Guid id,
+            Guid offerId,
+            ClaimsPrincipal user,
+            [FromBody] RespondCaptaincyOfferApiRequest request,
+            ICommandHandler<RespondCaptaincyOfferCommand, Result<CaptaincyOfferDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new RespondCaptaincyOfferCommand(id, offerId, user.GetUserId()!.Value, request.Accept), ct);
+            return ToResult(result);
+        })
+        .WithName("RespondToCaptaincyOffer")
+        .WithSummary("Accept or decline a captaincy offer as its recipient");
+
+        teams.MapDelete("/{id:guid}/captaincy/offers/{offerId:guid}", async (
+            Guid id,
+            Guid offerId,
+            ClaimsPrincipal user,
+            ICommandHandler<CancelCaptaincyOfferCommand, Result> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new CancelCaptaincyOfferCommand(id, offerId, user.GetUserId()!.Value), ct);
+            return ToResult(result, StatusCodes.Status204NoContent);
+        })
+        .WithName("CancelCaptaincyOffer")
+        .WithSummary("Cancel a pending captaincy offer as the current captain");
 
         // 5b. Appoint a vice-captain or set one back to member
         teams.MapPut("/{id:guid}/members/{memberPlayerId:guid}/role", async (
@@ -590,6 +685,8 @@ public static class TeamEndpoints
     public sealed record AcceptTeamInvitationApiRequest(string InviteCode);
 
     public sealed record TransferCaptaincyApiRequest(Guid NewCaptainPlayerId);
+    public sealed record CreateCaptaincyOfferApiRequest(Guid ToPlayerId);
+    public sealed record RespondCaptaincyOfferApiRequest(bool Accept);
 
     /// <summary>2 = ViceCaptain, 3 = Member.</summary>
     public sealed record UpdateMemberRoleApiRequest(int Role);

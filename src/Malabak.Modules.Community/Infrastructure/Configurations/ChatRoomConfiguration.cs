@@ -17,6 +17,9 @@ public sealed class ChatRoomConfiguration : IEntityTypeConfiguration<ChatRoom>
             .HasFilter("\"Type\" = 'Global'");
         builder.HasIndex(room => room.TeamId)
             .IsUnique()
-            .HasFilter("\"TeamId\" IS NOT NULL");
+            .HasFilter("\"Type\" = 'Team' AND \"TeamId\" IS NOT NULL");
+        builder.HasIndex(room => new { room.Type, room.TeamId, room.OtherTeamId })
+            .IsUnique()
+            .HasFilter("\"Type\" = 'TeamDirect'");
     }
 }

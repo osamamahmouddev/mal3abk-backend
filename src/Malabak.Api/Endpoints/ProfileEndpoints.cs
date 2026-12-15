@@ -5,6 +5,7 @@ using Malabak.Api.Infrastructure.Media;
 using Malabak.Modules.Identity.Application.Profile;
 using Malabak.Modules.Identity.Domain;
 using Malabak.SharedKernel;
+using Malabak.SharedKernel.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Malabak.Api.Endpoints;
@@ -74,12 +75,33 @@ public static class ProfileEndpoints
         })
         .WithName("RemoveAvatar");
 
-        app.MapGroup("/api/v{version:apiVersion}/players")
+        var players = app.MapGroup("/api/v{version:apiVersion}/players")
             .WithApiVersionSet(apiVersionSet)
             .MapToApiVersion(1, 0)
             .RequireAuthorization()
-            .WithTags("Profile & Onboarding")
-            .MapGet("/{userId:guid}", async (Guid userId, ProfileHandlers profiles, IPlayerStatsSummaryProvider stats, CancellationToken ct) =>
+            .WithTags("Profile & Onboarding");
+
+        players.MapGet("/search", async (
+                ClaimsPrincipal user,
+                [FromQuery] string? q,
+                [FromQuery] int? limit,
+                IUserAccountsContract accounts,
+                CancellationToken ct) =>
+            {
+                var query = q?.Trim() ?? string.Empty;
+                if (query.Length < 2)
+                {
+                    return Results.Ok(Array.Empty<PublicPlayerSearchResult>());
+                }
+
+                return Results.Ok(await accounts.SearchPlayersAsync(
+                    query, user.GetUserId()!.Value, limit ?? 20, ct));
+            })
+            .Produces<IReadOnlyList<PublicPlayerSearchResult>>()
+            .WithName("SearchPlayers")
+            .WithSummary("Search privacy-safe player cards by name for a team invitation");
+
+        players.MapGet("/{userId:guid}", async (Guid userId, ProfileHandlers profiles, IPlayerStatsSummaryProvider stats, CancellationToken ct) =>
                 await profiles.GetPublicProfileAsync(userId, stats, ct) is { } profile ? Results.Ok(profile) : Results.NotFound())
             .Produces<PublicPlayerProfileDto>().WithName("GetPlayerProfile").WithSummary("Privacy-safe public profile (no phone, email or exact location)");
     }

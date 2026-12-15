@@ -6,8 +6,9 @@ namespace Malabak.Modules.Booking.Infrastructure;
 
 public sealed class UpcomingBookingsReader : IUpcomingBookingsReader, IBookingActivityReader
 {
+    // Completed remains valid for match result submission: the booking job may complete it after the final whistle.
     private static readonly BookingStatus[] _slotHoldingStatuses =
-        [BookingStatus.PendingDeposit, BookingStatus.ProofSubmitted, BookingStatus.UnderReview, BookingStatus.Confirmed];
+        [BookingStatus.PendingDeposit, BookingStatus.ProofSubmitted, BookingStatus.UnderReview, BookingStatus.Confirmed, BookingStatus.Completed];
 
     private readonly BookingDbContext _dbContext;
 

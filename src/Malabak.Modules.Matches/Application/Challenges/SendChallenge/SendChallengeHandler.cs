@@ -2,6 +2,7 @@ using Malabak.Modules.Matches.Application.Common;
 using Malabak.Modules.Matches.Domain;
 using Malabak.SharedKernel;
 using Malabak.SharedKernel.Contracts;
+using Microsoft.EntityFrameworkCore;
 
 namespace Malabak.Modules.Matches.Application.Challenges.SendChallenge;
 
@@ -38,6 +39,19 @@ public sealed class SendChallengeHandler : ICommandHandler<SendChallengeCommand,
             return Result.Failure<TeamChallengeDto>(ChallengeErrors.TargetNotOpenForChallenges);
         }
 
+        var proposedEnd = command.ProposedDateUtc.AddMinutes(command.DurationMinutes);
+        var hasConflict = await _dbContext.Matches.AnyAsync(m =>
+            (m.Status == MatchStatus.Scheduled || m.Status == MatchStatus.InProgress) &&
+            (m.HomeTeamId == command.ChallengerTeamId || m.AwayTeamId == command.ChallengerTeamId ||
+             m.HomeTeamId == command.ChallengedTeamId || m.AwayTeamId == command.ChallengedTeamId) &&
+            m.ScheduledStartUtc < proposedEnd &&
+            command.ProposedDateUtc < m.ScheduledEndUtc,
+            cancellationToken);
+        if (hasConflict)
+        {
+            return Result.Failure<TeamChallengeDto>(MatchErrors.ScheduleConflict);
+        }
+
         var externalVenue = MatchMapper.ToExternalVenue(command.ExternalVenue);
         if (externalVenue.IsFailure)
         {
@@ -66,6 +80,13 @@ public sealed class SendChallengeHandler : ICommandHandler<SendChallengeCommand,
 
         var challenge = createResult.Value;
         _dbContext.TeamChallenges.Add(challenge);
+        _dbContext.ChallengeEvents.Add(ChallengeEvent.Create(
+            challenge.Id,
+            "sent",
+            command.ChallengerTeamId,
+            command.CallerPlayerId,
+            _clock.UtcNow,
+            challenge.ProposedDateUtc));
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         // Fetch team names for notification and DTO

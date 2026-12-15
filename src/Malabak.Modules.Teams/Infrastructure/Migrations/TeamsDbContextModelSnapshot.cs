@@ -23,6 +23,63 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Malabak.Modules.Teams.Domain.CaptaincyOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FromPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RespondedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ToPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeamId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_captaincy_offers_one_pending_team")
+                        .HasFilter("\"Status\" = 1 AND NOT \"IsDeleted\"");
+
+                    b.HasIndex("ToPlayerId");
+
+                    b.HasIndex("TeamId", "Status")
+                        .HasDatabaseName("IX_captaincy_offers_team_status");
+
+                    b.ToTable("captaincy_offers", "teams");
+                });
+
             modelBuilder.Entity("Malabak.Modules.Teams.Domain.Team", b =>
                 {
                     b.Property<Guid>("Id")
@@ -69,19 +126,6 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
-
-                    b.Property<string>("TacticsFormationName")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<int?>("TacticsPlayersPerSide")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("TacticsSlotsJson")
-                        .HasColumnType("jsonb");
-
-                    b.Property<DateTime?>("TacticsUpdatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Governorate")
                         .IsRequired()
@@ -165,6 +209,19 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                     b.Property<string>("SuspensionReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("TacticsFormationName")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int?>("TacticsPlayersPerSide")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TacticsSlotsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime?>("TacticsUpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -285,6 +342,71 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("fair_play_reports", "teams");
+                });
+
+            modelBuilder.Entity("Malabak.Modules.Teams.Domain.TeamInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InviteCode")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<Guid>("InvitedPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InviterPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_team_invitations_code");
+
+                    b.HasIndex("InvitedPlayerId", "Status");
+
+                    b.HasIndex("TeamId", "InvitedPlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_team_invitations_one_pending_player")
+                        .HasFilter("\"Status\" = 1 AND NOT \"IsDeleted\"");
+
+                    b.HasIndex("TeamId", "Status");
+
+                    b.ToTable("team_invitations", "teams");
                 });
 
             modelBuilder.Entity("Malabak.Modules.Teams.Domain.TeamJoinRequest", b =>

@@ -118,9 +118,25 @@ public sealed class RespondToChallengeHandler : ICommandHandler<RespondToChallen
             challenge.LinkMatch(createdMatch.Id, _clock.UtcNow);
         }
 
+        var eventType = command.Action switch
+        {
+            ChallengeResponseAction.Accept => "accepted",
+            ChallengeResponseAction.Decline => "declined",
+            ChallengeResponseAction.CounterPropose => "counter_proposed",
+            _ => "updated"
+        };
+        _dbContext.ChallengeEvents.Add(ChallengeEvent.Create(
+            challenge.Id,
+            eventType,
+            command.RespondingTeamId,
+            command.CallerPlayerId,
+            _clock.UtcNow,
+            challenge.ProposedDateUtc,
+            command.DeclineReason));
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        // Notify other team's captain on counter-propose or accept
+        // Notify the relevant captains after the challenge response is persisted.
         var otherTeamId = command.RespondingTeamId == challenge.ChallengerTeamId
             ? challenge.ChallengedTeamId
             : challenge.ChallengerTeamId;
@@ -128,14 +144,66 @@ public sealed class RespondToChallengeHandler : ICommandHandler<RespondToChallen
         var otherCaptainId = await _captaincyChecker.GetCaptainPlayerIdAsync(otherTeamId, cancellationToken);
         var respondingTeamName = await _captaincyChecker.GetTeamNameAsync(command.RespondingTeamId, cancellationToken) ?? "Opponent Team";
         var otherTeamName = await _captaincyChecker.GetTeamNameAsync(otherTeamId, cancellationToken) ?? "Your Team";
+        var respondingCaptainId = command.Action == ChallengeResponseAction.Accept
+            ? await _captaincyChecker.GetCaptainPlayerIdAsync(command.RespondingTeamId, cancellationToken)
+            : null;
 
-        if (otherCaptainId.HasValue && otherCaptainId.Value != Guid.Empty)
+        if (command.Action == ChallengeResponseAction.Accept && createdMatch is not null)
+        {
+            var matchDate = TimeZoneInfo.ConvertTimeFromUtc(createdMatch.ScheduledStartUtc, _clock.CairoTimeZone)
+                .ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            var acceptanceData = new Dictionary<string, string>
+            {
+                ["teamName"] = respondingTeamName,
+                ["opponentTeam"] = otherTeamName,
+                ["matchDate"] = matchDate,
+                ["duration"] = createdMatch.DurationMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["venueName"] = createdMatch.VenueName ?? "غير محدد",
+                ["matchId"] = createdMatch.Id.ToString("D"),
+                ["teamId"] = command.RespondingTeamId.ToString("D"),
+                ["challengeId"] = challenge.Id.ToString("D")
+            };
+
+            var acceptanceRecipients = new[] { otherCaptainId, respondingCaptainId }
+                .Where(id => id.HasValue && id.Value != Guid.Empty)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToList();
+
+            foreach (var captainId in acceptanceRecipients)
+            {
+                await _notificationPublisher.PublishAsync(
+                    new NotificationRequest(
+                        captainId,
+                        NotificationTypes.TeamChallengeAccepted,
+                        acceptanceData,
+                        $"challenge-accept:{challenge.Id}:{createdMatch.Id}"),
+                    cancellationToken);
+            }
+
+            if (otherCaptainId is { } captain && captain != Guid.Empty)
+            {
+                await _notificationPublisher.PublishAsync(
+                    new NotificationRequest(
+                        captain,
+                        NotificationTypes.MatchScheduled,
+                        new Dictionary<string, string>
+                        {
+                            ["opponentTeam"] = respondingTeamName,
+                            ["matchDate"] = matchDate,
+                            ["matchId"] = createdMatch.Id.ToString("D")
+                        },
+                        $"match-sched:{createdMatch.Id}:{captain}"),
+                    cancellationToken);
+            }
+        }
+        else if (otherCaptainId is { } captain && captain != Guid.Empty)
         {
             if (command.Action == ChallengeResponseAction.CounterPropose)
             {
                 await _notificationPublisher.PublishAsync(
                     new NotificationRequest(
-                        otherCaptainId.Value,
+                        captain,
                         NotificationTypes.TeamChallengeCountered,
                         new Dictionary<string, string>
                         {
@@ -151,7 +219,7 @@ public sealed class RespondToChallengeHandler : ICommandHandler<RespondToChallen
             {
                 await _notificationPublisher.PublishAsync(
                     new NotificationRequest(
-                        otherCaptainId.Value,
+                        captain,
                         NotificationTypes.TeamChallengeDeclined,
                         new Dictionary<string, string>
                         {
@@ -161,35 +229,6 @@ public sealed class RespondToChallengeHandler : ICommandHandler<RespondToChallen
                             ["challengeId"] = challenge.Id.ToString("D")
                         },
                         $"challenge-decline:{challenge.Id}"),
-                    cancellationToken);
-            }
-            else if (command.Action == ChallengeResponseAction.Accept && createdMatch is not null)
-            {
-                await _notificationPublisher.PublishAsync(
-                    new NotificationRequest(
-                        otherCaptainId.Value,
-                        NotificationTypes.TeamChallengeAccepted,
-                        new Dictionary<string, string>
-                        {
-                            ["teamName"] = respondingTeamName,
-                            ["matchDate"] = createdMatch.ScheduledStartUtc.ToString("yyyy-MM-dd HH:mm"),
-                            ["matchId"] = createdMatch.Id.ToString("D"),
-                            ["teamId"] = command.RespondingTeamId.ToString("D")
-                        },
-                        $"challenge-accept:{challenge.Id}:{createdMatch.Id}"),
-                    cancellationToken);
-
-                await _notificationPublisher.PublishAsync(
-                    new NotificationRequest(
-                        otherCaptainId.Value,
-                        NotificationTypes.MatchScheduled,
-                        new Dictionary<string, string>
-                        {
-                            ["opponentTeam"] = respondingTeamName,
-                            ["matchDate"] = createdMatch.ScheduledStartUtc.ToString("yyyy-MM-dd HH:mm"),
-                            ["matchId"] = createdMatch.Id.ToString("D")
-                        },
-                        $"match-sched:{createdMatch.Id}:{otherCaptainId.Value}"),
                     cancellationToken);
             }
         }

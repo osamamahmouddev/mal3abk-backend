@@ -22,6 +22,11 @@ public interface IUserAccountsContract
         Task.FromResult<IReadOnlyDictionary<Guid, PublicUserProfileSummary>>(
             new Dictionary<Guid, PublicUserProfileSummary>());
 
+    /// <summary>Privacy-safe name/avatar search used when a captain invites an existing player.</summary>
+    Task<IReadOnlyList<PublicPlayerSearchResult>> SearchPlayersAsync(
+        string query, Guid excludeUserId, int limit = 20, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<PublicPlayerSearchResult>>([]);
+
     /// <summary>Verified E.164 phone numbers for explicitly selected transactional recipients.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
@@ -50,3 +55,5 @@ public sealed record InvitedStaffAccount(
 public sealed record UserAccountSummary(Guid Id, string FullName, string? MaskedPhone, string? Email);
 
 public sealed record PublicUserProfileSummary(Guid Id, string FullName, string? AvatarUrl);
+
+public sealed record PublicPlayerSearchResult(Guid Id, string FullName, string? AvatarUrl, string? City);

@@ -60,6 +60,21 @@ public sealed class MatchBookingWatchTests
     }
 
     [Fact]
+    public async Task An_overdue_unbooked_match_is_called_off_even_if_the_deadline_was_missedAsync()
+    {
+        await using var db = NewDb();
+        var match = Add(db, _now.AddMinutes(-10));
+        await db.SaveChangesAsync();
+
+        var result = await Watch(db).RunAsync();
+
+        result.CancelledUnbooked.Should().Be(1);
+        match.Status.Should().Be(MatchStatus.Cancelled);
+        match.CancellationKind.Should().Be(MatchCancellationKind.NotBooked);
+        _sent.Published.Should().HaveCount(2).And.OnlyContain(n => n.Type == NotificationTypes.MatchCancelledNotBooked);
+    }
+
+    [Fact]
     public async Task A_booked_match_is_left_alone_whether_booked_on_Malabak_or_outsideAsync()
     {
         await using var db = NewDb();

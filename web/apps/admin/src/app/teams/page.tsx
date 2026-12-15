@@ -2,6 +2,7 @@
 
 import { TrashButton } from "@/components/TrashButton";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
 import { Page, PageHeader, Pill, ReasonModal, type ReasonRequest, SearchBox, Tabs, btnDanger, btnOutline, btnPrimary, btnSmall, card, inputClass, muted } from "@/components/ui";
@@ -336,7 +337,15 @@ function Teams({ notice }: { notice: Notice }) {
               rows={data.items}
               rowKey={(t) => t.id}
               columns={[
-                { title: "الفريق", cell: (t) => <strong>{t.name}</strong> },
+                {
+                  title: "الفريق",
+                  cell: (t) => (
+                    <Link href={`/teams/${t.id}`} className="group inline-flex items-center gap-2 text-ink hover:text-brand-red transition-colors">
+                      <strong>{t.name}</strong>
+                      <span className="text-[11px] font-semibold text-[#8A93A3] group-hover:text-brand-red">عرض التفاصيل</span>
+                    </Link>
+                  ),
+                },
                 { title: "المدينة", cell: (t) => t.city },
                 { title: "الأعضاء", cell: (t) => num(t.members) },
                 { title: "التقييم", cell: (t) => num(t.rating) },

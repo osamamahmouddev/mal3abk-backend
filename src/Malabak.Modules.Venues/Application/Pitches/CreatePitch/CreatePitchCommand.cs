@@ -11,4 +11,5 @@ public sealed record CreatePitchCommand(
     int Capacity,
     decimal? LengthMeters,
     decimal? WidthMeters,
-    IEnumerable<string>? Photos) : ICommand<Result<PitchDto>>;
+    IEnumerable<string>? Photos,
+    bool IsCovered = false) : ICommand<Result<PitchDto>>;

@@ -185,7 +185,7 @@ public sealed class CommunityIntegrationAndAuthorizationTests : IClassFixture<We
         challengeResult.Error.Code.Should().Be(ChallengeErrors.NotAuthorizedCaptain.Code);
 
         // 3. Result submission by impostor
-        var submitResultHandler = new SubmitMatchResultHandler(matchesDb, checker, new CapturingNotificationPublisher(), _clock);
+        var submitResultHandler = new SubmitMatchResultHandler(matchesDb, new HoldingBookings(), checker, new CapturingNotificationPublisher(), _clock);
         var submitResult = await submitResultHandler.HandleAsync(new SubmitMatchResultCommand(
             MatchId: Guid.NewGuid(),
             SubmittingTeamId: team.Id,
@@ -220,11 +220,11 @@ public sealed class CommunityIntegrationAndAuthorizationTests : IClassFixture<We
         checker.TeamCaptains[thirdPartyTeamId] = captainThird;
 
         var match = Match.Schedule(
-            null, teamHomeId, teamAwayId, _clock.UtcNow.AddHours(2), 60, null, null, null, null, null, _clock.UtcNow).Value;
+            null, teamHomeId, teamAwayId, _clock.UtcNow.AddHours(2), 60, null, Guid.NewGuid(), "ملعب الاختبار", Guid.NewGuid(), null, _clock.UtcNow).Value;
         matchesDb.Matches.Add(match);
         await matchesDb.SaveChangesAsync();
 
-        var submitHandler = new SubmitMatchResultHandler(matchesDb, checker, publisher, _clock);
+        var submitHandler = new SubmitMatchResultHandler(matchesDb, new HoldingBookings(), checker, publisher, _clock);
 
         // A. Third party team attempts to submit score -> Fails with NotAuthorizedCaptain
         var thirdPartyResult = await submitHandler.HandleAsync(new SubmitMatchResultCommand(
@@ -245,7 +245,7 @@ public sealed class CommunityIntegrationAndAuthorizationTests : IClassFixture<We
 
         // D. Submitting team attempts to verify its own score -> Fails with CannotVerifyOwnResult
         var recorder = new TeamMatchResultRecorder(CreateInMemoryTeamsDb(), new Glicko2RankingStrategy(), _clock);
-        var verifyHandler = new VerifyMatchResultHandler(matchesDb, checker, recorder, publisher, _clock);
+        var verifyHandler = new VerifyMatchResultHandler(matchesDb, new HoldingBookings(), checker, recorder, publisher, _clock);
 
         var selfVerify = await verifyHandler.HandleAsync(new VerifyMatchResultCommand(
             match.Id, teamHomeId, MatchVerificationAction.Confirm, null, captainHome));
@@ -481,19 +481,19 @@ public sealed class CommunityIntegrationAndAuthorizationTests : IClassFixture<We
 
         // Step 1: Match scheduled
         var match = Match.Schedule(
-            null, teamHome.Id, teamAway.Id, _clock.UtcNow.AddHours(-2), 60, null, null, null, null, null, _clock.UtcNow.AddDays(-1)).Value;
+            null, teamHome.Id, teamAway.Id, _clock.UtcNow.AddHours(-2), 60, null, Guid.NewGuid(), "ملعب الاختبار", Guid.NewGuid(), null, _clock.UtcNow.AddDays(-1)).Value;
         matchesDb.Matches.Add(match);
         await matchesDb.SaveChangesAsync();
 
         // Step 2: Home captain submits false score (3-0)
-        var submitHandler = new SubmitMatchResultHandler(matchesDb, checker, publisher, _clock);
+        var submitHandler = new SubmitMatchResultHandler(matchesDb, new HoldingBookings(), checker, publisher, _clock);
         var submitResult = await submitHandler.HandleAsync(new SubmitMatchResultCommand(
             match.Id, teamHome.Id, 3, 0, captainHome));
         submitResult.IsSuccess.Should().BeTrue();
 
         // Step 3: Away captain disputes score ("Score was 2-2, illegal goal claimed")
         var recorder = new TeamMatchResultRecorder(teamsDb, new Glicko2RankingStrategy(), _clock, publisher);
-        var verifyHandler = new VerifyMatchResultHandler(matchesDb, checker, recorder, publisher, _clock);
+        var verifyHandler = new VerifyMatchResultHandler(matchesDb, new HoldingBookings(), checker, recorder, publisher, _clock);
         var disputeResult = await verifyHandler.HandleAsync(new VerifyMatchResultCommand(
             match.Id, teamAway.Id, MatchVerificationAction.Dispute, "Match actually ended 2-2", captainAway));
         disputeResult.IsSuccess.Should().BeTrue();
@@ -541,5 +541,13 @@ public sealed class CommunityIntegrationAndAuthorizationTests : IClassFixture<We
         gizaKingsEntry.Points.Should().Be(1);
         gizaKingsEntry.Draws.Should().Be(1);
         gizaKingsEntry.MatchesPlayed.Should().Be(1);
+    }
+
+    private sealed class HoldingBookings : IBookingActivityReader
+    {
+        public Task<IReadOnlySet<Guid>> GetHoldingAsync(
+            IReadOnlyCollection<Guid> bookingIds,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlySet<Guid>>(bookingIds.ToHashSet());
     }
 }

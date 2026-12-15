@@ -103,6 +103,9 @@ public sealed class TeamInviteLinkTests
         var html = InviteLinkEndpoints.Page("BJYFLU");
 
         html.Should().Contain("malabak://app/join/BJYFLU");
+
+        var stagingHtml = InviteLinkEndpoints.Page("BJYFLU", "malabak-staging");
+        stagingHtml.Should().Contain("malabak-staging://app/join/BJYFLU");
         html.Should().NotContain("<script", "the page runs no script");
     }
 

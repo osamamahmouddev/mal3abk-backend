@@ -115,7 +115,8 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
             booking.PlatformCommission.Amount,
             booking.VenueNetAmount.Amount,
             booking.PlatformCommission.Amount,
-            booking.VenuePayAmount.Amount));
+            booking.VenuePayAmount.Amount,
+            holdDurationMinutes));
     }
 
     /// <summary>

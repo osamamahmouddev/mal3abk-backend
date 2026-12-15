@@ -6,6 +6,7 @@ using Malabak.Api.Infrastructure.Authorization;
 using Malabak.Modules.Matches.Application.Common;
 using Malabak.Modules.Matches.Application.ExternalVenues;
 using Malabak.Modules.Matches.Application.Matches.BookingWatch;
+using Malabak.Modules.Matches.Application.Matches.Attendance;
 using Malabak.Modules.Matches.Application.Matches.CancelMatch;
 using Malabak.Modules.Matches.Application.Matches.GetDisputedMatches;
 using Malabak.Modules.Matches.Application.Matches.GetMatchById;
@@ -86,6 +87,32 @@ public static class MatchEndpoints
         })
         .WithName("GetMatchById")
         .WithSummary("Get details of a specific match by ID");
+
+        matches.MapGet("/{id:guid}/attendance", async (
+            Guid id,
+            ClaimsPrincipal user,
+            IQueryHandler<GetMatchAttendanceQuery, Result<MatchAttendanceSummaryDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new GetMatchAttendanceQuery(id, user.GetUserId()!.Value), ct);
+            return ToResult(result);
+        })
+        .WithName("GetMatchAttendance")
+        .WithSummary("Get the attendance choices for active players from either team");
+
+        matches.MapPut("/{id:guid}/attendance", async (
+            Guid id,
+            ClaimsPrincipal user,
+            [FromBody] UpdateMatchAttendanceRequest request,
+            ICommandHandler<UpdateMatchAttendanceCommand, Result<MatchAttendanceSummaryDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(
+                new UpdateMatchAttendanceCommand(id, user.GetUserId()!.Value, request.Status), ct);
+            return ToResult(result);
+        })
+        .WithName("UpdateMatchAttendance")
+        .WithSummary("Set the current player's attendance before kick-off");
 
         // 4. Schedule match directly
         matches.MapPost("/schedule", async (

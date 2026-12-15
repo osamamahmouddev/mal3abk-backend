@@ -52,7 +52,9 @@ public sealed class MatchBookingWatch
         var now = _clock.UtcNow;
         var horizon = now + Horizon;
         var matches = await _dbContext.Matches
-            .Where(m => m.Status == MatchStatus.Scheduled && m.ScheduledStartUtc > now && m.ScheduledStartUtc <= horizon)
+            // Include overdue scheduled matches as well. If the worker was down or a run failed around the
+            // deadline, excluding past starts would leave the match scheduled forever and allow later actions.
+            .Where(m => m.Status == MatchStatus.Scheduled && m.ScheduledStartUtc <= horizon)
             .ToListAsync(cancellationToken);
         if (matches.Count == 0)
         {

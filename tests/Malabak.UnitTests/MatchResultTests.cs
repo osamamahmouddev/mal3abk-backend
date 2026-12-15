@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Malabak.Modules.Matches.Application.Matches.GetDisputedMatches;
+using Malabak.Modules.Matches.Application.Matches.BookingWatch;
 using Malabak.Modules.Matches.Application.Matches.SubmitResult;
 using Malabak.Modules.Matches.Application.Matches.VerifyResult;
 using Malabak.Modules.Matches.Domain;
@@ -174,16 +175,17 @@ public sealed class MatchResultTests
         var teamB = Guid.NewGuid();
         var captainA = Guid.NewGuid();
         var captainB = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
 
         mockCaptaincy.RegisterTeam(teamA, "Red Devils", captainA);
         mockCaptaincy.RegisterTeam(teamB, "White Knights", captainB);
 
         var match = Match.Schedule(
-            null, teamA, teamB, _clock.UtcNow.AddHours(-1), 60, null, null, null, null, null, _clock.UtcNow.AddHours(-2)).Value;
+            null, teamA, teamB, _clock.UtcNow.AddHours(-1), 60, null, Guid.NewGuid(), "ملعب الاختبار", bookingId, null, _clock.UtcNow.AddHours(-2)).Value;
         db.Matches.Add(match);
         await db.SaveChangesAsync();
 
-        var handler = new SubmitMatchResultHandler(db, mockCaptaincy, mockNotifications, _clock);
+        var handler = new SubmitMatchResultHandler(db, new HoldingBookings(), mockCaptaincy, mockNotifications, _clock);
 
         var cmd = new SubmitMatchResultCommand(match.Id, teamA, 2, 1, captainA);
         var res = await handler.HandleAsync(cmd);
@@ -200,6 +202,40 @@ public sealed class MatchResultTests
     }
 
     [Fact]
+    public async Task SubmitMatchResultHandler_ShouldRejectAnUnbookedMatchAsync()
+    {
+        using var db = CreateInMemoryDb();
+        var mockCaptaincy = new FakeCaptaincyChecker();
+        var mockNotifications = new FakeNotificationPublisher();
+        var teamA = Guid.NewGuid();
+        var teamB = Guid.NewGuid();
+        var captainA = Guid.NewGuid();
+        mockCaptaincy.RegisterTeam(teamA, "Red Devils", captainA);
+        mockCaptaincy.RegisterTeam(teamB, "White Knights", Guid.NewGuid());
+
+        var match = Match.Schedule(
+            null, teamA, teamB, _clock.UtcNow.AddHours(-1), 60, null, null, null, null, null, _clock.UtcNow.AddHours(-2)).Value;
+        db.Matches.Add(match);
+        await db.SaveChangesAsync();
+
+        var handler = new SubmitMatchResultHandler(db, new HoldingBookings(), mockCaptaincy, mockNotifications, _clock);
+
+        var result = await handler.HandleAsync(new SubmitMatchResultCommand(match.Id, teamA, 2, 1, captainA));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Error.Code.Should().Be(MatchErrors.VenueNotBooked.Code);
+        match.ResultStatus.Should().Be(ResultVerificationStatus.None);
+    }
+
+    private sealed class HoldingBookings : IBookingActivityReader
+    {
+        public Task<IReadOnlySet<Guid>> GetHoldingAsync(
+            IReadOnlyCollection<Guid> bookingIds,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlySet<Guid>>(bookingIds.ToHashSet());
+    }
+
+    [Fact]
     public async Task VerifyMatchResultHandler_WhenConfirmed_ShouldUpdateStatsAndNotifyCaptainsAsync()
     {
         using var db = CreateInMemoryDb();
@@ -211,17 +247,18 @@ public sealed class MatchResultTests
         var teamB = Guid.NewGuid();
         var captainA = Guid.NewGuid();
         var captainB = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
 
         mockCaptaincy.RegisterTeam(teamA, "Red Devils", captainA);
         mockCaptaincy.RegisterTeam(teamB, "White Knights", captainB);
 
         var match = Match.Schedule(
-            null, teamA, teamB, _clock.UtcNow.AddHours(-1), 60, null, null, null, null, null, _clock.UtcNow.AddHours(-2)).Value;
+            null, teamA, teamB, _clock.UtcNow.AddHours(-1), 60, null, Guid.NewGuid(), "ملعب الاختبار", bookingId, null, _clock.UtcNow.AddHours(-2)).Value;
         match.SubmitResult(3, 1, teamA, captainA, _clock.UtcNow);
         db.Matches.Add(match);
         await db.SaveChangesAsync();
 
-        var handler = new VerifyMatchResultHandler(db, mockCaptaincy, mockRecorder, mockNotifications, _clock);
+        var handler = new VerifyMatchResultHandler(db, new HoldingBookings(), mockCaptaincy, mockRecorder, mockNotifications, _clock);
 
         var cmd = new VerifyMatchResultCommand(match.Id, teamB, MatchVerificationAction.Confirm, null, captainB);
         var res = await handler.HandleAsync(cmd);
@@ -255,17 +292,18 @@ public sealed class MatchResultTests
         var teamB = Guid.NewGuid();
         var captainA = Guid.NewGuid();
         var captainB = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
 
         mockCaptaincy.RegisterTeam(teamA, "Red Devils", captainA);
         mockCaptaincy.RegisterTeam(teamB, "White Knights", captainB);
 
         var match = Match.Schedule(
-            null, teamA, teamB, _clock.UtcNow.AddHours(-1), 60, null, null, null, null, null, _clock.UtcNow.AddHours(-2)).Value;
+            null, teamA, teamB, _clock.UtcNow.AddHours(-1), 60, null, Guid.NewGuid(), "ملعب الاختبار", bookingId, null, _clock.UtcNow.AddHours(-2)).Value;
         match.SubmitResult(2, 0, teamA, captainA, _clock.UtcNow);
         db.Matches.Add(match);
         await db.SaveChangesAsync();
 
-        var handler = new VerifyMatchResultHandler(db, mockCaptaincy, mockRecorder, mockNotifications, _clock);
+        var handler = new VerifyMatchResultHandler(db, new HoldingBookings(), mockCaptaincy, mockRecorder, mockNotifications, _clock);
 
         var cmd = new VerifyMatchResultCommand(
             match.Id,

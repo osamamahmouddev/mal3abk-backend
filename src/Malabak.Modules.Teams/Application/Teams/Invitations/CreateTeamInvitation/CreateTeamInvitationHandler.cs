@@ -54,23 +54,54 @@ public sealed class CreateTeamInvitationHandler : ICommandHandler<CreateTeamInvi
             return Result.Failure<TeamInvitationDto>(TeamErrors.InviteCodeUnavailable);
         }
 
-        if (_notificationPublisher is not null && command.InvitedPlayerId.HasValue && command.InvitedPlayerId.Value != Guid.Empty)
+        TeamInvitation? targetedInvitation = null;
+        if (command.InvitedPlayerId is { } invitedPlayerId && invitedPlayerId != Guid.Empty)
         {
-            await _notificationPublisher.PublishAsync(
-                new NotificationRequest(
-                    command.InvitedPlayerId.Value,
-                    NotificationTypes.TeamInvitationReceived,
-                    new Dictionary<string, string>
-                    {
-                        ["teamName"] = team.Name,
-                        ["teamId"] = team.Id.ToString("D"),
-                        ["inviteCode"] = team.InviteCode
-                    },
-                    $"team-invitation:{team.Id}:{command.InvitedPlayerId.Value}"),
+            var now = _clock.UtcNow;
+            var existing = await _dbContext.TeamInvitations.FirstOrDefaultAsync(
+                x => x.TeamId == team.Id && x.InvitedPlayerId == invitedPlayerId && x.Status == TeamInvitationStatus.Pending,
                 cancellationToken);
+            existing?.Cancel(now);
+            var targetedCode = await GenerateTargetedCodeAsync(cancellationToken);
+            targetedInvitation = TeamInvitation.Create(
+                team.Id, command.RequestingPlayerId, invitedPlayerId, targetedCode,
+                team.InviteCodeExpiresAtUtc ?? now.AddDays(7), now);
+            _dbContext.TeamInvitations.Add(targetedInvitation);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (_notificationPublisher is not null)
+            {
+                await _notificationPublisher.PublishAsync(
+                    new NotificationRequest(
+                        invitedPlayerId,
+                        NotificationTypes.TeamInvitationReceived,
+                        new Dictionary<string, string>
+                        {
+                            ["teamName"] = team.Name,
+                            ["teamId"] = team.Id.ToString("D"),
+                        ["inviteCode"] = targetedInvitation.InviteCode
+                        },
+                        $"team-invitation:{team.Id}:{invitedPlayerId}"),
+                    cancellationToken);
+            }
         }
 
-        return Result.Success(new TeamInvitationDto(team.Id, team.InviteCode, team.InviteCodeExpiresAtUtc));
+        return Result.Success(new TeamInvitationDto(
+            team.Id,
+            targetedInvitation?.InviteCode ?? team.InviteCode,
+            targetedInvitation?.ExpiresAtUtc ?? team.InviteCodeExpiresAtUtc,
+            targetedInvitation?.Id));
+    }
+
+    private async Task<string> GenerateTargetedCodeAsync(CancellationToken cancellationToken)
+    {
+        var code = _inviteCodeGenerator.GenerateCode();
+        while (await _dbContext.Teams.IgnoreQueryFilters().AnyAsync(x => x.InviteCode == code, cancellationToken)
+            || await _dbContext.TeamInvitations.IgnoreQueryFilters().AnyAsync(x => x.InviteCode == code, cancellationToken))
+        {
+            code = _inviteCodeGenerator.GenerateCode();
+        }
+
+        return code;
     }
 
     private async Task<Result<Team>> TryRotateAsync(CreateTeamInvitationCommand command, CancellationToken cancellationToken)

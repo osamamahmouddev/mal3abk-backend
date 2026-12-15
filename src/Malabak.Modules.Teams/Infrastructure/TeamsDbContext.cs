@@ -15,6 +15,8 @@ public sealed class TeamsDbContext : BaseDbContext, ITeamsDbContext
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<TeamJoinRequest> TeamJoinRequests => Set<TeamJoinRequest>();
     public DbSet<TeamFairPlayReport> FairPlayReports => Set<TeamFairPlayReport>();
+    public DbSet<CaptaincyOffer> CaptaincyOffers => Set<CaptaincyOffer>();
+    public DbSet<TeamInvitation> TeamInvitations => Set<TeamInvitation>();
 
     public TeamsDbContext(
         DbContextOptions<TeamsDbContext> options,

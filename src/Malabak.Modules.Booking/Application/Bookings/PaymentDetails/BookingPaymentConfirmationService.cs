@@ -10,7 +10,8 @@ namespace Malabak.Modules.Booking.Application.Bookings.PaymentDetails;
 public sealed class BookingPaymentConfirmationService :
     IBookingPaymentConfirmationContract,
     IBookingPaymentDetailsProvider,
-    IBookingMatchReceiptProvider
+    IBookingMatchReceiptProvider,
+    IBookingMatchLinkValidator
 {
     private readonly IBookingDbContext _dbContext;
     private readonly IClock _clock;
@@ -58,6 +59,46 @@ public sealed class BookingPaymentConfirmationService :
             booking.TotalPrice.Currency,
             booking.Status.ToString(),
             booking.IsCommissionPaid));
+    }
+
+    public async Task<Result<BookingMatchLinkDetails>> ValidateForMatchAsync(
+        Guid bookingId,
+        Guid playerId,
+        Guid venueId,
+        Guid pitchId,
+        DateTime startUtc,
+        DateTime endUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var booking = await _dbContext.Bookings.AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == bookingId && !b.IsDeleted, cancellationToken);
+
+        var validStatuses = new[]
+        {
+            BookingStatus.PendingDeposit,
+            BookingStatus.ProofSubmitted,
+            BookingStatus.UnderReview,
+            BookingStatus.Confirmed,
+            BookingStatus.Completed
+        };
+
+        if (booking is null || booking.PlayerId != playerId || !validStatuses.Contains(booking.Status)
+            || booking.VenueId != venueId || booking.PitchId != pitchId
+            || booking.StartUtc != startUtc || booking.EndUtc != endUtc)
+        {
+            return Result.Failure<BookingMatchLinkDetails>(Error.Validation(
+                "Match.InvalidBooking",
+                "The booking must belong to the caller and match the venue, pitch and match time."));
+        }
+
+        return Result.Success(new BookingMatchLinkDetails(
+            booking.Id,
+            booking.PlayerId,
+            booking.VenueId,
+            booking.PitchId,
+            booking.StartUtc,
+            booking.EndUtc,
+            booking.Status.ToString()));
     }
 
     public async Task<Result<MatchBookingReceiptDetails>> GetMatchBookingReceiptAsync(

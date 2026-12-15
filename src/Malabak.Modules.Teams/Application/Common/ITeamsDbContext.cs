@@ -11,6 +11,8 @@ public interface ITeamsDbContext
     DbSet<TeamMember> TeamMembers { get; }
     DbSet<TeamJoinRequest> TeamJoinRequests { get; }
     DbSet<TeamFairPlayReport> FairPlayReports { get; }
+    DbSet<CaptaincyOffer> CaptaincyOffers { get; }
+    DbSet<TeamInvitation> TeamInvitations { get; }
     DatabaseFacade Database { get; }
     ChangeTracker ChangeTracker { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

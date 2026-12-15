@@ -29,16 +29,34 @@ public sealed class PreviewTeamInvitationHandler : IQueryHandler<PreviewTeamInvi
             return Result.Failure<TeamInvitePreviewDto>(TeamErrors.InvalidInviteCode);
         }
 
+        var targetedInvitation = await _dbContext.TeamInvitations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.InviteCode == code && x.Status == TeamInvitationStatus.Pending, cancellationToken);
+        if (targetedInvitation is not null)
+        {
+            if (targetedInvitation.ExpiresAtUtc <= _clock.UtcNow)
+            {
+                return Result.Failure<TeamInvitePreviewDto>(TeamErrors.InvitationExpired);
+            }
+
+            if (targetedInvitation.InvitedPlayerId != query.PlayerId)
+            {
+                return Result.Failure<TeamInvitePreviewDto>(TeamErrors.InvitationNotForPlayer);
+            }
+        }
+
         var team = await _dbContext.Teams
             .AsNoTracking()
             .Include(t => t.Members)
-            .FirstOrDefaultAsync(t => t.InviteCode == code, cancellationToken);
+            .FirstOrDefaultAsync(t => targetedInvitation != null
+                ? t.Id == targetedInvitation.TeamId
+                : t.InviteCode == code, cancellationToken);
         if (team is null || team.IsSuspended)
         {
             return Result.Failure<TeamInvitePreviewDto>(TeamErrors.InvalidInviteCode);
         }
 
-        if (team.InviteCodeExpiresAtUtc is { } expires && expires < _clock.UtcNow)
+        if (targetedInvitation is null && team.InviteCodeExpiresAtUtc is { } expires && expires < _clock.UtcNow)
         {
             return Result.Failure<TeamInvitePreviewDto>(TeamErrors.InviteCodeExpired);
         }
@@ -46,7 +64,7 @@ public sealed class PreviewTeamInvitationHandler : IQueryHandler<PreviewTeamInvi
         var active = team.Members.Where(m => m.IsActive).ToList();
         return Result.Success(new TeamInvitePreviewDto(
             team.Id, team.Name, team.LogoUrl, team.City, team.Governorate, team.District,
-            active.Count, Team.MaxTeamMembers, team.InviteCodeExpiresAtUtc,
+            active.Count, Team.MaxTeamMembers, targetedInvitation?.ExpiresAtUtc ?? team.InviteCodeExpiresAtUtc,
             active.Exists(m => m.PlayerId == query.PlayerId)));
     }
 }

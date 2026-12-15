@@ -28,6 +28,10 @@ public sealed record TeamSummaryDto(
     bool IsOpenForChallenges,
     TeamRole? MyRole = null);
 
+public sealed record TeamNameAvailabilityDto(
+    bool IsAvailable,
+    string? Reason = null);
+
 public sealed record TeamDetailDto(
     Guid Id,
     string Name,
@@ -57,7 +61,26 @@ public sealed record TeamDetailDto(
 public sealed record TeamInvitationDto(
     Guid TeamId,
     string InviteCode,
-    DateTime? ExpiresAtUtc);
+    DateTime? ExpiresAtUtc,
+    Guid? InvitationId = null);
+
+public sealed record PendingTeamInvitationDto(
+    Guid Id,
+    Guid TeamId,
+    Guid InvitedPlayerId,
+    string? InvitedPlayerName,
+    string? InvitedPlayerAvatarUrl,
+    DateTime CreatedAtUtc,
+    DateTime ExpiresAtUtc);
+
+public sealed record CaptaincyOfferDto(
+    Guid Id,
+    Guid TeamId,
+    Guid FromPlayerId,
+    Guid ToPlayerId,
+    CaptaincyOfferStatus Status,
+    DateTime ExpiresAtUtc,
+    DateTime CreatedAtUtc);
 
 public sealed record TeamDiscoveryDto(
     Guid Id,

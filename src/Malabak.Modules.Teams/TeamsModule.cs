@@ -1,8 +1,11 @@
 using Malabak.Modules.Teams.Application.Common;
 using Malabak.Modules.Teams.Application.Teams.CreateTeam;
+using Malabak.Modules.Teams.Application.Teams.Queries.CheckTeamNameAvailability;
 using Malabak.Modules.Teams.Application.Teams.Invitations.AcceptTeamInvitation;
 using Malabak.Modules.Teams.Application.Teams.Invitations.CreateTeamInvitation;
 using Malabak.Modules.Teams.Application.Teams.Invitations.PreviewTeamInvitation;
+using Malabak.Modules.Teams.Application.Teams.Invitations.GetPendingTeamInvitations;
+using Malabak.Modules.Teams.Application.Teams.Invitations.CancelTeamInvitation;
 using Malabak.Modules.Teams.Application.Teams.JoinRequests.ApproveJoinRequest;
 using Malabak.Modules.Teams.Application.Teams.JoinRequests.DeclineJoinRequest;
 using Malabak.Modules.Teams.Application.Teams.JoinRequests.GetTeamJoinRequests;
@@ -10,6 +13,7 @@ using Malabak.Modules.Teams.Application.Teams.JoinRequests.RequestToJoinTeam;
 using Malabak.Modules.Teams.Application.Teams.Members.LeaveTeam;
 using Malabak.Modules.Teams.Application.Teams.Members.RemoveTeamMember;
 using Malabak.Modules.Teams.Application.Teams.Members.TransferCaptaincy;
+using Malabak.Modules.Teams.Application.Teams.Members.CaptaincyOffers;
 using Malabak.Modules.Teams.Application.Teams.Members.UpdateMemberRole;
 using Malabak.Modules.Teams.Application.Teams.Queries.DiscoverTeams;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetMyTeams;
@@ -49,11 +53,17 @@ public static class TeamsModule
 
         // Commands
         services.AddScoped<ICommandHandler<CreateTeamCommand, Result<TeamDetailDto>>, CreateTeamHandler>();
+        services.AddScoped<IQueryHandler<CheckTeamNameAvailabilityQuery, Result<TeamNameAvailabilityDto>>, CheckTeamNameAvailabilityHandler>();
         services.AddScoped<ICommandHandler<CreateTeamInvitationCommand, Result<TeamInvitationDto>>, CreateTeamInvitationHandler>();
         services.AddScoped<ICommandHandler<AcceptTeamInvitationCommand, Result<TeamDetailDto>>, AcceptTeamInvitationHandler>();
         services.AddScoped<IQueryHandler<PreviewTeamInvitationQuery, Result<TeamInvitePreviewDto>>, PreviewTeamInvitationHandler>();
+        services.AddScoped<IQueryHandler<GetPendingTeamInvitationsQuery, Result<IReadOnlyList<PendingTeamInvitationDto>>>, GetPendingTeamInvitationsHandler>();
+        services.AddScoped<ICommandHandler<CancelTeamInvitationCommand, Result>, CancelTeamInvitationHandler>();
         services.AddScoped<ICommandHandler<RemoveTeamMemberCommand, Result>, RemoveTeamMemberHandler>();
         services.AddScoped<ICommandHandler<TransferCaptaincyCommand, Result>, TransferCaptaincyHandler>();
+        services.AddScoped<ICommandHandler<CreateCaptaincyOfferCommand, Result<CaptaincyOfferDto>>, CreateCaptaincyOfferHandler>();
+        services.AddScoped<ICommandHandler<RespondCaptaincyOfferCommand, Result<CaptaincyOfferDto>>, RespondCaptaincyOfferHandler>();
+        services.AddScoped<ICommandHandler<CancelCaptaincyOfferCommand, Result>, CancelCaptaincyOfferHandler>();
         services.AddScoped<ICommandHandler<UpdateMemberRoleCommand, Result>, UpdateMemberRoleHandler>();
         services.AddScoped<ICommandHandler<RequestToJoinTeamCommand, Result<TeamJoinRequestDto>>, RequestToJoinTeamHandler>();
         services.AddScoped<ICommandHandler<ApproveJoinRequestCommand, Result>, ApproveJoinRequestHandler>();
@@ -73,6 +83,7 @@ public static class TeamsModule
         services.AddScoped<IQueryHandler<GetTeamProfileQuery, Result<TeamProfileDto>>, GetTeamProfileHandler>();
         services.AddScoped<IQueryHandler<GetTeamStatsQuery, Result<TeamStatsDto>>, GetTeamStatsHandler>();
         services.AddScoped<IQueryHandler<GetTeamJoinRequestsQuery, Result<IReadOnlyList<TeamJoinRequestDto>>>, GetTeamJoinRequestsHandler>();
+        services.AddScoped<IQueryHandler<GetPendingCaptaincyOfferQuery, Result<CaptaincyOfferDto?>>, GetPendingCaptaincyOfferHandler>();
         services.AddScoped<IQueryHandler<Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardQuery, Result<PagedList<TeamLeaderboardEntryDto>>>, Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardHandler>();
         services.AddScoped<IQueryHandler<Application.Teams.FairPlay.GetReports.GetFairPlayReportsQuery, Result<PagedList<FairPlayReportDto>>>, Application.Teams.FairPlay.GetReports.GetFairPlayReportsHandler>();
 

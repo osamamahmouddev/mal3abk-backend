@@ -12,7 +12,7 @@ public interface IUpcomingBookingsReader
         IReadOnlyCollection<Guid> pitchIds, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Which of the given bookings still hold their slot (pending, under review or confirmed).</summary>
+/// <summary>Which of the given bookings hold their slot, including a booking completed after its match ended.</summary>
 public interface IBookingActivityReader
 {
     Task<IReadOnlySet<Guid>> GetHoldingAsync(IReadOnlyCollection<Guid> bookingIds, CancellationToken cancellationToken = default);

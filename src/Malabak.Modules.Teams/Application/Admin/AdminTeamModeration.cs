@@ -25,13 +25,171 @@ public sealed class AdminTeamModerationService
     private readonly INotificationPublisher _notifications;
     private readonly IAuditLog _audit;
     private readonly IClock _clock;
+    private readonly IUserAccountsContract? _accounts;
 
-    public AdminTeamModerationService(ITeamsDbContext dbContext, INotificationPublisher notifications, IAuditLog audit, IClock clock)
+    public AdminTeamModerationService(
+        ITeamsDbContext dbContext,
+        INotificationPublisher notifications,
+        IAuditLog audit,
+        IClock clock,
+        IUserAccountsContract? accounts = null)
     {
         _dbContext = dbContext;
         _notifications = notifications;
         _audit = audit;
         _clock = clock;
+        _accounts = accounts;
+    }
+
+    public async Task<Result<AdminTeamDetails>> GetDetailsAsync(Guid teamId, CancellationToken cancellationToken = default)
+    {
+        var team = await _dbContext.Teams.AsNoTracking().FirstOrDefaultAsync(t => t.Id == teamId, cancellationToken);
+        if (team is null)
+        {
+            return Result.Failure<AdminTeamDetails>(TeamErrors.NotFound);
+        }
+
+        var members = await _dbContext.TeamMembers.AsNoTracking()
+            .Where(member => member.TeamId == teamId && member.IsActive)
+            .OrderBy(member => member.Role).ThenBy(member => member.JoinedAtUtc)
+            .Select(member => new
+            {
+                member.Id,
+                member.PlayerId,
+                member.Role,
+                member.JerseyNumber,
+                member.Position,
+                member.JoinedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+
+        var joinRequests = await _dbContext.TeamJoinRequests.AsNoTracking()
+            .Where(request => request.TeamId == teamId)
+            .OrderByDescending(request => request.CreatedAtUtc)
+            .Take(50)
+            .Select(request => new
+            {
+                request.Id,
+                request.PlayerId,
+                request.Message,
+                request.Status,
+                request.CreatedAtUtc,
+                request.ReviewedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+        var pendingJoinRequestsCount = await _dbContext.TeamJoinRequests.AsNoTracking()
+            .CountAsync(request => request.TeamId == teamId && request.Status == JoinRequestStatus.Pending, cancellationToken);
+
+        var reports = await _dbContext.FairPlayReports.AsNoTracking()
+            .Where(report => report.ReportedTeamId == teamId)
+            .OrderByDescending(report => report.CreatedAtUtc)
+            .Take(50)
+            .Select(report => new
+            {
+                report.Id,
+                report.ReporterTeamId,
+                report.ReporterPlayerId,
+                report.MatchId,
+                report.Category,
+                report.Description,
+                report.Status,
+                report.PenaltyType,
+                report.PointsDeducted,
+                report.AdminDecisionNotes,
+                report.AppealReason,
+                report.CreatedAtUtc,
+                report.AdminReviewedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+        var reportsCount = await _dbContext.FairPlayReports.AsNoTracking()
+            .CountAsync(report => report.ReportedTeamId == teamId, cancellationToken);
+
+        var playerIds = members.Select(member => member.PlayerId)
+            .Concat(joinRequests.Select(request => request.PlayerId))
+            .Append(team.CaptainId)
+            .Distinct()
+            .ToArray();
+        var profiles = playerIds.Length == 0 || _accounts is null
+            ? new Dictionary<Guid, PublicUserProfileSummary>()
+            : new Dictionary<Guid, PublicUserProfileSummary>(await _accounts.GetPublicProfilesAsync(playerIds, cancellationToken));
+
+        var reporterTeamIds = reports.Select(report => report.ReporterTeamId).Distinct().ToArray();
+        var reporterTeamNames = reporterTeamIds.Length == 0
+            ? new Dictionary<Guid, string>()
+            : await _dbContext.Teams.AsNoTracking()
+                .Where(currentTeam => reporterTeamIds.Contains(currentTeam.Id))
+                .ToDictionaryAsync(currentTeam => currentTeam.Id, currentTeam => currentTeam.Name, cancellationToken);
+
+        string PlayerName(Guid playerId) => profiles.GetValueOrDefault(playerId)?.FullName ?? "مستخدم غير معروف";
+
+        var detail = new AdminTeamDetails(
+            team.Id,
+            team.Name,
+            team.Slug,
+            team.Description,
+            team.LogoUrl,
+            team.CoverUrl,
+            team.City,
+            team.Governorate,
+            team.District,
+            team.CaptainId,
+            PlayerName(team.CaptainId),
+            team.IsPublic,
+            team.IsRecruiting,
+            team.IsOpenForChallenges,
+            team.IsSuspended,
+            team.SuspensionReason,
+            team.SuspendedAtUtc,
+            team.Rating,
+            team.RatingDeviation,
+            team.MatchesPlayed,
+            team.Wins,
+            team.Draws,
+            team.Losses,
+            team.GoalsFor,
+            team.GoalsAgainst,
+            team.TacticsFormationName,
+            team.TacticsPlayersPerSide,
+            team.TacticsUpdatedAtUtc,
+            team.CreatedAtUtc,
+            team.UpdatedAtUtc,
+            members.Count,
+            pendingJoinRequestsCount,
+            reportsCount,
+            members.Select(member => new AdminTeamMemberDetails(
+                member.Id,
+                member.PlayerId,
+                PlayerName(member.PlayerId),
+                profiles.GetValueOrDefault(member.PlayerId)?.AvatarUrl,
+                member.Role,
+                member.JerseyNumber,
+                member.Position,
+                member.JoinedAtUtc)).ToList(),
+            joinRequests.Select(request => new AdminTeamJoinRequestDetails(
+                request.Id,
+                request.PlayerId,
+                PlayerName(request.PlayerId),
+                request.Message,
+                request.Status,
+                request.CreatedAtUtc,
+                request.ReviewedAtUtc)).ToList(),
+            reports.Select(report => new AdminTeamReportDetails(
+                report.Id,
+                report.ReporterTeamId,
+                reporterTeamNames.GetValueOrDefault(report.ReporterTeamId),
+                report.ReporterPlayerId,
+                report.MatchId,
+                report.Category,
+                report.Description,
+                report.Status,
+                report.PenaltyType,
+                report.PointsDeducted,
+                report.AdminDecisionNotes,
+                report.AppealReason,
+                report.CreatedAtUtc,
+                report.AdminReviewedAtUtc)).ToList());
+
+        return Result.Success(detail);
     }
 
     public async Task<Result<AdminTeamPage>> SearchAsync(string? query, bool? suspended, int page, int pageSize, CancellationToken cancellationToken = default)

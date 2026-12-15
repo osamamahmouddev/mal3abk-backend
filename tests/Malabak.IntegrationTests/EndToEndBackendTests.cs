@@ -191,6 +191,8 @@ public sealed class EndToEndBackendTests : IClassFixture<BookingApiFactory>
         var (player1Id, player1Client) = await _factory.CreatePlayerAsync();
         var (_, player2Client) = await _factory.CreatePlayerAsync();
         var (player3Id, player3Client) = await _factory.CreatePlayerAsync();
+        var (_, adminClient) = await _factory.CreateAdminAsync();
+        var (_, venueId, pitchId, _) = await _factory.CreateVenueOwnerAsync();
 
         var unique = Guid.NewGuid().ToString("N")[..6];
         var team1Name = $"فرسان القاهرة {unique}";
@@ -291,14 +293,28 @@ public sealed class EndToEndBackendTests : IClassFixture<BookingApiFactory>
 
         // 8. Teams schedule the match
         var matchDate = NextSlotUtc();
+        var booking = new BookingBuilder()
+            .ForPlayer(player1Id)
+            .ForVenue(venueId)
+            .ForPitch(pitchId)
+            .WithTimeSlot(matchDate, matchDate.AddHours(1))
+            .WithPrice(300m, 100m)
+            .Build();
+        booking.SubmitProof(Guid.NewGuid(), player1Id.ToString("D"), DateTime.UtcNow).IsSuccess.Should().BeTrue();
+        await _factory.SaveBookingAsync(booking);
+        var bookingReviewRes = await adminClient.PostAsJsonAsync(
+            $"/api/v1/admin/bookings/{booking.Id}/review-deposit",
+            new { approved = true });
+        bookingReviewRes.StatusCode.Should().Be(HttpStatusCode.NoContent, await bookingReviewRes.Content.ReadAsStringAsync());
+
         var schedReq = new ScheduleMatchRequest(
             AwayTeamId: team2Id,
             ScheduledStartUtc: matchDate,
             DurationMinutes: 60,
-            PitchId: null,
-            VenueId: null,
-            VenueName: "ملعب النجوم",
-            BookingId: null,
+            PitchId: pitchId,
+            VenueId: venueId,
+            VenueName: "Test Club",
+            BookingId: booking.Id,
             Notes: "مباراة رسمية ضمن التحدي");
 
         var matchRes = await player1Client.PostAsJsonAsync($"/api/v1/matches/schedule?homeTeamId={team1Id}", schedReq);
@@ -335,9 +351,10 @@ public sealed class EndToEndBackendTests : IClassFixture<BookingApiFactory>
     [Fact]
     public async Task E2E_04_MatchDispute_AdminModerationAndResolutionAsync()
     {
-        var (_, player1Client) = await _factory.CreatePlayerAsync();
+        var (player1Id, player1Client) = await _factory.CreatePlayerAsync();
         var (_, player2Client) = await _factory.CreatePlayerAsync();
         var (_, adminClient) = await _factory.CreateAdminAsync();
+        var (_, venueId, pitchId, _) = await _factory.CreateVenueOwnerAsync();
 
         var unique = Guid.NewGuid().ToString("N")[..6];
 
@@ -352,11 +369,28 @@ public sealed class EndToEndBackendTests : IClassFixture<BookingApiFactory>
 
         // Schedule match
         var matchDate = NextSlotUtc();
+        var booking = new BookingBuilder()
+            .ForPlayer(player1Id)
+            .ForVenue(venueId)
+            .ForPitch(pitchId)
+            .WithTimeSlot(matchDate, matchDate.AddHours(1))
+            .WithPrice(300m, 100m)
+            .Build();
+        booking.SubmitProof(Guid.NewGuid(), booking.PlayerId.ToString("D"), DateTime.UtcNow).IsSuccess.Should().BeTrue();
+        await _factory.SaveBookingAsync(booking);
+        var bookingReviewRes = await adminClient.PostAsJsonAsync(
+            $"/api/v1/admin/bookings/{booking.Id}/review-deposit",
+            new { approved = true });
+        bookingReviewRes.StatusCode.Should().Be(HttpStatusCode.NoContent, await bookingReviewRes.Content.ReadAsStringAsync());
+
         var matchRes = await player1Client.PostAsJsonAsync($"/api/v1/matches/schedule?homeTeamId={team1.Id}", new ScheduleMatchRequest(
             AwayTeamId: team2.Id,
             ScheduledStartUtc: matchDate,
             DurationMinutes: 60,
-            VenueName: "ستاد المعادي"));
+            PitchId: pitchId,
+            VenueId: venueId,
+            VenueName: "Test Club",
+            BookingId: booking.Id));
         var match = (await matchRes.Content.ReadFromJsonAsync<MatchDto>())!;
 
         // Home team submits result 5 - 0
