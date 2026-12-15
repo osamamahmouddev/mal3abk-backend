@@ -78,7 +78,7 @@ public sealed class CreateTeamInvitationHandler : ICommandHandler<CreateTeamInvi
                         {
                             ["teamName"] = team.Name,
                             ["teamId"] = team.Id.ToString("D"),
-                        ["inviteCode"] = targetedInvitation.InviteCode
+                            ["inviteCode"] = targetedInvitation.InviteCode
                         },
                         $"team-invitation:{team.Id}:{invitedPlayerId}"),
                     cancellationToken);

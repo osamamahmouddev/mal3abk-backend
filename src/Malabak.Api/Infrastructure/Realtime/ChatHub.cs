@@ -53,8 +53,8 @@ public sealed class ChatHub : Hub<IChatHubClient>
 
     // Presence is deliberately ephemeral: it is only a hint for the open direct-chat screen and is never persisted.
     // The room is still authoritative for messages and notifications.
-    private static readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, DirectPresence>> DirectPresenceByRoom = new();
-    private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, byte>> RoomsByConnection = new();
+    private static readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, DirectPresence>> _directPresenceByRoom = new();
+    private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, byte>> _roomsByConnection = new();
 
     private readonly CommunityDbContext _dbContext;
     private readonly ITeamMembershipChecker _membershipChecker;
@@ -88,7 +88,7 @@ public sealed class ChatHub : Hub<IChatHubClient>
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        if (RoomsByConnection.TryRemove(Context.ConnectionId, out var rooms))
+        if (_roomsByConnection.TryRemove(Context.ConnectionId, out var rooms))
         {
             foreach (var roomId in rooms.Keys)
             {
@@ -161,7 +161,7 @@ public sealed class ChatHub : Hub<IChatHubClient>
         }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroupName(roomId.Value));
-        var roomPresence = DirectPresenceByRoom.GetOrAdd(roomId.Value, static _ => new ConcurrentDictionary<string, DirectPresence>());
+        var roomPresence = _directPresenceByRoom.GetOrAdd(roomId.Value, static _ => new ConcurrentDictionary<string, DirectPresence>());
         var existing = roomPresence.Values
             .Where(p => p.UserId != userId)
             .GroupBy(p => (p.UserId, p.TeamId))
@@ -173,7 +173,7 @@ public sealed class ChatHub : Hub<IChatHubClient>
         }
 
         roomPresence[Context.ConnectionId] = new DirectPresence(userId, teamId);
-        RoomsByConnection.GetOrAdd(Context.ConnectionId, static _ => new ConcurrentDictionary<Guid, byte>())[roomId.Value] = 0;
+        _roomsByConnection.GetOrAdd(Context.ConnectionId, static _ => new ConcurrentDictionary<Guid, byte>())[roomId.Value] = 0;
         await Clients.GroupExcept(RoomGroupName(roomId.Value), Context.ConnectionId)
             .ChatPresenceChanged(new ChatPresenceNotification(roomId.Value, userId, teamId, true));
     }
@@ -191,7 +191,7 @@ public sealed class ChatHub : Hub<IChatHubClient>
 
     private async Task RemoveDirectPresenceAsync(Guid roomId)
     {
-        if (!DirectPresenceByRoom.TryGetValue(roomId, out var roomPresence)
+        if (!_directPresenceByRoom.TryGetValue(roomId, out var roomPresence)
             || !roomPresence.TryRemove(Context.ConnectionId, out var presence))
         {
             return;
@@ -199,7 +199,7 @@ public sealed class ChatHub : Hub<IChatHubClient>
 
         if (roomPresence.IsEmpty)
         {
-            DirectPresenceByRoom.TryRemove(roomId, out _);
+            _directPresenceByRoom.TryRemove(roomId, out _);
         }
 
         var stillOnline = roomPresence.Values.Any(p => p.UserId == presence.UserId && p.TeamId == presence.TeamId);
@@ -209,12 +209,12 @@ public sealed class ChatHub : Hub<IChatHubClient>
                 .ChatPresenceChanged(new ChatPresenceNotification(roomId, presence.UserId, presence.TeamId, false));
         }
 
-        if (RoomsByConnection.TryGetValue(Context.ConnectionId, out var rooms))
+        if (_roomsByConnection.TryGetValue(Context.ConnectionId, out var rooms))
         {
             rooms.TryRemove(roomId, out _);
             if (rooms.IsEmpty)
             {
-                RoomsByConnection.TryRemove(Context.ConnectionId, out _);
+                _roomsByConnection.TryRemove(Context.ConnectionId, out _);
             }
         }
     }

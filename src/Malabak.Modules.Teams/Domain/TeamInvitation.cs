@@ -17,11 +17,16 @@ public sealed class TeamInvitation : Entity<Guid>
 
     public static TeamInvitation Create(Guid teamId, Guid inviterPlayerId, Guid invitedPlayerId,
         string inviteCode, DateTime expiresAtUtc, DateTime nowUtc) => new()
-    {
-        Id = Guid.NewGuid(), TeamId = teamId, InviterPlayerId = inviterPlayerId,
-        InvitedPlayerId = invitedPlayerId, InviteCode = inviteCode.Trim().ToUpperInvariant(),
-        Status = TeamInvitationStatus.Pending, ExpiresAtUtc = expiresAtUtc, CreatedAtUtc = nowUtc
-    };
+        {
+            Id = Guid.NewGuid(),
+            TeamId = teamId,
+            InviterPlayerId = inviterPlayerId,
+            InvitedPlayerId = invitedPlayerId,
+            InviteCode = inviteCode.Trim().ToUpperInvariant(),
+            Status = TeamInvitationStatus.Pending,
+            ExpiresAtUtc = expiresAtUtc,
+            CreatedAtUtc = nowUtc
+        };
 
     public bool ExpireIfNeeded(DateTime nowUtc)
     {
