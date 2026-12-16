@@ -105,11 +105,16 @@ public sealed class UserAccountsContract : IUserAccountsContract
 
         var normalized = term.ToLowerInvariant();
         var safeLimit = Math.Clamp(limit, 1, 30);
-        return await _dbContext.Users.AsNoTracking()
+        // Roles is persisted as a JSON string for backwards compatibility. EF cannot translate
+        // IReadOnlyCollection.Contains after that value conversion, so keep the role predicate
+        // in SQL and let EF compose the privacy and search predicates on top of it.
+        var playerRolePattern = $"%\"{UserRole.Player}\"%";
+        return await _dbContext.Users
+            .FromSqlInterpolated($"SELECT * FROM \"identity\".\"users\" WHERE \"Roles\" LIKE {playerRolePattern}")
+            .AsNoTracking()
             .Where(u => u.Id != excludeUserId
                 && !u.IsDeleted
                 && u.OnboardingCompletedAtUtc != null
-                && u.Roles.Contains(UserRole.Player)
                 && u.FullName.ToLower().Contains(normalized))
             .OrderBy(u => u.FullName)
             .Take(safeLimit)
