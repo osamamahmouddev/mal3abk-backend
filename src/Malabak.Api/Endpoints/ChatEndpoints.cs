@@ -323,6 +323,9 @@ public static class ChatEndpoints
     private static IResult ToResult(Result<ChatUnreadSummaryDto> result) =>
         result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
 
+    private static IResult ToResult(Result<ChatMessageReadersDto> result) =>
+        result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
+
     private static IResult ToResult(Result result, int successStatus)
     {
         if (!result.IsSuccess)
