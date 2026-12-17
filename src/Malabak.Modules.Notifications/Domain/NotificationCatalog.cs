@@ -17,6 +17,7 @@ public static class DeepLinks
     public static string Venue(string venueId) => $"malabak://venue/{Uri.EscapeDataString(venueId)}";
     public static string VenueManage(string venueId) => $"malabak://venue-manager/venue/{Uri.EscapeDataString(venueId)}";
     public static string Team(string teamId) => $"malabak://team/{Uri.EscapeDataString(teamId)}";
+    public static string TeamJoin(string inviteCode) => $"malabak://join/{Uri.EscapeDataString(inviteCode)}";
     public static string Match(string matchId) => $"malabak://match/{Uri.EscapeDataString(matchId)}";
     public static string Challenge(string challengeId) => $"malabak://challenge/{Uri.EscapeDataString(challengeId)}";
     public const string SecuritySettings = "malabak://settings/security";

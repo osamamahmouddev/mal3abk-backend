@@ -32,10 +32,16 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
         var isCallerMember = query.RequestingPlayerId.HasValue &&
             team.Members.Any(m => m.PlayerId == query.RequestingPlayerId.Value && m.IsActive);
 
-        // Privacy rule: private teams are hidden unless caller is a member
+        // Privacy rule: private teams are hidden unless caller is a member or has a pending invitation
         if (!team.IsPublic && !isCallerMember)
         {
-            return Result.Failure<TeamProfileDto>(TeamErrors.NotFound);
+            var isInvited = query.RequestingPlayerId.HasValue && await _dbContext.TeamInvitations.AnyAsync(
+                i => i.TeamId == team.Id && i.InvitedPlayerId == query.RequestingPlayerId.Value && i.Status == TeamInvitationStatus.Pending,
+                cancellationToken);
+            if (!isInvited)
+            {
+                return Result.Failure<TeamProfileDto>(TeamErrors.NotFound);
+            }
         }
 
         // Project rank based on team rating
