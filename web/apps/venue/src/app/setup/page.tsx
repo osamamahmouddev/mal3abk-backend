@@ -90,6 +90,7 @@ export default function SetupPage() {
         description: form.description.trim() || null,
         facilities: form.facilities,
         photos: form.photos,
+        isCovered: false,
         ...toApiCoordinates(form.location),
       };
       return venueId
@@ -444,6 +445,7 @@ function PitchesStep({ venueId }: { venueId: string }) {
             turfType: draft.turfType,
             capacity: draft.capacity,
             photos: draftPhotos,
+            isCovered: false,
           },
         }),
       ),
@@ -495,6 +497,7 @@ function PitchesStep({ venueId }: { venueId: string }) {
               lengthMeters: p.lengthMeters ?? null,
               widthMeters: p.widthMeters ?? null,
               photos: p.photos.filter((x) => x !== photo),
+              isCovered: (p as typeof p & { isCovered?: boolean }).isCovered ?? false,
             },
           }),
         );

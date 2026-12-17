@@ -78,16 +78,21 @@ public sealed class TeamsAndChallengesHardEdgeCaseTests
     public void Captain_CannotLeaveOrRemoveSelf_WithoutTransferringCaptaincy()
     {
         var captainId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
         var team = CreateActiveTeam(captainId: captainId);
-        team.JoinWithInviteCode("INV001", Guid.NewGuid(), _clock.UtcNow).IsSuccess.Should().BeTrue();
+        team.JoinWithInviteCode("INV001", memberId, _clock.UtcNow).IsSuccess.Should().BeTrue();
+        team.UpdateMemberRole(memberId, TeamRole.ViceCaptain, captainId, _clock.UtcNow).IsSuccess.Should().BeTrue();
 
         var leaveResult = team.LeaveTeam(captainId, _clock.UtcNow);
-        var removeResult = team.RemoveMember(captainId, captainId, _clock.UtcNow);
+        var selfRemoveResult = team.RemoveMember(captainId, captainId, _clock.UtcNow);
+        var viceRemoveCaptainResult = team.RemoveMember(captainId, memberId, _clock.UtcNow);
 
         leaveResult.IsFailure.Should().BeTrue();
         leaveResult.Error.Should().Be(TeamErrors.SelfRemovalMustTransferCaptaincy);
-        removeResult.IsFailure.Should().BeTrue();
-        removeResult.Error.Should().Be(TeamErrors.CannotRemoveCaptain);
+        selfRemoveResult.IsFailure.Should().BeTrue();
+        selfRemoveResult.Error.Should().Be(TeamErrors.SelfRemovalMustTransferCaptaincy);
+        viceRemoveCaptainResult.IsFailure.Should().BeTrue();
+        viceRemoveCaptainResult.Error.Should().Be(TeamErrors.CannotRemoveCaptain);
     }
 
     [Fact]
