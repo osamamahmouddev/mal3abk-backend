@@ -30,7 +30,7 @@ public sealed class DiscoverTeamsHandler : IQueryHandler<DiscoverTeamsQuery, Res
                 t.Slug.ToLower().Contains(search));
         }
 
-        if (!string.IsNullOrWhiteSpace(query.City))
+        if (!string.IsNullOrWhiteSpace(query.City) && !string.Equals(query.SortBy, "nearest", StringComparison.OrdinalIgnoreCase))
         {
             var city = query.City.Trim().ToLowerInvariant();
             queryable = queryable.Where(t => t.City.ToLower() == city);
@@ -42,7 +42,7 @@ public sealed class DiscoverTeamsHandler : IQueryHandler<DiscoverTeamsQuery, Res
             queryable = queryable.Where(t => t.Governorate.ToLower() == governorate);
         }
 
-        if (!string.IsNullOrWhiteSpace(query.District))
+        if (!string.IsNullOrWhiteSpace(query.District) && !string.Equals(query.SortBy, "nearest", StringComparison.OrdinalIgnoreCase))
         {
             var district = query.District.Trim().ToLowerInvariant();
             queryable = queryable.Where(t => t.District != null && t.District.ToLower() == district);
@@ -56,6 +56,16 @@ public sealed class DiscoverTeamsHandler : IQueryHandler<DiscoverTeamsQuery, Res
         if (query.MaxRating.HasValue)
         {
             queryable = queryable.Where(t => t.Rating <= query.MaxRating.Value);
+        }
+
+        if (query.MinAge.HasValue)
+        {
+            queryable = queryable.Where(t => !t.MaxPreferredAge.HasValue || t.MaxPreferredAge >= query.MinAge.Value);
+        }
+
+        if (query.MaxAge.HasValue)
+        {
+            queryable = queryable.Where(t => !t.MinPreferredAge.HasValue || t.MinPreferredAge <= query.MaxAge.Value);
         }
 
         if (query.IsRecruiting.HasValue)
@@ -74,6 +84,10 @@ public sealed class DiscoverTeamsHandler : IQueryHandler<DiscoverTeamsQuery, Res
             "rating_asc" => queryable.OrderBy(t => t.Rating),
             "name" => queryable.OrderBy(t => t.Name),
             "activity" => queryable.OrderByDescending(t => t.UpdatedAtUtc ?? t.CreatedAtUtc),
+            "nearest" => queryable
+                .OrderByDescending(t => query.City != null && t.City.ToLower() == query.City.ToLower())
+                .ThenByDescending(t => query.District != null && t.District != null && t.District.ToLower() == query.District.ToLower())
+                .ThenByDescending(t => t.Rating),
             _ => queryable.OrderByDescending(t => t.Rating)
         };
 
@@ -102,6 +116,8 @@ public sealed class DiscoverTeamsHandler : IQueryHandler<DiscoverTeamsQuery, Res
                 team.City,
                 team.Governorate,
                 team.District,
+                team.MinPreferredAge,
+                team.MaxPreferredAge,
                 team.Rating,
                 team.Members.Count(m => m.IsActive),
                 team.MatchesPlayed,

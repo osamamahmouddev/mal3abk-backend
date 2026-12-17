@@ -155,6 +155,22 @@ public sealed class PasswordAuthTests
     }
 
     [Fact]
+    public async Task Register_ArabicName_NewNumberSucceeds_ButExistingNumberFailsAsync()
+    {
+        await using var db = NewDb();
+        var accounts = Accounts(db);
+
+        var first = await accounts.HandleAsync(new RegisterVenueOwnerCommand(
+            "first.owner@example.com", "01001112222", "مالك ملعب تجريبي", _password));
+        first.IsSuccess.Should().BeTrue();
+
+        var second = await accounts.HandleAsync(new RegisterVenueOwnerCommand(
+            "another.owner@example.com", "01001112222", "مالك ملعب تجريبي", _password));
+        second.Error.Code.Should().Be("Identity.RegistrationFailed");
+        (await db.Users.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
     public async Task Login_UnknownEmailAndWrongPassword_SameGenericErrorAsync()
     {
         await using var db = NewDb();

@@ -14,24 +14,24 @@ type Tab = "teams" | "reports" | "results";
 const PAGE_SIZE = 20;
 
 export default function TeamsModerationPage() {
-  const [tab, setTab] = useState<Tab>("reports");
+  const [tab, setTab] = useState<Tab>("teams");
   const notice = useNotice();
   return (
     <Page>
-      <PageHeader title="الفرق والمجتمع" sub="بلاغات اللعب النظيف والطعون، النتائج المتنازع عليها، وإيقاف الفرق. كل قرار بيتسجل في التدقيق." />
+      <PageHeader title="الفرق والمجتمع" sub="إدارة الفرق، بلاغات اللعب النظيف والطعون، والنتائج المتنازع عليها. كل قرار بيتسجل في التدقيق." />
       <Tabs<Tab>
         tabs={[
+          ["teams", "الفرق"],
           ["reports", "البلاغات والطعون"],
           ["results", "نتائج متنازع عليها"],
-          ["teams", "الفرق"],
         ]}
         value={tab}
         onChange={(t) => { setTab(t); notice.clear(); }}
       />
       {notice.node}
+      {tab === "teams" && <Teams notice={notice} />}
       {tab === "reports" && <Reports notice={notice} />}
       {tab === "results" && <Results notice={notice} />}
-      {tab === "teams" && <Teams notice={notice} />}
     </Page>
   );
 }

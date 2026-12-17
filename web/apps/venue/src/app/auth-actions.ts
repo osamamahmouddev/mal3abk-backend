@@ -21,7 +21,7 @@ const messages: Record<string, string> = {
   "Identity.TwoFactorRequired": "اكتب الكود من تطبيق التحقق.",
   "Identity.InvalidTotpCode": "كود التحقق غلط.",
   "Identity.InvalidOrExpiredToken": "اللينك ده مش صالح أو انتهت صلاحيته.",
-  "Identity.RegistrationFailed": "مقدرناش نعمل حساب بالبيانات دي.",
+  "Identity.RegistrationFailed": "البيانات دي ممكن تكون مسجّلة قبل كده. جرّب تسجّل دخول، أو ابعت لينك التفعيل تاني لو لسه ما فعّلتش الحساب.",
   "Identity.InvalidEmail": "اكتب إيميل صحيح.",
   "Identity.AccountExists": "فيه حساب بالرقم أو الإيميل ده بالفعل. سجّل دخول بيه واقبل الدعوة.",
   "Identity.WeakPassword": "كلمة السر ضعيفة: لازم ١٠ حروف على الأقل ومتكونش منتشرة.",

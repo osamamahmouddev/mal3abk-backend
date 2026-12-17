@@ -12,6 +12,8 @@ public sealed record CreateTeamCommand(
     string? District = null,
     string? LogoUrl = null,
     string? CoverUrl = null,
+    int? MinPreferredAge = null,
+    int? MaxPreferredAge = null,
     bool? IsPublic = null,
     bool? IsRecruiting = null,
     bool? IsOpenForChallenges = null) : ICommand<Result<TeamDetailDto>>;

@@ -11,6 +11,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
   const [resent, setResent] = useState(false);
+  const [registrationFailed, setRegistrationFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Carry ?next= (e.g. back to a staff invitation) through to sign-in; the login page only follows same-site paths.
   const [loginHref, setLoginHref] = useState("/login");
@@ -25,10 +26,14 @@ export default function RegisterPage() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setRegistrationFailed(false);
     startTransition(async () => {
       const result = await registerOwner({ ...form, email: form.email.trim(), phoneNumber: form.phoneNumber.trim() });
       if (result.ok) setDone(true);
-      else setError(result.message);
+      else {
+        setError(result.message);
+        setRegistrationFailed(result.code === "Identity.RegistrationFailed");
+      }
     });
   };
 
@@ -99,6 +104,26 @@ export default function RegisterPage() {
           <span className="text-xs font-normal text-[#5B6475]">١٠ حروف على الأقل.</span>
         </label>
         <FormError message={error} />
+        {registrationFailed && (
+          <div className="flex flex-col gap-2 text-sm">
+            <Link href={loginHref} className="text-navy-900 font-semibold underline">
+              سجّل دخول بحسابك
+            </Link>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => startTransition(async () => {
+                const result = await resendVerification(form.email.trim());
+                setResent(result.ok);
+                if (!result.ok) setError(result.message ?? "تعذّر إرسال لينك التفعيل.");
+              })}
+              className="text-navy-900 font-semibold text-right underline disabled:opacity-50"
+            >
+              ابعت لينك التفعيل تاني
+            </button>
+            {resent && <FormSuccess>لو الحساب موجود، هيجيلك لينك التفعيل على الموبايل.</FormSuccess>}
+          </div>
+        )}
         <button type="submit" disabled={pending} className={authPrimary}>
           {pending ? "جاري التسجيل…" : "إنشاء الحساب"}
         </button>

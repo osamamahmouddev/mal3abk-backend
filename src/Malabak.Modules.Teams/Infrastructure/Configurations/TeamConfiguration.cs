@@ -43,6 +43,9 @@ public sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
         builder.Property(t => t.District)
             .HasMaxLength(100);
 
+        builder.Property(t => t.MinPreferredAge);
+        builder.Property(t => t.MaxPreferredAge);
+
         builder.Property(t => t.CaptainId)
             .IsRequired();
 

@@ -91,6 +91,8 @@ public sealed class CreateTeamHandler : ICommandHandler<CreateTeamCommand, Resul
             command.District,
             command.LogoUrl,
             command.CoverUrl,
+            command.MinPreferredAge,
+            command.MaxPreferredAge,
             isPublic: command.IsPublic ?? true,
             isRecruiting: command.IsRecruiting ?? true,
             isOpenForChallenges: command.IsOpenForChallenges ?? true);

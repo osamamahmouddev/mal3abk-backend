@@ -32,5 +32,19 @@ public sealed class DiscoverTeamsQueryValidator : AbstractValidator<DiscoverTeam
         RuleFor(x => x)
             .Must(x => !x.MinRating.HasValue || !x.MaxRating.HasValue || x.MinRating <= x.MaxRating)
             .WithMessage("MinRating must be less than or equal to MaxRating.");
+
+        RuleFor(x => x.MinAge)
+            .InclusiveBetween(5, 100)
+            .When(x => x.MinAge.HasValue)
+            .WithMessage("MinAge must be between 5 and 100.");
+
+        RuleFor(x => x.MaxAge)
+            .InclusiveBetween(5, 100)
+            .When(x => x.MaxAge.HasValue)
+            .WithMessage("MaxAge must be between 5 and 100.");
+
+        RuleFor(x => x)
+            .Must(x => !x.MinAge.HasValue || !x.MaxAge.HasValue || x.MinAge <= x.MaxAge)
+            .WithMessage("MinAge must be less than or equal to MaxAge.");
     }
 }

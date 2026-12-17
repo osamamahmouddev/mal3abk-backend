@@ -49,5 +49,19 @@ public sealed class CreateTeamCommandValidator : AbstractValidator<CreateTeamCom
             .MaximumLength(1000)
             .When(x => !string.IsNullOrEmpty(x.CoverUrl))
             .WithMessage("Cover URL must not exceed 1000 characters.");
+
+        RuleFor(x => x.MinPreferredAge)
+            .InclusiveBetween(5, 100)
+            .When(x => x.MinPreferredAge.HasValue)
+            .WithMessage("Minimum preferred age must be between 5 and 100.");
+
+        RuleFor(x => x.MaxPreferredAge)
+            .InclusiveBetween(5, 100)
+            .When(x => x.MaxPreferredAge.HasValue)
+            .WithMessage("Maximum preferred age must be between 5 and 100.");
+
+        RuleFor(x => x)
+            .Must(x => !x.MinPreferredAge.HasValue || !x.MaxPreferredAge.HasValue || x.MinPreferredAge <= x.MaxPreferredAge)
+            .WithMessage("Minimum preferred age must be less than or equal to maximum preferred age.");
     }
 }

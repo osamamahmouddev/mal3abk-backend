@@ -19,6 +19,8 @@ public sealed class Team : Entity<Guid>
     public string City { get; private set; } = string.Empty;
     public string Governorate { get; private set; } = string.Empty;
     public string? District { get; private set; }
+    public int? MinPreferredAge { get; private set; }
+    public int? MaxPreferredAge { get; private set; }
     public Guid CaptainId { get; private set; }
     public string InviteCode { get; private set; } = string.Empty;
     public DateTime? InviteCodeExpiresAtUtc { get; private set; }
@@ -63,6 +65,8 @@ public sealed class Team : Entity<Guid>
         string? district = null,
         string? logoUrl = null,
         string? coverUrl = null,
+        int? minPreferredAge = null,
+        int? maxPreferredAge = null,
         DateTime? inviteCodeExpiresAtUtc = null,
         bool isPublic = true,
         bool isRecruiting = true,
@@ -76,6 +80,12 @@ public sealed class Team : Entity<Guid>
         if (string.IsNullOrWhiteSpace(city) || string.IsNullOrWhiteSpace(governorate))
         {
             return Result.Failure<Team>(TeamErrors.InvalidLocation);
+        }
+
+        if (minPreferredAge is < 5 or > 100 || maxPreferredAge is < 5 or > 100
+            || (minPreferredAge.HasValue && maxPreferredAge.HasValue && minPreferredAge > maxPreferredAge))
+        {
+            return Result.Failure<Team>(TeamErrors.InvalidAgeRange);
         }
 
         if (captainId == Guid.Empty)
@@ -97,6 +107,8 @@ public sealed class Team : Entity<Guid>
             City = city.Trim(),
             Governorate = governorate.Trim(),
             District = district?.Trim(),
+            MinPreferredAge = minPreferredAge,
+            MaxPreferredAge = maxPreferredAge,
             LogoUrl = logoUrl?.Trim(),
             CoverUrl = coverUrl?.Trim(),
             CaptainId = captainId,
