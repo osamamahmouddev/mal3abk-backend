@@ -15,6 +15,7 @@ public sealed record ChatRealtimeMessage(
 
 public sealed record ChatRealtimeReaction(Guid MessageId, Guid RoomId, bool IsGlobal, Guid UserId, string? Reaction, IReadOnlyList<ChatReactionCountDto> Items, Guid? TeamId);
 public sealed record ChatRealtimeTyping(Guid RoomId, bool IsGlobal, Guid? TeamId, Guid UserId, string DisplayName, bool IsTyping);
+public sealed record ChatRealtimeRoomRead(Guid RoomId, bool IsGlobal, Guid? TeamId, Guid ReaderUserId, DateTime ReadAtUtc);
 
 public interface IChatRealtimeBroadcaster
 {
@@ -23,4 +24,5 @@ public interface IChatRealtimeBroadcaster
     Task BroadcastUserBannedAsync(Guid? roomId, Guid userId, CancellationToken cancellationToken = default);
     Task BroadcastReactionAsync(ChatRealtimeReaction reaction, CancellationToken cancellationToken = default);
     Task BroadcastTypingAsync(ChatRealtimeTyping typing, CancellationToken cancellationToken = default);
+    Task BroadcastRoomReadAsync(ChatRealtimeRoomRead read, CancellationToken cancellationToken = default);
 }

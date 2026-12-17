@@ -11,7 +11,12 @@ public sealed record ChatMessageDto(
     IReadOnlyList<ChatMentionDto> Mentions,
     IReadOnlyList<ChatReactionCountDto>? Reactions = null,
     string? SenderName = null,
-    bool IsMine = false);
+    bool IsMine = false,
+    int SeenCount = 0);
+
+public sealed record ChatMessageReaderDto(Guid UserId, string DisplayName, DateTime SeenAtUtc);
+
+public sealed record ChatMessageReadersDto(Guid MessageId, int TotalCount, IReadOnlyList<ChatMessageReaderDto> Readers);
 
 public sealed record ChatMentionDto(Guid TargetId, string Type);
 

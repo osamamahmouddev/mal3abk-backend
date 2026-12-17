@@ -34,6 +34,7 @@ public sealed record ChatUserBannedNotification(Guid UserId, Guid? RoomId);
 public sealed record ChatReactionUpdatedNotification(Guid MessageId, Guid RoomId, Guid UserId, string? Reaction, IReadOnlyList<ChatReactionCountDto> Items, bool IsGlobal, Guid? TeamId);
 public sealed record ChatTypingNotification(Guid RoomId, Guid UserId, string DisplayName, bool IsTyping, bool IsGlobal, Guid? TeamId);
 public sealed record ChatPresenceNotification(Guid RoomId, Guid UserId, Guid TeamId, bool IsOnline);
+public sealed record ChatRoomReadNotification(Guid RoomId, bool IsGlobal, Guid? TeamId, Guid ReaderUserId, DateTime ReadAtUtc);
 
 public interface IChatHubClient
 {
@@ -44,6 +45,7 @@ public interface IChatHubClient
     Task ChatTyping(ChatTypingNotification notification);
     Task ChatPresenceChanged(ChatPresenceNotification notification);
     Task ChatPresenceSnapshot(IReadOnlyList<ChatPresenceNotification> notifications);
+    Task ChatRoomRead(ChatRoomReadNotification notification);
 }
 
 [Authorize(AuthenticationSchemes = RealtimeAuthenticationExtensions.WsTicketScheme)]
