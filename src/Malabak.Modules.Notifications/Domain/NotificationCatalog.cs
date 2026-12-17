@@ -104,7 +104,7 @@ public static class NotificationCatalog
         [NotificationTypes.TeamInvitationReceived] = new(NotificationCategory.Teams,
             "دعوة للانضمام إلى فريق", "تمت دعوتك للانضمام إلى فريق {teamName}. كود الدعوة: {inviteCode}",
             "Team invitation", "You have been invited to join {teamName}. Invite code: {inviteCode}",
-            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+            d => DeepLinks.From(d, "inviteCode", DeepLinks.TeamJoin) ?? DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.TeamCaptaincyOffered] = new(NotificationCategory.Teams,
             "عرض كابتنية جديد", "عرض عليك كابتن فريق {teamName} نقل الكابتنية إليك. وافق أو ارفض العرض خلال ٤٨ ساعة.",
             "Captaincy offer", "The captain of {teamName} offered to hand captaincy to you. Accept or decline within 48 hours.",

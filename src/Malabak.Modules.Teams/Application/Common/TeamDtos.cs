@@ -156,7 +156,8 @@ public sealed record TeamProfileDto(
     IReadOnlyList<TeamMemberDto> Roster,
     IReadOnlyList<MatchSummaryDto> RecentMatches,
     IReadOnlyList<MatchSummaryDto> UpcomingMatches,
-    TeamTacticsDto? Tactics = null);
+    TeamTacticsDto? Tactics = null,
+    string? PendingInviteCode = null);
 
 public sealed record PagedList<T>(
     IReadOnlyList<T> Items,

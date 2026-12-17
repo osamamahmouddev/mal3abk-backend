@@ -32,16 +32,21 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
         var isCallerMember = query.RequestingPlayerId.HasValue &&
             team.Members.Any(m => m.PlayerId == query.RequestingPlayerId.Value && m.IsActive);
 
-        // Privacy rule: private teams are hidden unless caller is a member or has a pending invitation
-        if (!team.IsPublic && !isCallerMember)
+        string? pendingInviteCode = null;
+        if (!isCallerMember && query.RequestingPlayerId.HasValue)
         {
-            var isInvited = query.RequestingPlayerId.HasValue && await _dbContext.TeamInvitations.AnyAsync(
-                i => i.TeamId == team.Id && i.InvitedPlayerId == query.RequestingPlayerId.Value && i.Status == TeamInvitationStatus.Pending,
-                cancellationToken);
-            if (!isInvited)
-            {
-                return Result.Failure<TeamProfileDto>(TeamErrors.NotFound);
-            }
+            pendingInviteCode = await _dbContext.TeamInvitations
+                .AsNoTracking()
+                .Where(i => i.TeamId == team.Id && i.InvitedPlayerId == query.RequestingPlayerId.Value && i.Status == TeamInvitationStatus.Pending)
+                .OrderByDescending(i => i.CreatedAtUtc)
+                .Select(i => i.InviteCode)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        // Privacy rule: private teams are hidden unless caller is a member or has a pending invitation
+        if (!team.IsPublic && !isCallerMember && pendingInviteCode is null)
+        {
+            return Result.Failure<TeamProfileDto>(TeamErrors.NotFound);
         }
 
         // Project rank based on team rating
@@ -50,6 +55,10 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
 
         var profile = TeamMapper.ToProfileDto(team, rank, query.RequestingPlayerId);
 
-        return Result.Success(profile with { Roster = await profile.Roster.WithPublicProfilesAsync(_accounts, cancellationToken) });
+        return Result.Success(profile with
+        {
+            Roster = await profile.Roster.WithPublicProfilesAsync(_accounts, cancellationToken),
+            PendingInviteCode = pendingInviteCode
+        });
     }
 }
