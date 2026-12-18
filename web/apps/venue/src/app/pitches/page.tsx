@@ -56,7 +56,7 @@ export default function PitchesPage() {
       unwrap(
         api.POST("/api/v1/venue-manager/venues/{venueId}/pitches", {
           params: { path: { venueId: venueId! } },
-          body: { name: `ملعب ${toArabicDigits(list.length + 1)}`, turfType: "ArtificialTurf", capacity: 5, photos: [] },
+          body: { name: `ملعب ${toArabicDigits(list.length + 1)}`, turfType: "ArtificialTurf", capacity: 5, photos: [], isCovered: false },
         }),
       ),
     onSuccess: async (pitch) => {
@@ -114,6 +114,7 @@ export default function PitchesPage() {
             lengthMeters: p.lengthMeters ?? null,
             widthMeters: p.widthMeters ?? null,
             photos: p.photos.filter((x) => x !== photo),
+            isCovered: (p as Pitch & { isCovered?: boolean }).isCovered ?? false,
           },
         }),
       );
@@ -134,6 +135,7 @@ export default function PitchesPage() {
             lengthMeters: p.lengthMeters ?? null,
             widthMeters: p.widthMeters ?? null,
             photos: p.photos,
+            isCovered: (p as Pitch & { isCovered?: boolean }).isCovered ?? false,
           },
         }),
       ),
@@ -178,6 +180,7 @@ export default function PitchesPage() {
             description: branchForm.description.trim() || null,
             facilities: [],
             photos: [],
+            isCovered: false,
           },
         }),
       ),
