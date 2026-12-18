@@ -31,7 +31,7 @@ public sealed class CheckTeamNameAvailabilityHandler
         var normalizedName = name.ToLower();
         var normalizedCity = city.ToLower();
         var taken = await _db.Teams.AnyAsync(
-            team => !team.IsSuspended &&
+            team => team.SuspendedAtUtc == null &&
                 team.Name.ToLower() == normalizedName &&
                 team.City.ToLower() == normalizedCity,
             cancellationToken);

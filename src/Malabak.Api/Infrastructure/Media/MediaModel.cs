@@ -8,7 +8,8 @@ public enum MediaPurpose
     PitchPhoto = 1,
     Avatar = 2,
     PaymentProof = 3,
-    PromotionBanner = 4
+    PromotionBanner = 4,
+    TeamLogo = 5
 }
 
 public enum MediaVisibility
