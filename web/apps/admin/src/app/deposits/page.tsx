@@ -8,6 +8,7 @@ import { Page, PageHeader, Pill, ReasonModal, type ReasonRequest, btnDanger, btn
 import { fmtDateTime, useNotice } from "@/components/admin";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { api, unwrap } from "@/lib/api";
+import { BASE_PATH } from "@/lib/base-path";
 
 type Item = Schemas["AdminDepositReviewItem"];
 
@@ -74,14 +75,14 @@ export default function DepositReviewsPage() {
           <article key={i.bookingId} className={`${card} rounded-[20px] p-4 flex gap-4 animate-fade-in-up`}>
             <button
               type="button"
-              onClick={() => i.downloadUrl && (isImage(i) ? setPreview(i.downloadUrl) : window.open(i.downloadUrl, "_blank", "noopener"))}
+              onClick={() => i.downloadUrl && (isImage(i) ? setPreview(mediaSrc(i.downloadUrl)) : window.open(mediaSrc(i.downloadUrl), "_blank", "noopener"))}
               disabled={!i.downloadUrl}
               aria-label="عرض الإيصال"
               className="relative w-28 shrink-0 aspect-[3/4] rounded-xl overflow-hidden bg-[#F3F5F9] border border-[#E4E7EC] grid place-items-center text-[#8A93A3] hover:ring-2 hover:ring-brand-red/40 transition-all cursor-pointer"
             >
               {i.downloadUrl && isImage(i) ? (
                 // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from our media service
-                <img src={i.downloadUrl} alt={`إيصال ${i.reference}`} className="w-full h-full object-cover" />
+                <img src={mediaSrc(i.downloadUrl)} alt={`إيصال ${i.reference}`} className="w-full h-full object-cover" />
               ) : i.downloadUrl ? (
                 <span className="flex flex-col items-center gap-1 text-xs font-semibold">
                   <FileText className="size-7" strokeWidth={1.5} />
@@ -152,4 +153,12 @@ export default function DepositReviewsPage() {
       <ReasonModal request={reason} onClose={() => setReason(null)} />
     </Page>
   );
+}
+
+/** Media URLs are relative to the API host; load them through this app's authenticated BFF. */
+function mediaSrc(path: string) {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith(`${BASE_PATH}/bff`)) return path;
+  return `${BASE_PATH}/bff${path.startsWith("/") ? "" : "/"}${path}`;
 }
