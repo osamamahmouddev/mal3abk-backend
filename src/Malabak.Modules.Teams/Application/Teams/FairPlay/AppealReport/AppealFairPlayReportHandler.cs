@@ -73,6 +73,7 @@ public sealed class AppealFairPlayReportHandler : ICommandHandler<AppealFairPlay
             report.ReportedTeamId,
             reportedTeam.Name,
             report.MatchId,
+            report.ChallengeId,
             report.Category,
             report.Description,
             report.EvidenceUrls,

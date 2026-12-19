@@ -11,6 +11,7 @@ using Malabak.Modules.Teams.Infrastructure;
 using Malabak.Modules.Teams.Infrastructure.Services;
 using Malabak.SharedKernel;
 using Malabak.SharedKernel.Time;
+using Malabak.SharedKernel.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -209,6 +210,50 @@ public sealed class LeaderboardAndFairPlayTests
         // Assert
         result.IsSuccess.Should().BeFalse();
         result.Error.Code.Should().Be("FairPlay.CannotReportOwnTeam");
+    }
+
+    [Fact]
+    public async Task DepositCommitmentReport_RequiresAcceptedChallengeAndIsPendingForAdminReviewAsync()
+    {
+        using var db = CreateInMemoryDb();
+        var captainA = Guid.NewGuid();
+        var captainB = Guid.NewGuid();
+        var teamA = Team.Create(Guid.NewGuid(), "Reporter", "reporter", "Cairo", "Cairo", captainA, "111111", _clock.UtcNow).Value;
+        var teamB = Team.Create(Guid.NewGuid(), "Reported", "reported", "Cairo", "Cairo", captainB, "222222", _clock.UtcNow).Value;
+        db.Teams.AddRange(teamA, teamB);
+        await db.SaveChangesAsync();
+
+        var challengeId = Guid.NewGuid();
+        var acceptedReader = new StubChallengeParticipationReader(true);
+        var handler = new SubmitFairPlayReportHandler(db, _clock, acceptedReader);
+        var command = new SubmitFairPlayReportCommand(
+            teamA.Id,
+            captainA,
+            teamB.Id,
+            FairPlayReportCategory.DepositCommitmentBroken,
+            "We agreed to split the deposit, but the other team did not send their share.",
+            ChallengeId: challengeId);
+
+        var result = await handler.HandleAsync(command);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.ChallengeId.Should().Be(challengeId);
+        result.Value.Status.Should().Be(FairPlayReportStatus.PendingReview);
+        result.Value.PenaltyType.Should().Be(FairPlayPenaltyType.None);
+        (await handler.HandleAsync(command)).Error.Code.Should().Be("FairPlay.DuplicateChallengeReport");
+
+        var rejectedHandler = new SubmitFairPlayReportHandler(db, _clock, new StubChallengeParticipationReader(false));
+        var rejected = await rejectedHandler.HandleAsync(command with { ChallengeId = Guid.NewGuid() });
+        rejected.Error.Code.Should().Be("FairPlay.InvalidChallenge");
+    }
+
+    private sealed class StubChallengeParticipationReader(bool isAccepted) : ITeamChallengeParticipationReader
+    {
+        public Task<bool> IsAcceptedChallengeBetweenTeamsAsync(
+            Guid challengeId,
+            Guid firstTeamId,
+            Guid secondTeamId,
+            CancellationToken cancellationToken = default) => Task.FromResult(isAccepted);
     }
 
     [Fact]

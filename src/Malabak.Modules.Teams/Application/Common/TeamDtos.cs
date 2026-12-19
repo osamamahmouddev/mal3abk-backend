@@ -213,6 +213,7 @@ public sealed record FairPlayReportDto(
     Guid ReportedTeamId,
     string ReportedTeamName,
     Guid? MatchId,
+    Guid? ChallengeId,
     FairPlayReportCategory Category,
     string Description,
     string? EvidenceUrls,
@@ -235,7 +236,8 @@ public sealed record SubmitFairPlayReportRequest(
     FairPlayReportCategory Category,
     string Description,
     Guid? MatchId = null,
-    string? EvidenceUrls = null);
+    string? EvidenceUrls = null,
+    Guid? ChallengeId = null);
 
 public sealed record ReviewFairPlayReportRequest(
     bool IsApproved,

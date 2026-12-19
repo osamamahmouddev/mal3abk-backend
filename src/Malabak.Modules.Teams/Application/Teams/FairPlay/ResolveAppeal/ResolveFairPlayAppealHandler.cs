@@ -67,6 +67,7 @@ public sealed class ResolveFairPlayAppealHandler : ICommandHandler<ResolveFairPl
             report.ReportedTeamId,
             reportedTeam?.Name ?? "Reported Team",
             report.MatchId,
+            report.ChallengeId,
             report.Category,
             report.Description,
             report.EvidenceUrls,

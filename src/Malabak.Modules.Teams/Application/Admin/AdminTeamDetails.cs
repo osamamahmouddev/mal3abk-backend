@@ -27,6 +27,7 @@ public sealed record AdminTeamReportDetails(
     string? ReporterTeamName,
     Guid ReporterPlayerId,
     Guid? MatchId,
+    Guid? ChallengeId,
     FairPlayReportCategory Category,
     string Description,
     FairPlayReportStatus Status,

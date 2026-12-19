@@ -2453,6 +2453,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/messages/{messageId}/readers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get players who have seen a retained chat message */
+        get: operations["GetChatMessageReaders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/global/read": {
         parameters: {
             query?: never;
@@ -5439,7 +5456,8 @@ export interface paths {
         };
         /** Get full team profile including stats projection and roster */
         get: operations["GetTeamProfile"];
-        put?: never;
+        /** Update team profile details and logo (Captain or ViceCaptain only) */
+        put: operations["UpdateTeamProfile"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7269,6 +7287,8 @@ export interface components {
             reporterPlayerId: string;
             /** Format: uuid */
             matchId?: string | null;
+            /** Format: uuid */
+            challengeId?: string | null;
             category: components["schemas"]["FairPlayReportCategory"];
             description: string;
             status: components["schemas"]["FairPlayReportStatus"];
@@ -7972,6 +7992,8 @@ export interface components {
             onlineDepositAmount: number;
             /** Format: double */
             venuePayAmount: number;
+            /** Format: int32 */
+            holdDurationMinutes: number;
         };
         CreateCaptaincyOfferApiRequest: {
             /** Format: uuid */
@@ -8020,9 +8042,16 @@ export interface components {
             district?: string | null;
             logoUrl?: string | null;
             coverUrl?: string | null;
+            /** Format: int32 */
+            minPreferredAge?: number | null;
+            /** Format: int32 */
+            maxPreferredAge?: number | null;
             isPublic?: boolean | null;
             isRecruiting?: boolean | null;
             isOpenForChallenges?: boolean | null;
+            /** Format: uuid */
+            logoMediaId?: string | null;
+            teamColor?: string | null;
         };
         CreateUploadApiRequest: {
             purpose: components["schemas"]["MediaPurpose"];
@@ -8470,7 +8499,7 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        FairPlayReportCategory: 1 | 2 | 3 | 4 | 5;
+        FairPlayReportCategory: 1 | 2 | 3 | 4 | 5 | 6;
         FairPlayReportDto: {
             /** Format: uuid */
             id: string;
@@ -8483,6 +8512,8 @@ export interface components {
             reportedTeamName: string;
             /** Format: uuid */
             matchId?: string | null;
+            /** Format: uuid */
+            challengeId?: string | null;
             category: components["schemas"]["FairPlayReportCategory"];
             description: string;
             evidenceUrls?: string | null;
@@ -8923,7 +8954,7 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        MediaPurpose: 0 | 1 | 2 | 3 | 4;
+        MediaPurpose: 0 | 1 | 2 | 3 | 4 | 5;
         MetaEventRecordDto: {
             /** Format: uuid */
             id: string;
@@ -9324,6 +9355,7 @@ export interface components {
             /** Format: double */
             venuePayAmount: number;
             isCommissionPaid: boolean;
+            rejectionReason?: string | null;
         };
         PlayerBookingSummaryDtoPagedList: {
             items: components["schemas"]["PlayerBookingSummaryDto"][];
@@ -9371,6 +9403,7 @@ export interface components {
             latitude?: number | null;
             /** Format: double */
             longitude?: number | null;
+            phoneNumber?: string | null;
         };
         PreferenceApiRequest: {
             inAppEnabled: boolean;
@@ -10064,6 +10097,8 @@ export interface components {
             /** Format: uuid */
             matchId?: string | null;
             evidenceUrls?: string | null;
+            /** Format: uuid */
+            challengeId?: string | null;
         };
         SubmitMatchResultRequest: {
             /** Format: int32 */
@@ -10146,6 +10181,7 @@ export interface components {
             /** Format: date-time */
             createdAtUtc: string;
             proposedExternalVenue?: components["schemas"]["ExternalVenueDto"];
+            isPitchBooked: boolean;
         };
         TeamDetailDto: {
             /** Format: uuid */
@@ -10158,6 +10194,10 @@ export interface components {
             city: string;
             governorate: string;
             district?: string | null;
+            /** Format: int32 */
+            minPreferredAge?: number | null;
+            /** Format: int32 */
+            maxPreferredAge?: number | null;
             /** Format: uuid */
             captainId: string;
             inviteCode?: string | null;
@@ -10184,6 +10224,7 @@ export interface components {
             isRecruiting: boolean;
             isOpenForChallenges: boolean;
             members: components["schemas"]["TeamMemberDto"][];
+            teamColor?: string | null;
         };
         TeamDiscoveryDto: {
             /** Format: uuid */
@@ -10195,6 +10236,10 @@ export interface components {
             city: string;
             governorate: string;
             district?: string | null;
+            /** Format: int32 */
+            minPreferredAge?: number | null;
+            /** Format: int32 */
+            maxPreferredAge?: number | null;
             /** Format: double */
             rating: number;
             /** Format: int32 */
@@ -10206,6 +10251,8 @@ export interface components {
             canBeChallenged: boolean;
             /** Format: date-time */
             lastActivityAtUtc?: string | null;
+            lastFiveResults?: string[] | null;
+            teamColor?: string | null;
         };
         TeamDiscoveryDtoPagedList: {
             items: components["schemas"]["TeamDiscoveryDto"][];
@@ -10329,6 +10376,10 @@ export interface components {
             city: string;
             governorate: string;
             district?: string | null;
+            /** Format: int32 */
+            minPreferredAge?: number | null;
+            /** Format: int32 */
+            maxPreferredAge?: number | null;
             /** Format: uuid */
             captainId: string;
             isPublic: boolean;
@@ -10343,6 +10394,8 @@ export interface components {
             recentMatches: components["schemas"]["MatchSummaryDto"][];
             upcomingMatches: components["schemas"]["MatchSummaryDto"][];
             tactics?: components["schemas"]["TeamTacticsDto"];
+            pendingInviteCode?: string | null;
+            teamColor?: string | null;
         };
         TeamReliabilityDto: {
             /** Format: uuid */
@@ -10405,6 +10458,7 @@ export interface components {
             isRecruiting: boolean;
             isOpenForChallenges: boolean;
             myRole?: components["schemas"]["TeamRole"];
+            teamColor?: string | null;
         };
         TeamTacticsDto: {
             /** Format: int32 */
@@ -10587,6 +10641,20 @@ export interface components {
         UpdateSettingApiRequest: {
             value: string;
             reason?: string | null;
+        };
+        UpdateTeamProfileApiRequest: {
+            name: string;
+            description?: string | null;
+            city: string;
+            governorate: string;
+            district?: string | null;
+            /** Format: uuid */
+            logoMediaId?: string | null;
+            removeLogo: boolean;
+            teamColor?: string | null;
+            isPublic: boolean;
+            isRecruiting: boolean;
+            isOpenForChallenges: boolean;
         };
         UpdateTeamSettingsRequest: {
             isPublic: boolean;
@@ -25077,6 +25145,89 @@ export interface operations {
             };
         };
     };
+    GetChatMessageReaders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request (Validation failure, invalid inputs) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized (Missing or expired JWT access token) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden (Insufficient role or permissions) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found (Resource does not exist) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict (Concurrent update or duplicate idempotency in flight) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity (Business rule violation or payload mismatch) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests (Rate limit exceeded, check Retry-After header) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     MarkGlobalChatRead: {
         parameters: {
             query?: never;
@@ -34322,6 +34473,8 @@ export interface operations {
                 district?: string;
                 minRating?: number;
                 maxRating?: number;
+                minAge?: number;
+                maxAge?: number;
                 isRecruiting?: boolean;
                 isOpenForChallenges?: boolean;
                 sortBy?: string;
@@ -35722,6 +35875,93 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TeamProfileDto"];
                 };
+            };
+            /** @description Bad Request (Validation failure, invalid inputs) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized (Missing or expired JWT access token) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden (Insufficient role or permissions) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found (Resource does not exist) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict (Concurrent update or duplicate idempotency in flight) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity (Business rule violation or payload mismatch) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests (Rate limit exceeded, check Retry-After header) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateTeamProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTeamProfileApiRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request (Validation failure, invalid inputs) */
             400: {

@@ -52,6 +52,7 @@ public sealed class GetFairPlayReportsHandler : IQueryHandler<GetFairPlayReports
             r.ReportedTeamId,
             teamNames.GetValueOrDefault(r.ReportedTeamId, "Unknown Team"),
             r.MatchId,
+            r.ChallengeId,
             r.Category,
             r.Description,
             r.EvidenceUrls,

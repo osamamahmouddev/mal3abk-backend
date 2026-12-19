@@ -576,11 +576,13 @@ public static class TeamEndpoints
                 request.Category,
                 request.Description,
                 request.MatchId,
-                request.EvidenceUrls);
+                request.EvidenceUrls,
+                request.ChallengeId);
 
             var result = await handler.HandleAsync(command, ct);
             return ToResult(result, StatusCodes.Status201Created);
         })
+        .Audited("team.fair_play_report.submitted", "TeamFairPlayReport")
         .WithName("SubmitFairPlayReport")
         .WithSummary("Submit a fair-play violation report against a team (Captain or ViceCaptain only)");
 

@@ -81,6 +81,7 @@ public sealed class ReviewFairPlayReportHandler : ICommandHandler<ReviewFairPlay
             report.ReportedTeamId,
             reportedTeam?.Name ?? "Reported Team",
             report.MatchId,
+            report.ChallengeId,
             report.Category,
             report.Description,
             report.EvidenceUrls,

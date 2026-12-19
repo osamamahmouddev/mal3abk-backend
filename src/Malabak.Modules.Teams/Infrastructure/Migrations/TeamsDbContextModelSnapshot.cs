@@ -314,6 +314,9 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                     b.Property<Guid?>("MatchId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ChallengeId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("PenaltyType")
                         .HasColumnType("integer");
 
@@ -344,6 +347,10 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("ChallengeId", "ReporterTeamId")
+                        .IsUnique()
+                        .HasFilter("\"ChallengeId\" IS NOT NULL AND \"Category\" = 6 AND \"IsDeleted\" = FALSE");
 
                     b.HasIndex("ReportedTeamId");
 

@@ -46,7 +46,7 @@ const REPORT_STATUS: [string, string][] = [
   ["5", "الطعن اترفض"],
   ["6", "الطعن اتقبل"],
 ];
-const CATEGORY: Record<number, string> = { 1: "عنف", 2: "غياب", 3: "تزوير قائمة", 4: "إساءة للحكم", 5: "سلوك غير رياضي" };
+const CATEGORY: Record<number, string> = { 1: "عنف", 2: "غياب", 3: "تزوير قائمة", 4: "إساءة للحكم", 5: "سلوك غير رياضي", 6: "عدم الالتزام باتفاق العربون" };
 const PENALTY: [string, string][] = [
   ["1", "إنذار"],
   ["2", "خصم نقاط"],
@@ -121,6 +121,7 @@ function Reports({ notice }: { notice: Notice }) {
                   <span className={`text-xs ${muted} ms-auto`}>{fmtDateTime(r.createdAtUtc)}</span>
                 </div>
                 <p className="text-sm leading-[1.7]">{r.description}</p>
+                {r.challengeId && <p className={`text-xs ${muted}`}>التحدي المرتبط: {r.challengeId} · الفريق المبلّغ: {r.reporterTeamId}</p>}
                 {r.appealReason && <p className="text-sm bg-[#F6F7FA] rounded-xl p-2">الطعن: {r.appealReason}</p>}
                 {r.adminDecisionNotes && <p className={`text-xs ${muted}`}>قرار سابق: {r.adminDecisionNotes}</p>}
                 {(r.status === 1 || r.status === 4) && open !== r.id && (

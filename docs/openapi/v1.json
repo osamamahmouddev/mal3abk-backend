@@ -17113,6 +17113,101 @@
         }
       }
     },
+    "/api/v1/chat/messages/{messageId}/readers": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Get players who have seen a retained chat message",
+        "operationId": "GetChatMessageReaders",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request (Validation failure, invalid inputs)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Missing or expired JWT access token)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Insufficient role or permissions)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (Resource does not exist)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Concurrent update or duplicate idempotency in flight)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (Business rule violation or payload mismatch)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (Rate limit exceeded, check Retry-After header)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/chat/global/read": {
       "post": {
         "tags": [
@@ -29055,6 +29150,22 @@
             }
           },
           {
+            "name": "minAge",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "maxAge",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
             "name": "isRecruiting",
             "in": "query",
             "schema": {
@@ -30798,6 +30909,109 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request (Validation failure, invalid inputs)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Missing or expired JWT access token)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Insufficient role or permissions)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (Resource does not exist)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Concurrent update or duplicate idempotency in flight)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (Business rule violation or payload mismatch)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (Rate limit exceeded, check Retry-After header)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Teams"
+        ],
+        "summary": "Update team profile details and logo (Captain or ViceCaptain only)",
+        "operationId": "UpdateTeamProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamProfileApiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
           },
           "400": {
             "description": "Bad Request (Validation failure, invalid inputs)",
@@ -43017,6 +43231,11 @@
             "format": "uuid",
             "nullable": true
           },
+          "challengeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "category": {
             "$ref": "#/components/schemas/FairPlayReportCategory"
           },
@@ -45200,6 +45419,7 @@
           "currency",
           "depositAmount",
           "endUtc",
+          "holdDurationMinutes",
           "holdExpiresAtUtc",
           "onlineDepositAmount",
           "pitchId",
@@ -45273,6 +45493,10 @@
           "venuePayAmount": {
             "type": "number",
             "format": "double"
+          },
+          "holdDurationMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -45433,6 +45657,16 @@
             "type": "string",
             "nullable": true
           },
+          "minPreferredAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "maxPreferredAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "isPublic": {
             "type": "boolean",
             "nullable": true
@@ -45443,6 +45677,15 @@
           },
           "isOpenForChallenges": {
             "type": "boolean",
+            "nullable": true
+          },
+          "logoMediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "teamColor": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -46846,7 +47089,8 @@
           2,
           3,
           4,
-          5
+          5,
+          6
         ],
         "type": "integer",
         "format": "int32"
@@ -46886,6 +47130,11 @@
             "type": "string"
           },
           "matchId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "challengeId": {
             "type": "string",
             "format": "uuid",
             "nullable": true
@@ -48257,7 +48506,8 @@
           1,
           2,
           3,
-          4
+          4,
+          5
         ],
         "type": "integer",
         "format": "int32"
@@ -49594,6 +49844,10 @@
           },
           "isCommissionPaid": {
             "type": "boolean"
+          },
+          "rejectionReason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -49741,6 +49995,10 @@
           "longitude": {
             "type": "number",
             "format": "double",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -51973,6 +52231,11 @@
           "evidenceUrls": {
             "type": "string",
             "nullable": true
+          },
+          "challengeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -52138,6 +52401,7 @@
           "currentTurnTeamId",
           "id",
           "isMyTurn",
+          "isPitchBooked",
           "proposedDateUtc",
           "proposedDurationMinutes",
           "status"
@@ -52238,6 +52502,9 @@
           },
           "proposedExternalVenue": {
             "$ref": "#/components/schemas/ExternalVenueDto"
+          },
+          "isPitchBooked": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -52295,6 +52562,16 @@
           },
           "district": {
             "type": "string",
+            "nullable": true
+          },
+          "minPreferredAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "maxPreferredAge": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           },
           "captainId": {
@@ -52357,6 +52634,10 @@
             "items": {
               "$ref": "#/components/schemas/TeamMemberDto"
             }
+          },
+          "teamColor": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -52405,6 +52686,16 @@
             "type": "string",
             "nullable": true
           },
+          "minPreferredAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "maxPreferredAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "rating": {
             "type": "number",
             "format": "double"
@@ -52429,6 +52720,17 @@
           "lastActivityAtUtc": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "lastFiveResults": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "teamColor": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -52828,6 +53130,16 @@
             "type": "string",
             "nullable": true
           },
+          "minPreferredAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "maxPreferredAge": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "captainId": {
             "type": "string",
             "format": "uuid"
@@ -52877,6 +53189,14 @@
           },
           "tactics": {
             "$ref": "#/components/schemas/TeamTacticsDto"
+          },
+          "pendingInviteCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "teamColor": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -53050,6 +53370,10 @@
           },
           "myRole": {
             "$ref": "#/components/schemas/TeamRole"
+          },
+          "teamColor": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -53668,6 +53992,59 @@
           "reason": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateTeamProfileApiRequest": {
+        "required": [
+          "city",
+          "governorate",
+          "isOpenForChallenges",
+          "isPublic",
+          "isRecruiting",
+          "name",
+          "removeLogo"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string"
+          },
+          "governorate": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          },
+          "logoMediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "removeLogo": {
+            "type": "boolean"
+          },
+          "teamColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPublic": {
+            "type": "boolean"
+          },
+          "isRecruiting": {
+            "type": "boolean"
+          },
+          "isOpenForChallenges": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

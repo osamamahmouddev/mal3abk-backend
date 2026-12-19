@@ -23,6 +23,8 @@ public sealed class TeamFairPlayReportConfiguration : IEntityTypeConfiguration<T
 
         builder.Property(r => r.MatchId);
 
+        builder.Property(r => r.ChallengeId);
+
         builder.Property(r => r.Category)
             .IsRequired();
 
@@ -71,5 +73,8 @@ public sealed class TeamFairPlayReportConfiguration : IEntityTypeConfiguration<T
         builder.HasIndex(r => r.ReporterTeamId);
         builder.HasIndex(r => r.Status);
         builder.HasIndex(r => r.CreatedAtUtc);
+        builder.HasIndex(r => new { r.ChallengeId, r.ReporterTeamId })
+            .IsUnique()
+            .HasFilter("\"ChallengeId\" IS NOT NULL AND \"Category\" = 6 AND \"IsDeleted\" = FALSE");
     }
 }
