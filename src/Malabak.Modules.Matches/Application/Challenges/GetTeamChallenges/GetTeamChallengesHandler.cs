@@ -40,6 +40,24 @@ public sealed class GetTeamChallengesHandler : IQueryHandler<GetTeamChallengesQu
             .OrderByDescending(c => c.CreatedAtUtc)
             .ToListAsync(cancellationToken);
 
+        var challengeIdsWithMatches = challenges
+            .Where(challenge => challenge.MatchId.HasValue)
+            .Select(challenge => challenge.Id)
+            .ToArray();
+        var bookingStatuses = challengeIdsWithMatches.Length == 0
+            ? new Dictionary<Guid, bool>()
+            : await _dbContext.Matches
+                .AsNoTracking()
+                .Where(match => match.ChallengeId.HasValue && challengeIdsWithMatches.Contains(match.ChallengeId.Value))
+                .ToDictionaryAsync(
+                    match => match.ChallengeId!.Value,
+                    match => match.BookingId != null ||
+                        (match.VenueLatitude != null &&
+                         match.VenueLongitude != null &&
+                         match.VenuePhone != null &&
+                         match.VenueBookingStatus == VenueBookingStatus.Confirmed),
+                    cancellationToken);
+
         var teamName = await _captaincyChecker.GetTeamNameAsync(query.TeamId, cancellationToken) ?? "My Team";
 
         var dtos = new List<TeamChallengeDto>(challenges.Count);
@@ -53,7 +71,8 @@ public sealed class GetTeamChallengesHandler : IQueryHandler<GetTeamChallengesQu
                 challenge,
                 isChallenger ? teamName : otherTeamName,
                 isChallenger ? otherTeamName : teamName,
-                query.TeamId));
+                query.TeamId,
+                bookingStatuses.GetValueOrDefault(challenge.Id)));
         }
 
         return Result.Success<IReadOnlyList<TeamChallengeDto>>(dtos);

@@ -25,7 +25,10 @@ public sealed record TeamChallengeDto(
     Guid? BookingId,
     string? BookingDeepLink,
     DateTime CreatedAtUtc,
-    ExternalVenueDto? ProposedExternalVenue = null);
+    ExternalVenueDto? ProposedExternalVenue = null)
+{
+    public bool IsPitchBooked { get; init; }
+}
 
 /// <summary>
 /// Safe summary used by the all-teams challenge feed. Private challenge data
