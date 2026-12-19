@@ -95,7 +95,8 @@ public sealed class CreateTeamHandler : ICommandHandler<CreateTeamCommand, Resul
             command.MaxPreferredAge,
             isPublic: command.IsPublic ?? true,
             isRecruiting: command.IsRecruiting ?? true,
-            isOpenForChallenges: command.IsOpenForChallenges ?? true);
+            isOpenForChallenges: command.IsOpenForChallenges ?? true,
+            teamColor: command.TeamColor);
 
         if (!teamResult.IsSuccess)
         {

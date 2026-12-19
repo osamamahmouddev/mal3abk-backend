@@ -21,6 +21,7 @@ using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamById;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamStats;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamSettings;
+using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Tactics.SaveTeamTactics;
 using Malabak.Modules.Teams.Domain;
 using Malabak.Modules.Teams.Infrastructure.Services;
@@ -70,6 +71,7 @@ public static class TeamsModule
         services.AddScoped<ICommandHandler<DeclineJoinRequestCommand, Result>, DeclineJoinRequestHandler>();
         services.AddScoped<ICommandHandler<LeaveTeamCommand, Result>, LeaveTeamHandler>();
         services.AddScoped<ICommandHandler<UpdateTeamSettingsCommand, Result>, UpdateTeamSettingsHandler>();
+        services.AddScoped<ICommandHandler<UpdateTeamProfileCommand, Result>, UpdateTeamProfileHandler>();
         services.AddScoped<ICommandHandler<SaveTeamTacticsCommand, Result<TeamTacticsDto>>, SaveTeamTacticsHandler>();
         services.AddScoped<ICommandHandler<Application.Teams.FairPlay.SubmitReport.SubmitFairPlayReportCommand, Result<FairPlayReportDto>>, Application.Teams.FairPlay.SubmitReport.SubmitFairPlayReportHandler>();
         services.AddScoped<ICommandHandler<Application.Teams.FairPlay.ReviewReport.ReviewFairPlayReportCommand, Result<FairPlayReportDto>>, Application.Teams.FairPlay.ReviewReport.ReviewFairPlayReportHandler>();

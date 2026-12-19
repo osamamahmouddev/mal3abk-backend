@@ -16,4 +16,5 @@ public sealed record CreateTeamCommand(
     int? MaxPreferredAge = null,
     bool? IsPublic = null,
     bool? IsRecruiting = null,
-    bool? IsOpenForChallenges = null) : ICommand<Result<TeamDetailDto>>;
+    bool? IsOpenForChallenges = null,
+    string? TeamColor = null) : ICommand<Result<TeamDetailDto>>;

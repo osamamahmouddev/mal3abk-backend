@@ -2,6 +2,7 @@ using Malabak.Api.Infrastructure.Audit;
 using System.Security.Claims;
 using Asp.Versioning.Builder;
 using Malabak.Api.Infrastructure.Authorization;
+using Malabak.Api.Infrastructure.Media;
 using Malabak.Modules.Teams.Application.Common;
 using Malabak.Modules.Teams.Application.Teams.CreateTeam;
 using Malabak.Modules.Teams.Application.Teams.Invitations.AcceptTeamInvitation;
@@ -25,6 +26,7 @@ using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamById;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamStats;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamSettings;
+using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Tactics.SaveTeamTactics;
 using Malabak.Modules.Teams.Domain;
 using Malabak.SharedKernel;
@@ -124,10 +126,22 @@ public static class TeamEndpoints
         teams.MapPost("/", async (
             ClaimsPrincipal user,
             [FromBody] CreateTeamApiRequest request,
+            MediaService media,
             ICommandHandler<CreateTeamCommand, Result<TeamDetailDto>> handler,
             CancellationToken ct) =>
         {
             var playerId = user.GetUserId()!.Value;
+            var logoUrl = request.LogoUrl;
+            if (request.LogoMediaId is { } logoMediaId)
+            {
+                if (await media.FindOwnedReadyAsync(logoMediaId, playerId, MediaPurpose.TeamLogo, ct) is null)
+                {
+                    return Results.Problem(title: "Media.NotFound", detail: "Upload the team logo first.", statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                logoUrl = MediaService.PublicUrl(logoMediaId, "medium");
+            }
+
             var command = new CreateTeamCommand(
                 playerId,
                 request.Name,
@@ -135,13 +149,14 @@ public static class TeamEndpoints
                 request.City,
                 request.Governorate,
                 request.District,
-                request.LogoUrl,
+                logoUrl,
                 request.CoverUrl,
                 request.MinPreferredAge,
                 request.MaxPreferredAge,
                 request.IsPublic,
                 request.IsRecruiting,
-                request.IsOpenForChallenges);
+                request.IsOpenForChallenges,
+                request.TeamColor);
 
             var result = await handler.HandleAsync(command, ct);
             return ToResult(result, StatusCodes.Status201Created, result.IsSuccess ? $"/api/v1/teams/{result.Value.Id}" : null);
@@ -484,6 +499,50 @@ public static class TeamEndpoints
         .WithName("UpdateTeamSettings")
         .WithSummary("Update team visibility and recruitment settings (Captain or ViceCaptain only)");
 
+        teams.MapPut("/{id:guid}/profile", async (
+            Guid id,
+            ClaimsPrincipal user,
+            [FromBody] UpdateTeamProfileApiRequest request,
+            MediaService media,
+            ICommandHandler<UpdateTeamProfileCommand, Result> handler,
+            CancellationToken ct) =>
+        {
+            var playerId = user.GetUserId()!.Value;
+            if (request.RemoveLogo && request.LogoMediaId.HasValue)
+            {
+                return Results.Problem(title: "Team.InvalidLogoChange", detail: "Choose a new logo or remove the current one.", statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            string? logoUrl = null;
+            if (request.LogoMediaId is { } logoMediaId)
+            {
+                if (await media.FindOwnedReadyAsync(logoMediaId, playerId, MediaPurpose.TeamLogo, ct) is null)
+                {
+                    return Results.Problem(title: "Media.NotFound", detail: "Upload the team logo first.", statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                logoUrl = MediaService.PublicUrl(logoMediaId, "medium");
+            }
+
+            var result = await handler.HandleAsync(new UpdateTeamProfileCommand(
+                id,
+                playerId,
+                request.Name,
+                request.Description,
+                request.City,
+                request.Governorate,
+                request.District,
+                logoUrl,
+                request.LogoMediaId.HasValue || request.RemoveLogo,
+                request.TeamColor,
+                request.IsPublic,
+                request.IsRecruiting,
+                request.IsOpenForChallenges), ct);
+            return ToResult(result);
+        })
+        .WithName("UpdateTeamProfile")
+        .WithSummary("Update team profile details and logo (Captain or ViceCaptain only)");
+
         // 6j. Team Leaderboard
         teams.MapGet("/leaderboard", async (
             [FromQuery] string? city,
@@ -686,9 +745,24 @@ public static class TeamEndpoints
         int? MaxPreferredAge = null,
         bool? IsPublic = null,
         bool? IsRecruiting = null,
-        bool? IsOpenForChallenges = null);
+        bool? IsOpenForChallenges = null,
+        Guid? LogoMediaId = null,
+        string? TeamColor = null);
 
     public sealed record CreateInvitationApiRequest(int? ValidityDays, Guid? InvitedPlayerId = null);
+
+    public sealed record UpdateTeamProfileApiRequest(
+        string Name,
+        string? Description,
+        string City,
+        string Governorate,
+        string? District,
+        Guid? LogoMediaId,
+        bool RemoveLogo,
+        string? TeamColor,
+        bool IsPublic,
+        bool IsRecruiting,
+        bool IsOpenForChallenges);
 
     public sealed record AcceptTeamInvitationApiRequest(string InviteCode);
 

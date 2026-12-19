@@ -32,6 +32,9 @@ public sealed class TeamConfiguration : IEntityTypeConfiguration<Team>
         builder.Property(t => t.CoverUrl)
             .HasMaxLength(1000);
 
+        builder.Property(t => t.TeamColor)
+            .HasMaxLength(7);
+
         builder.Property(t => t.City)
             .HasMaxLength(100)
             .IsRequired();

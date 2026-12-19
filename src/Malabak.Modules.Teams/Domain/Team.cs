@@ -16,6 +16,7 @@ public sealed class Team : Entity<Guid>
     public string? Description { get; private set; }
     public string? LogoUrl { get; private set; }
     public string? CoverUrl { get; private set; }
+    public string? TeamColor { get; private set; }
     public string City { get; private set; } = string.Empty;
     public string Governorate { get; private set; } = string.Empty;
     public string? District { get; private set; }
@@ -70,7 +71,8 @@ public sealed class Team : Entity<Guid>
         DateTime? inviteCodeExpiresAtUtc = null,
         bool isPublic = true,
         bool isRecruiting = true,
-        bool isOpenForChallenges = true)
+        bool isOpenForChallenges = true,
+        string? teamColor = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -111,6 +113,7 @@ public sealed class Team : Entity<Guid>
             MaxPreferredAge = maxPreferredAge,
             LogoUrl = logoUrl?.Trim(),
             CoverUrl = coverUrl?.Trim(),
+            TeamColor = teamColor?.Trim().ToUpperInvariant(),
             CaptainId = captainId,
             InviteCode = inviteCode.Trim().ToUpperInvariant(),
             InviteCodeExpiresAtUtc = inviteCodeExpiresAtUtc,
@@ -351,7 +354,11 @@ public sealed class Team : Entity<Guid>
         bool isOpenForChallenges,
         Guid requestedByPlayerId,
         DateTime nowUtc,
-        bool? isPublic = null)
+        bool? isPublic = null,
+        string? slug = null,
+        string? teamColor = null,
+        bool updateLogo = true,
+        bool updateCover = true)
     {
         var caller = _members.FirstOrDefault(m => m.PlayerId == requestedByPlayerId && m.IsActive);
         if (caller is null || (caller.Role != TeamRole.Captain && caller.Role != TeamRole.ViceCaptain))
@@ -370,12 +377,26 @@ public sealed class Team : Entity<Guid>
         }
 
         Name = name.Trim();
+        if (!string.IsNullOrWhiteSpace(slug))
+        {
+            Slug = slug.Trim().ToLowerInvariant();
+        }
         Description = description?.Trim();
         City = city.Trim();
         Governorate = governorate.Trim();
         District = district?.Trim();
-        LogoUrl = logoUrl?.Trim();
-        CoverUrl = coverUrl?.Trim();
+        if (updateLogo)
+        {
+            LogoUrl = logoUrl?.Trim();
+        }
+        if (updateCover)
+        {
+            CoverUrl = coverUrl?.Trim();
+        }
+        if (teamColor is not null)
+        {
+            TeamColor = teamColor.Trim().ToUpperInvariant();
+        }
         IsRecruiting = isRecruiting;
         IsOpenForChallenges = isOpenForChallenges;
         if (isPublic.HasValue)

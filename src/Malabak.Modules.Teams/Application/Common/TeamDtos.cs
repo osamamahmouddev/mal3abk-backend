@@ -26,7 +26,8 @@ public sealed record TeamSummaryDto(
     int MatchesPlayed,
     bool IsRecruiting,
     bool IsOpenForChallenges,
-    TeamRole? MyRole = null);
+    TeamRole? MyRole = null,
+    string? TeamColor = null);
 
 public sealed record TeamNameAvailabilityDto(
     bool IsAvailable,
@@ -58,7 +59,8 @@ public sealed record TeamDetailDto(
     int GoalsAgainst,
     bool IsRecruiting,
     bool IsOpenForChallenges,
-    IReadOnlyList<TeamMemberDto> Members);
+    IReadOnlyList<TeamMemberDto> Members,
+    string? TeamColor = null);
 
 public sealed record TeamInvitationDto(
     Guid TeamId,
@@ -101,7 +103,9 @@ public sealed record TeamDiscoveryDto(
     bool IsRecruiting,
     bool IsOpenForChallenges,
     bool CanBeChallenged,
-    DateTime? LastActivityAtUtc);
+    DateTime? LastActivityAtUtc,
+    IReadOnlyList<string>? LastFiveResults = null,
+    string? TeamColor = null);
 
 public sealed record TeamStatsDto(
     int MatchesPlayed,
@@ -157,7 +161,8 @@ public sealed record TeamProfileDto(
     IReadOnlyList<MatchSummaryDto> RecentMatches,
     IReadOnlyList<MatchSummaryDto> UpcomingMatches,
     TeamTacticsDto? Tactics = null,
-    string? PendingInviteCode = null);
+    string? PendingInviteCode = null,
+    string? TeamColor = null);
 
 public sealed record PagedList<T>(
     IReadOnlyList<T> Items,
