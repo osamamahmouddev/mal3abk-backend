@@ -74,7 +74,10 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
             .IgnoreQueryFilters()
             .AnyAsync(m => m.TeamId == team.Id && m.PlayerId == command.PlayerId && !m.IsActive && m.RejoinBlocked, cancellationToken);
 
-        var joinResult = team.JoinWithInviteCode(normalizedCode, command.PlayerId, _clock.UtcNow, activeTeamsCount, rejoinBlocked);
+        // A targeted invitation's one-time code authenticates the invite above; the domain method
+        // receives the team's shared code because it validates the shared-link path itself.
+        var teamInviteCode = targetedInvitation is null ? normalizedCode : team.InviteCode;
+        var joinResult = team.JoinWithInviteCode(teamInviteCode, command.PlayerId, _clock.UtcNow, activeTeamsCount, rejoinBlocked);
         if (!joinResult.IsSuccess)
         {
             return Result.Failure<TeamDetailDto>(joinResult.Error);
