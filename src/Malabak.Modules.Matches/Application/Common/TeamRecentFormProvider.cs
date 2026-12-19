@@ -39,9 +39,7 @@ public sealed class TeamRecentFormProvider : ITeamRecentFormProvider
             {
                 TeamId = match.HomeTeamId,
                 match.ScheduledStartUtc,
-                Outcome = match.HomeScore!.Value == match.AwayScore!.Value
-                    ? "draw"
-                    : match.HomeScore.Value > match.AwayScore.Value ? "win" : "loss"
+                Outcome = GetOutcome(match.HomeScore!.Value, match.AwayScore!.Value)
             });
 
         var awayResults = confirmedMatches
@@ -50,9 +48,7 @@ public sealed class TeamRecentFormProvider : ITeamRecentFormProvider
             {
                 TeamId = match.AwayTeamId,
                 match.ScheduledStartUtc,
-                Outcome = match.AwayScore!.Value == match.HomeScore!.Value
-                    ? "draw"
-                    : match.AwayScore.Value > match.HomeScore.Value ? "win" : "loss"
+                Outcome = GetOutcome(match.AwayScore!.Value, match.HomeScore!.Value)
             });
 
         var recentResults = await homeResults
@@ -71,5 +67,15 @@ public sealed class TeamRecentFormProvider : ITeamRecentFormProvider
                     .OrderByDescending(result => result.ScheduledStartUtc)
                     .Select(result => result.Outcome)
                     .ToArray());
+    }
+
+    private static string GetOutcome(int goalsFor, int goalsAgainst)
+    {
+        if (goalsFor == goalsAgainst)
+        {
+            return "draw";
+        }
+
+        return goalsFor > goalsAgainst ? "win" : "loss";
     }
 }

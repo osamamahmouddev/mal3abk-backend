@@ -85,10 +85,12 @@ public sealed class UpdateTeamProfileHandler : ICommandHandler<UpdateTeamProfile
         {
             var baseSlug = _slugGenerator.GenerateSlug(name);
             slug = baseSlug;
-            for (var suffix = 2; await _dbContext.Teams.IgnoreQueryFilters()
-                     .AnyAsync(item => item.Id != team.Id && item.Slug == slug, cancellationToken); suffix++)
+            var suffix = 2;
+            while (await _dbContext.Teams.IgnoreQueryFilters()
+                       .AnyAsync(item => item.Id != team.Id && item.Slug == slug, cancellationToken))
             {
                 slug = $"{baseSlug}-{suffix}";
+                suffix++;
             }
         }
 
