@@ -6,6 +6,8 @@ Malabak (ملعبك) is a comprehensive football ecosystem tailored for the Egyp
 2. **Venue Dashboard (Web, Desktop-First):** Manage pitches, configure operating hours (including overnight slots crossing midnight), set dynamic pricing rules, review payment proofs, confirm reservations, and analyze operational KPIs.
 3. **Admin Dashboard (Web):** System governance, venue verification and approval queues, subscription tier management (SaaS), audit log inspections, and dispute moderation.
 
+Venue availability is closed by default. A venue owner must explicitly activate a weekday and set its operating window before players can request bookings for that day. Inactive weekdays remain unavailable and are not represented as real bookings.
+
 ---
 
 ## 2. Core Market Specifications
