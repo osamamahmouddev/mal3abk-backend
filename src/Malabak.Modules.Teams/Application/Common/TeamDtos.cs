@@ -26,7 +26,8 @@ public sealed record TeamSummaryDto(
     int MatchesPlayed,
     bool IsRecruiting,
     bool IsOpenForChallenges,
-    TeamRole? MyRole = null);
+    TeamRole? MyRole = null,
+    string? TeamColor = null);
 
 public sealed record TeamNameAvailabilityDto(
     bool IsAvailable,
@@ -42,6 +43,8 @@ public sealed record TeamDetailDto(
     string City,
     string Governorate,
     string? District,
+    int? MinPreferredAge,
+    int? MaxPreferredAge,
     Guid CaptainId,
     string? InviteCode,
     DateTime? InviteCodeExpiresAtUtc,
@@ -56,7 +59,8 @@ public sealed record TeamDetailDto(
     int GoalsAgainst,
     bool IsRecruiting,
     bool IsOpenForChallenges,
-    IReadOnlyList<TeamMemberDto> Members);
+    IReadOnlyList<TeamMemberDto> Members,
+    string? TeamColor = null);
 
 public sealed record TeamInvitationDto(
     Guid TeamId,
@@ -91,13 +95,17 @@ public sealed record TeamDiscoveryDto(
     string City,
     string Governorate,
     string? District,
+    int? MinPreferredAge,
+    int? MaxPreferredAge,
     double Rating,
     int MemberCount,
     int MatchesPlayed,
     bool IsRecruiting,
     bool IsOpenForChallenges,
     bool CanBeChallenged,
-    DateTime? LastActivityAtUtc);
+    DateTime? LastActivityAtUtc,
+    IReadOnlyList<string>? LastFiveResults = null,
+    string? TeamColor = null);
 
 public sealed record TeamStatsDto(
     int MatchesPlayed,
@@ -138,6 +146,8 @@ public sealed record TeamProfileDto(
     string City,
     string Governorate,
     string? District,
+    int? MinPreferredAge,
+    int? MaxPreferredAge,
     Guid CaptainId,
     bool IsPublic,
     bool IsRecruiting,
@@ -150,7 +160,9 @@ public sealed record TeamProfileDto(
     IReadOnlyList<TeamMemberDto> Roster,
     IReadOnlyList<MatchSummaryDto> RecentMatches,
     IReadOnlyList<MatchSummaryDto> UpcomingMatches,
-    TeamTacticsDto? Tactics = null);
+    TeamTacticsDto? Tactics = null,
+    string? PendingInviteCode = null,
+    string? TeamColor = null);
 
 public sealed record PagedList<T>(
     IReadOnlyList<T> Items,
@@ -201,6 +213,7 @@ public sealed record FairPlayReportDto(
     Guid ReportedTeamId,
     string ReportedTeamName,
     Guid? MatchId,
+    Guid? ChallengeId,
     FairPlayReportCategory Category,
     string Description,
     string? EvidenceUrls,
@@ -223,7 +236,8 @@ public sealed record SubmitFairPlayReportRequest(
     FairPlayReportCategory Category,
     string Description,
     Guid? MatchId = null,
-    string? EvidenceUrls = null);
+    string? EvidenceUrls = null,
+    Guid? ChallengeId = null);
 
 public sealed record ReviewFairPlayReportRequest(
     bool IsApproved,

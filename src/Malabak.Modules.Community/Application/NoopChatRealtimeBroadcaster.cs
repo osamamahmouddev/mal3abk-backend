@@ -9,4 +9,5 @@ public sealed class NoopChatRealtimeBroadcaster : IChatRealtimeBroadcaster
     public Task BroadcastUserBannedAsync(Guid? roomId, Guid userId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task BroadcastReactionAsync(ChatRealtimeReaction reaction, CancellationToken cancellationToken = default) => Task.CompletedTask;
     public Task BroadcastTypingAsync(ChatRealtimeTyping typing, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task BroadcastRoomReadAsync(ChatRealtimeRoomRead read, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

@@ -17,6 +17,7 @@ public static class DeepLinks
     public static string Venue(string venueId) => $"malabak://venue/{Uri.EscapeDataString(venueId)}";
     public static string VenueManage(string venueId) => $"malabak://venue-manager/venue/{Uri.EscapeDataString(venueId)}";
     public static string Team(string teamId) => $"malabak://team/{Uri.EscapeDataString(teamId)}";
+    public static string TeamJoin(string inviteCode) => $"malabak://join/{Uri.EscapeDataString(inviteCode)}";
     public static string Match(string matchId) => $"malabak://match/{Uri.EscapeDataString(matchId)}";
     public static string Challenge(string challengeId) => $"malabak://challenge/{Uri.EscapeDataString(challengeId)}";
     public const string SecuritySettings = "malabak://settings/security";
@@ -103,7 +104,7 @@ public static class NotificationCatalog
         [NotificationTypes.TeamInvitationReceived] = new(NotificationCategory.Teams,
             "دعوة للانضمام إلى فريق", "تمت دعوتك للانضمام إلى فريق {teamName}. كود الدعوة: {inviteCode}",
             "Team invitation", "You have been invited to join {teamName}. Invite code: {inviteCode}",
-            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+            d => DeepLinks.From(d, "inviteCode", DeepLinks.TeamJoin) ?? DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.TeamCaptaincyOffered] = new(NotificationCategory.Teams,
             "عرض كابتنية جديد", "عرض عليك كابتن فريق {teamName} نقل الكابتنية إليك. وافق أو ارفض العرض خلال ٤٨ ساعة.",
             "Captaincy offer", "The captain of {teamName} offered to hand captaincy to you. Accept or decline within 48 hours.",

@@ -1,7 +1,13 @@
 namespace Malabak.SharedKernel.Contracts;
 
 /// <summary>What a booking screen shows about the venue, including where it is for directions.</summary>
-public sealed record VenueSummary(Guid Id, string Name, string Address, double? Latitude, double? Longitude);
+public sealed record VenueSummary(
+    Guid Id,
+    string Name,
+    string Address,
+    double? Latitude,
+    double? Longitude,
+    string? PhoneNumber = null);
 
 /// <summary>A period the venue closed a pitch (maintenance, private event), for the manager's calendar.</summary>
 public sealed record VenueBlockedPeriod(Guid Id, Guid PitchId, DateTime StartUtc, DateTime EndUtc, string Reason);

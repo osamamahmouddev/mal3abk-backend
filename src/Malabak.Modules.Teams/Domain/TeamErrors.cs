@@ -10,6 +10,8 @@ public static class TeamErrors
     public static readonly Error NameAlreadyExists = Error.Conflict("Team.NameAlreadyExists", "A team with this name already exists in this city.");
     public static readonly Error InvalidName = Error.Validation("Team.InvalidName", "The team name is invalid.");
     public static readonly Error InvalidLocation = Error.Validation("Team.InvalidLocation", "City and governorate are required.");
+    public static readonly Error InvalidTeamColor = Error.Validation("Team.InvalidColor", "The team color must be a valid hex color.");
+    public static readonly Error InvalidAgeRange = Error.Validation("Team.InvalidAgeRange", "The preferred age range is invalid.");
     public static readonly Error PlayerAlreadyInTeam = Error.Conflict("Team.PlayerAlreadyInTeam", "The player is already a member of this team.");
     public static readonly Error PlayerNotInTeam = Error.NotFound("Team.PlayerNotInTeam", "The player is not a member of this team.");
     public static readonly Error MemberNotFound = Error.NotFound("Team.MemberNotFound", "The team member was not found.");

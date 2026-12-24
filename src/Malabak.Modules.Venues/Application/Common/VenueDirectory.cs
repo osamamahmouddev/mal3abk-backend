@@ -25,7 +25,7 @@ public sealed class VenueDirectory : IVenueDirectory
     public async Task<VenueSummary?> GetVenueSummaryAsync(Guid venueId, CancellationToken cancellationToken = default) =>
         await _dbContext.Venues.IgnoreQueryFilters().AsNoTracking()
             .Where(v => v.Id == venueId && !v.IsDeleted)
-            .Select(v => new VenueSummary(v.Id, v.Name, v.Address, v.Latitude, v.Longitude))
+            .Select(v => new VenueSummary(v.Id, v.Name, v.Address, v.Latitude, v.Longitude, v.PhoneNumber))
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<VenueBlockedPeriod>> GetBlockedPeriodsAsync(

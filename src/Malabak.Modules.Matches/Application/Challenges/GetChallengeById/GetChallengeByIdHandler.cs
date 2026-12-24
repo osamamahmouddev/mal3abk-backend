@@ -42,11 +42,22 @@ public sealed class GetChallengeByIdHandler : IQueryHandler<GetChallengeByIdQuer
         var challengedName = await _captaincyChecker.GetTeamNameAsync(challenge.ChallengedTeamId, cancellationToken) ?? "Challenged Team";
 
         var callerTeamId = isChallengerCaptain ? challenge.ChallengerTeamId : challenge.ChallengedTeamId;
+        var match = challenge.MatchId is { } matchId
+            ? await _dbContext.Matches.AsNoTracking()
+                .FirstOrDefaultAsync(m => m.Id == matchId, cancellationToken)
+            : null;
+        var isPitchBooked = match is not null && (
+            match.BookingId is not null ||
+            (match.VenueLatitude is not null &&
+             match.VenueLongitude is not null &&
+             match.VenuePhone is not null &&
+             match.VenueBookingStatus == VenueBookingStatus.Confirmed));
 
         return Result.Success(ChallengeMapper.ToDto(
             challenge,
             challengerName,
             challengedName,
-            callerTeamId));
+            callerTeamId,
+            isPitchBooked));
     }
 }

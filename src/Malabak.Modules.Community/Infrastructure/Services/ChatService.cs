@@ -168,7 +168,7 @@ public sealed class ChatService
     public async Task<Result> MarkGlobalReadAsync(Guid playerId, CancellationToken cancellationToken)
     {
         var room = await GetOrCreateGlobalRoomAsync(cancellationToken);
-        await MarkReadAsync(room.Id, playerId, cancellationToken);
+        await MarkReadAsync(room, playerId, cancellationToken);
         return Result.Success();
     }
 
@@ -181,7 +181,7 @@ public sealed class ChatService
         }
 
         var room = await GetOrCreateTeamRoomAsync(teamId, cancellationToken);
-        await MarkReadAsync(room.Id, playerId, cancellationToken);
+        await MarkReadAsync(room, playerId, cancellationToken);
         return Result.Success();
     }
 
@@ -198,8 +198,41 @@ public sealed class ChatService
         }
 
         var room = await GetOrCreateTeamDirectRoomAsync(teamId, otherTeamId, cancellationToken);
-        await MarkReadAsync(room.Id, playerId, cancellationToken);
+        await MarkReadAsync(room, playerId, cancellationToken);
         return Result.Success();
+    }
+
+    public async Task<Result<ChatMessageReadersDto>> GetMessageReadersAsync(
+        Guid messageId,
+        Guid playerId,
+        CancellationToken cancellationToken)
+    {
+        var access = await GetMessageAccessAsync(messageId, playerId, cancellationToken);
+        if (access.IsFailure)
+        {
+            return Result.Failure<ChatMessageReadersDto>(access.Error);
+        }
+
+        var msg = access.Value.Message;
+        var readerRows = await _dbContext.ChatRoomReadStates.AsNoTracking()
+            .Where(r => r.RoomId == msg.RoomId && r.UserId != msg.SenderUserId && r.LastReadAtUtc >= msg.CreatedAtUtc)
+            .OrderByDescending(r => r.LastReadAtUtc)
+            .Take(100)
+            .Select(r => new { r.UserId, r.LastReadAtUtc })
+            .ToListAsync(cancellationToken);
+
+        var names = readerRows.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _accounts.GetFullNamesAsync(readerRows.Select(r => r.UserId).Distinct().ToArray(), cancellationToken);
+
+        var readers = readerRows
+            .Select(r => new ChatMessageReaderDto(
+                r.UserId,
+                names.GetValueOrDefault(r.UserId) ?? "لاعب",
+                r.LastReadAtUtc))
+            .ToList();
+
+        return Result.Success(new ChatMessageReadersDto(messageId, readers.Count, readers));
     }
 
     public async Task<Result<ChatUnreadSummaryDto>> GetUnreadSummaryAsync(Guid playerId, CancellationToken cancellationToken)
@@ -733,12 +766,19 @@ public sealed class ChatService
             .Where(reaction => items.Select(item => item.Id).Contains(reaction.MessageId))
             .Select(reaction => new { reaction.MessageId, reaction.UserId, reaction.Reaction })
             .ToListAsync(cancellationToken);
+        var readStates = await _dbContext.ChatRoomReadStates.AsNoTracking()
+            .Where(state => state.RoomId == roomId && state.UserId != playerId)
+            .Select(state => new { state.UserId, state.LastReadAtUtc })
+            .ToListAsync(cancellationToken);
         items = items.Select(item => item with
         {
             Reactions = reactionRows.Where(reaction => reaction.MessageId == item.Id)
                 .GroupBy(reaction => reaction.Reaction)
                 .Select(group => new ChatReactionCountDto(group.Key, group.Count(), group.Any(item => item.UserId == playerId)))
-                .ToArray()
+                .ToArray(),
+            SeenCount = item.IsMine
+                ? readStates.Count(state => state.UserId != item.SenderUserId && state.LastReadAtUtc >= item.CreatedAtUtc)
+                : 0
         }).ToList();
 
         var hasMore = items.Count > safePageSize;
@@ -810,14 +850,14 @@ public sealed class ChatService
         return Result.Success(result);
     }
 
-    private async Task MarkReadAsync(Guid roomId, Guid playerId, CancellationToken cancellationToken)
+    private async Task MarkReadAsync(ChatRoom room, Guid playerId, CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
         var state = await _dbContext.ChatRoomReadStates.FirstOrDefaultAsync(
-            item => item.RoomId == roomId && item.UserId == playerId, cancellationToken);
+            item => item.RoomId == room.Id && item.UserId == playerId, cancellationToken);
         if (state is null)
         {
-            _dbContext.ChatRoomReadStates.Add(ChatRoomReadState.Create(Guid.NewGuid(), roomId, playerId, now));
+            _dbContext.ChatRoomReadStates.Add(ChatRoomReadState.Create(Guid.NewGuid(), room.Id, playerId, now));
         }
         else
         {
@@ -825,6 +865,9 @@ public sealed class ChatService
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+        await _realtime.BroadcastRoomReadAsync(
+            new ChatRealtimeRoomRead(room.Id, room.Type == ChatRoomType.Global, room.TeamId, playerId, now),
+            cancellationToken);
     }
 
     private sealed record ChatMessageAccess(ChatMessage Message, ChatRoom Room);
@@ -893,7 +936,7 @@ public sealed class ChatService
             room.Type == ChatRoomType.Global,
             message.SenderUserId,
             senderName,
-            true,
+            false,
             message.Body,
             message.CreatedAtUtc,
             room.TeamId,

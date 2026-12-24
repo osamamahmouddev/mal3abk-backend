@@ -27,7 +27,8 @@ public sealed record PlayerBookingSummaryDto(
     decimal VenueNetAmount = 0m,
     decimal OnlinePaidAmount = 0m,
     decimal VenuePayAmount = 0m,
-    bool IsCommissionPaid = false);
+    bool IsCommissionPaid = false,
+    string? RejectionReason = null);
 
 public sealed record PlayerBookingDetailDto(
     Guid Id,
@@ -57,7 +58,12 @@ public sealed record PlayerBookingDetailDto(
     bool IsCommissionPaid = false);
 
 /// <summary>Where the booking is, for the confirmation screen and directions.</summary>
-public sealed record PlayerVenueDto(string Name, string Address, double? Latitude, double? Longitude);
+public sealed record PlayerVenueDto(
+    string Name,
+    string Address,
+    double? Latitude,
+    double? Longitude,
+    string? PhoneNumber = null);
 
 public sealed record PlayerAllowedActions(
     bool CanUploadProof,
@@ -163,7 +169,10 @@ public sealed class PlayerBookingQueriesHandler :
                 b.VenueNetAmount.Amount,
                 b.OnlinePaidAmount.Amount,
                 b.VenuePayAmount.Amount,
-                b.IsCommissionPaid);
+                b.IsCommissionPaid,
+                b.Status is BookingStatus.Rejected or BookingStatus.Expired or BookingStatus.Cancelled
+                    ? b.RejectionReason
+                    : null);
         }).ToList();
 
         return Result.Success(new PagedList<PlayerBookingSummaryDto>(dtos, totalCount, page, pageSize));
@@ -232,7 +241,12 @@ public sealed class PlayerBookingQueriesHandler :
             booking.HoldExpiresAtUtc,
             booking.Notes,
             booking.PolicySnapshot?.Terms,
-            summary is null ? null : new PlayerVenueDto(summary.Name, summary.Address, summary.Latitude, summary.Longitude),
+            summary is null ? null : new PlayerVenueDto(
+                summary.Name,
+                summary.Address,
+                summary.Latitude,
+                summary.Longitude,
+                summary.PhoneNumber),
             allowed,
             proofs,
             history,

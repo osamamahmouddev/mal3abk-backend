@@ -194,6 +194,15 @@ public static class ChatEndpoints
             .RequireDistributedRateLimiting("chat-message", permitLimit: 40, windowSeconds: 60)
             .WithName("ClearChatMessageReaction");
 
+        v1.MapGet("/chat/messages/{messageId:guid}/readers", async (
+            Guid messageId,
+            ClaimsPrincipal user,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.GetMessageReadersAsync(messageId, user.GetUserId()!.Value, ct)))
+            .WithName("GetChatMessageReaders")
+            .WithSummary("Get players who have seen a retained chat message");
+
         v1.MapPost("/chat/global/read", async (ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
             ToResult(await service.MarkGlobalReadAsync(user.GetUserId()!.Value, ct), StatusCodes.Status204NoContent))
             .WithName("MarkGlobalChatRead");
@@ -312,6 +321,9 @@ public static class ChatEndpoints
         result.IsSuccess ? Results.Json(result.Value, statusCode: successStatus) : Problem(result.Error);
 
     private static IResult ToResult(Result<ChatUnreadSummaryDto> result) =>
+        result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
+
+    private static IResult ToResult(Result<ChatMessageReadersDto> result) =>
         result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
 
     private static IResult ToResult(Result result, int successStatus)

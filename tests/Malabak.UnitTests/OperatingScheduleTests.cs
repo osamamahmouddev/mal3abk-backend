@@ -220,6 +220,40 @@ public sealed class OperatingScheduleTests
     }
 
     [Fact]
+    public async Task UpdateVenueSchedulesHandler_PersistsClosedDaysWithoutGeneratingBookableSlotsAsync()
+    {
+        using var dbContext = CreateDbContext();
+        var venueRepo = new VenueRepository(dbContext);
+        var ownerId = Guid.NewGuid();
+        var venue = Venue.Create(
+            Guid.NewGuid(), "Closed By Default", "closed-by-default", null,
+            ownerId, "Nasr City", "Cairo", "Nasr City",
+            null, null, "+201011119999", null, null, _clock.UtcNow);
+
+        venueRepo.Add(venue);
+        await dbContext.SaveChangesAsync();
+
+        var handler = new UpdateVenueSchedulesHandler(venueRepo, dbContext, _clock, NullLogger<UpdateVenueSchedulesHandler>.Instance);
+        var command = new UpdateVenueSchedulesCommand(
+            venue.Id,
+            ownerId,
+            Enum.GetValues<DayOfWeek>()
+                .Select(day => new ScheduleItemInput(day, new TimeOnly(10, 0), new TimeOnly(22, 0), 60, false))
+                .ToArray());
+
+        var result = await handler.HandleAsync(command);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().HaveCount(7);
+        result.Value.Should().OnlyContain(schedule => !schedule.IsActive);
+
+        var savedSchedules = await dbContext.OperatingSchedules.AsNoTracking().ToListAsync();
+        savedSchedules.Should().HaveCount(7);
+        savedSchedules.Should().OnlyContain(schedule =>
+            !schedule.GenerateSlots(new DateOnly(2026, 12, 27), _clock.CairoTimeZone).Any());
+    }
+
+    [Fact]
     public async Task UpdateVenueSchedulesHandler_Rejects_WhenNotOwnerAsync()
     {
         using var dbContext = CreateDbContext();
@@ -269,7 +303,17 @@ public sealed class OperatingScheduleTests
             60,
             _clock.UtcNow);
 
-        venue.SetOperatingSchedules([schedule], _clock.UtcNow);
+        var explicitlyClosedSaturday = OperatingSchedule.Create(
+            Guid.NewGuid(),
+            venue.Id,
+            DayOfWeek.Saturday,
+            new TimeOnly(10, 0),
+            new TimeOnly(22, 0),
+            60,
+            _clock.UtcNow,
+            isActive: false);
+
+        venue.SetOperatingSchedules([schedule, explicitlyClosedSaturday], _clock.UtcNow);
         venueRepo.Add(venue);
         await dbContext.SaveChangesAsync();
 
@@ -292,6 +336,10 @@ public sealed class OperatingScheduleTests
 
         saturdayResult.IsSuccess.Should().BeTrue();
         saturdayResult.Value.Should().BeEmpty();
+
+        var closedSaturdayResult = await slotsHandler.HandleAsync(new GetVenueSlotsQuery(venue.Id, saturdayDate, ownerId));
+        closedSaturdayResult.IsSuccess.Should().BeTrue();
+        closedSaturdayResult.Value.Should().BeEmpty("inactive hours must not be shown as bookable");
 
         // Another owner can't read this venue's slots
         var otherOwnerResult = await slotsHandler.HandleAsync(new GetVenueSlotsQuery(venue.Id, fridayDate, Guid.NewGuid()));

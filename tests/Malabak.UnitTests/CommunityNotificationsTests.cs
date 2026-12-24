@@ -70,7 +70,7 @@ public sealed class CommunityNotificationsTests
     }
 
     [Theory]
-    [InlineData(NotificationTypes.TeamInvitationReceived, "malabak://team/11111111-1111-1111-1111-111111111111")]
+    [InlineData(NotificationTypes.TeamInvitationReceived, "malabak://join/ABCXYZ")]
     [InlineData(NotificationTypes.TeamChallengeReceived, "malabak://challenge/22222222-2222-2222-2222-222222222222")]
     [InlineData(NotificationTypes.TeamChallengeAccepted, "malabak://match/33333333-3333-3333-3333-333333333333")]
     [InlineData(NotificationTypes.TeamChallengeDeclined, "malabak://team/11111111-1111-1111-1111-111111111111")]

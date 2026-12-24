@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="./docs/brand/mal3abk-logo.svg" alt="Mal3abk logo" width="360" />
+</p>
+
 # Malabak Backend & Web (ملعبك)
 
-[![CI Build & Test](https://github.com/osamamahmouddev/mal3abk-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/osamamahmouddev/mal3abk-backend/actions/workflows/ci.yml)
+[![CI Build & Test](https://github.com/osamamahmouddevv/mal3abk-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/osamamahmouddevv/mal3abk-backend/actions/workflows/ci.yml)
 
 A high-performance, modular monolith backend and Next.js web ecosystem powering the **Malabak (ملعبك)** football marketplace, team community, and SaaS pitch venue management platform in Egypt.
 

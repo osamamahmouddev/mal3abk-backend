@@ -36,7 +36,8 @@ public static class TeamMapper
             team.MatchesPlayed,
             team.IsRecruiting,
             team.IsOpenForChallenges,
-            myRole);
+            myRole,
+            team.TeamColor);
     }
 
     public static TeamStatsDto ToStatsDto(Team team, int rank)
@@ -82,6 +83,8 @@ public static class TeamMapper
             team.City,
             team.Governorate,
             team.District,
+            team.MinPreferredAge,
+            team.MaxPreferredAge,
             team.CaptainId,
             team.IsPublic,
             team.IsRecruiting,
@@ -94,7 +97,8 @@ public static class TeamMapper
             team.Members.Where(m => m.IsActive).Select(ToMemberDto).ToList(),
             recentMatches ?? [],
             upcomingMatches ?? [],
-            ToTacticsDto(team));
+            ToTacticsDto(team),
+            TeamColor: team.TeamColor);
     }
 
     public static TeamTacticsDto? ToTacticsDto(Team team)
@@ -134,6 +138,8 @@ public static class TeamMapper
             team.City,
             team.Governorate,
             team.District,
+            team.MinPreferredAge,
+            team.MaxPreferredAge,
             team.CaptainId,
             includePrivateInfo ? team.InviteCode : null,
             includePrivateInfo ? team.InviteCodeExpiresAtUtc : null,
@@ -151,6 +157,7 @@ public static class TeamMapper
             team.Members
                 .Where(m => m.IsActive)
                 .Select(ToMemberDto)
-                .ToList());
+                .ToList(),
+            team.TeamColor);
     }
 }
