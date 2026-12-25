@@ -4,7 +4,7 @@ namespace Malabak.Modules.Teams.Application.Teams.CreateTeam;
 
 public sealed class CreateTeamCommandValidator : AbstractValidator<CreateTeamCommand>
 {
-    private static readonly HashSet<string> AllowedTeamColors = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> _allowedTeamColors = new(StringComparer.OrdinalIgnoreCase)
     {
         "#2E55AD",
         "#1B6E3E",
@@ -60,7 +60,7 @@ public sealed class CreateTeamCommandValidator : AbstractValidator<CreateTeamCom
             .WithMessage("Cover URL must not exceed 1000 characters.");
 
         RuleFor(x => x.TeamColor)
-            .Must(color => color is null || AllowedTeamColors.Contains(color))
+            .Must(color => color is null || _allowedTeamColors.Contains(color))
             .WithMessage("Team color must be one of the supported team colors.");
 
         RuleFor(x => x.MinPreferredAge)

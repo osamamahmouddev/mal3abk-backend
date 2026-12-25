@@ -7,7 +7,7 @@ namespace Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamProfile;
 
 public sealed class UpdateTeamProfileHandler : ICommandHandler<UpdateTeamProfileCommand, Result>
 {
-    private static readonly HashSet<string> AllowedTeamColors = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> _allowedTeamColors = new(StringComparer.OrdinalIgnoreCase)
     {
         "#2E55AD",
         "#1B6E3E",
@@ -94,7 +94,7 @@ public sealed class UpdateTeamProfileHandler : ICommandHandler<UpdateTeamProfile
             }
         }
 
-        if (command.TeamColor is { } color && !AllowedTeamColors.Contains(color))
+        if (command.TeamColor is { } color && !_allowedTeamColors.Contains(color))
         {
             return Result.Failure(TeamErrors.InvalidTeamColor);
         }
