@@ -4440,7 +4440,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Venue owner/staff sign-in with email + password (+ TOTP when enabled) */
+        /** Venue owner/staff sign-in with phone or legacy email + password (+ TOTP when enabled) */
         post: operations["PasswordLogin"];
         delete?: never;
         options?: never;
@@ -4506,7 +4506,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Always 202: if the email has an account, a reset link is sent */
+        /** Always 202: if the email or phone has an account, a reset link is sent through that contact channel */
         post: operations["ForgotPassword"];
         delete?: never;
         options?: never;
@@ -8558,7 +8558,6 @@ export interface components {
             /** Format: uuid */
             venueId?: string | null;
             imageUrl?: string | null;
-            destinationType?: string | null;
             slot?: string | null;
             title?: string | null;
             /** Format: date-time */
@@ -8567,6 +8566,7 @@ export interface components {
             endsAtUtc: string;
             /** Format: int32 */
             sortOrder: number;
+            destinationType?: string | null;
         };
         FeaturedPlacementDto: {
             /** Format: uuid */
