@@ -71,7 +71,7 @@ public sealed class UpdateTeamProfileHandler : ICommandHandler<UpdateTeamProfile
         }
 
         var duplicateName = await _dbContext.Teams.AnyAsync(
-            item => item.Id != team.Id && !item.IsSuspended &&
+            item => item.Id != team.Id && item.SuspendedAtUtc == null &&
                 item.Name.ToLower() == name.ToLower() &&
                 item.City.ToLower() == city.ToLower(),
             cancellationToken);
