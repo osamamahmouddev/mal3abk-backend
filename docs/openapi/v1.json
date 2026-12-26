@@ -24184,7 +24184,7 @@
         "tags": [
           "Password Authentication"
         ],
-        "summary": "Venue owner/staff sign-in with email \u002B password (\u002B TOTP when enabled)",
+        "summary": "Venue owner/staff sign-in with phone or legacy email \u002B password (\u002B TOTP when enabled)",
         "operationId": "PasswordLogin",
         "requestBody": {
           "content": {
@@ -24565,13 +24565,13 @@
         "tags": [
           "Password Authentication"
         ],
-        "summary": "Always 202: if the email has an account, a reset link is sent",
+        "summary": "Always 202: if the email or phone has an account, a reset link is sent through that contact channel",
         "operationId": "ForgotPassword",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EmailApiRequest"
+                "$ref": "#/components/schemas/PasswordRecoveryApiRequest"
               }
             }
           },
@@ -41705,9 +41705,9 @@
       "AdminAccountDto": {
         "required": [
           "createdAtUtc",
-          "email",
           "fullName",
           "id",
+          "phoneNumber",
           "roles",
           "status",
           "twoFactorEnabled"
@@ -41722,6 +41722,10 @@
             "type": "string"
           },
           "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneNumber": {
             "type": "string"
           },
           "roles": {
@@ -47287,6 +47291,10 @@
           "sortOrder": {
             "type": "integer",
             "format": "int32"
+          },
+          "destinationType": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -47294,6 +47302,7 @@
       "FeaturedPlacementDto": {
         "required": [
           "createdAtUtc",
+          "destinationType",
           "endsAtUtc",
           "id",
           "isCancelled",
@@ -47327,6 +47336,9 @@
           "imageUrl": {
             "type": "string",
             "nullable": true
+          },
+          "destinationType": {
+            "type": "string"
           },
           "startsAtUtc": {
             "type": "string",
@@ -49153,6 +49165,20 @@
           "refreshTokenExpiresAtUtc": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PasswordRecoveryApiRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -51873,6 +51899,10 @@
             "$ref": "#/components/schemas/ExploreVenueCard"
           },
           "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "destinationType": {
             "type": "string",
             "nullable": true
           }

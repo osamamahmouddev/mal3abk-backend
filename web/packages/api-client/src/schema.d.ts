@@ -6814,7 +6814,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             fullName: string;
-            email: string;
+            email?: string | null;
+            phoneNumber: string;
             roles: string[];
             status: string;
             twoFactorEnabled: boolean;
@@ -8557,6 +8558,7 @@ export interface components {
             /** Format: uuid */
             venueId?: string | null;
             imageUrl?: string | null;
+            destinationType?: string | null;
             slot?: string | null;
             title?: string | null;
             /** Format: date-time */
@@ -8575,6 +8577,7 @@ export interface components {
             slot: string;
             title?: string | null;
             imageUrl?: string | null;
+            destinationType: string;
             /** Format: date-time */
             startsAtUtc: string;
             /** Format: date-time */
@@ -9147,6 +9150,10 @@ export interface components {
             refreshToken: string;
             /** Format: date-time */
             refreshTokenExpiresAtUtc: string;
+        };
+        PasswordRecoveryApiRequest: {
+            email?: string | null;
+            phoneNumber?: string | null;
         };
         PayCommissionRequest: {
             firstName?: string | null;
@@ -9989,6 +9996,7 @@ export interface components {
             title: string;
             venue?: components["schemas"]["ExploreVenueCard"];
             imageUrl?: string | null;
+            destinationType?: string | null;
         };
         StaffInvitationDto: {
             /** Format: uuid */
@@ -30552,7 +30560,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailApiRequest"];
+                "application/json": components["schemas"]["PasswordRecoveryApiRequest"];
             };
         };
         responses: {

@@ -14,6 +14,10 @@ const SLOTS: [string, string][] = [
   ["Home", "الصفحة الرئيسية"],
   ["Explore", "أعلى الاستكشاف"],
 ];
+const DESTINATIONS: [string, string][] = [
+  ["Venue", "ملعب"],
+  ["Teams", "الفرق والتحديات"],
+];
 
 function localInput(offsetDays: number) {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
@@ -29,6 +33,7 @@ export default function FeaturedPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [destinationType, setDestinationType] = useState("Venue");
   const [slot, setSlot] = useState("Explore");
   const [title, setTitle] = useState("");
   const [starts, setStarts] = useState(localInput(0));
@@ -113,6 +118,7 @@ export default function FeaturedPage() {
           body: {
             venueId: venueId.trim() || null,
             imageUrl: uploadedImageUrl,
+            destinationType,
             slot,
             title: title || null,
             startsAtUtc: new Date(starts).toISOString(),
@@ -123,12 +129,13 @@ export default function FeaturedPage() {
       );
     },
     onSuccess: async () => {
-      notice.ok("تمت جدولة الملعب المميز بنجاح.");
+      notice.ok("تمت جدولة الإعلان بنجاح.");
       setVenueId("");
       setImageUrl("");
       setImageFile(null);
       setImagePreview("");
       setTitle("");
+      setDestinationType("Venue");
       await refresh();
     },
     onError: notice.fail,
@@ -210,10 +217,24 @@ export default function FeaturedPage() {
 
       {/* Scheduling Form */}
       <section className={`${card} rounded-[18px] p-5 grid md:grid-cols-3 gap-3 items-end`}>
-        <Field label="الملعب (اختياري للإعلان العام)">
-          <Select label="الملعب" value={venueId} onChange={setVenueId} options={venueOptions} />
+        <Field label="وجهة الإعلان">
+          <Select
+            label="وجهة الإعلان"
+            value={destinationType}
+            onChange={(value) => {
+              setDestinationType(value);
+              setVenueId("");
+              if (value === "Teams") setSlot("Home");
+            }}
+            options={DESTINATIONS}
+          />
         </Field>
-        <Field label="صورة الإعلان العام">
+        {destinationType === "Venue" && (
+          <Field label="الملعب">
+            <Select label="الملعب" value={venueId} onChange={setVenueId} options={venueOptions} />
+          </Field>
+        )}
+        <Field label="صورة البانر (اختيارية لإعلان الملعب)">
           <div className="flex flex-col gap-2">
             <input
               type="file"
@@ -230,7 +251,12 @@ export default function FeaturedPage() {
           </div>
         </Field>
         <Field label="المكان">
-          <Select label="المكان" value={slot} onChange={setSlot} options={SLOTS} />
+          <Select
+            label="المكان"
+            value={slot}
+            onChange={setSlot}
+            options={destinationType === "Teams" ? [SLOTS[0]] : SLOTS}
+          />
         </Field>
         <Field label="العنوان الترويجي (اختياري، ٨٠ حرف)">
           <TextInput
@@ -269,8 +295,10 @@ export default function FeaturedPage() {
           type="button"
           className={`${btnPrimary} md:col-span-3`}
           disabled={
-            (!/^[0-9a-f-]{36}$/i.test(venueId.trim()) && !imageUrl.trim()) ||
-            (selectedVenue ? !selectedVenue.isPublished : false) ||
+            (destinationType === "Venue" &&
+              (!/^[0-9a-f-]{36}$/i.test(venueId.trim()) ||
+                (selectedVenue ? !selectedVenue.isPublished : false))) ||
+            (destinationType === "Teams" && !imageUrl.trim() && !imageFile) ||
             create.isPending
           }
           onClick={() => create.mutate()}
@@ -295,7 +323,7 @@ export default function FeaturedPage() {
         query={placements}
         isEmpty={(d) => d.length === 0}
         emptyTitle="لا توجد عروض ترويجية مجدولة"
-        emptyDescription="لم يتم جدولة أي ملاعب مميزة في الصفحة الرئيسية أو قوائم البحث حتى الآن."
+        emptyDescription="لم يتم جدولة أي إعلانات في الصفحة الرئيسية أو قوائم البحث حتى الآن."
         emptyIcon="sparkles"
         emptyBadge="المساحات الإعلانية شاغرة"
       >
@@ -306,7 +334,7 @@ export default function FeaturedPage() {
             rowKey={(p) => p.id}
             columns={[
               {
-                title: "الملعب",
+                title: "وجهة الإعلان",
                 cell: (p) => (
                   <div className="flex flex-col">
                     <strong className="text-navy-900">{p.venueName || p.venueId?.slice(0, 8) || "إعلان عام"}</strong>

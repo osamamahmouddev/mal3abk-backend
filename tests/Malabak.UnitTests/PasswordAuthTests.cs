@@ -260,6 +260,29 @@ public sealed class PasswordAuthTests
     }
 
     [Fact]
+    public async Task ForgotPassword_ByPhone_SendsWhatsAppResetLink_AndConfirmsPhoneOnUseAsync()
+    {
+        await using var db = NewDb();
+        var user = User.CreateStaff(Guid.NewGuid(), null, "+201001112299", _hasher.Hash(_password), "Phone Staff", UserRole.Admin, _clock.UtcNow);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var accounts = Accounts(db);
+
+        (await accounts.HandleAsync(new ForgotPasswordCommand(null, user.PhoneNumber))).IsSuccess.Should().BeTrue();
+        _phone.Sent.Should().ContainSingle(m => m.Phone == user.PhoneNumber && m.Alert.Kind == SecurityAlertKind.PasswordReset);
+        _mailbox.Sent.Should().BeEmpty();
+
+        var link = _phone.Sent.Single().Alert.SetupLink!;
+        var token = link[(link.IndexOf("token=", StringComparison.Ordinal) + "token=".Length)..];
+        const string freshPassword = "a fresh staff password phrase";
+        (await accounts.HandleAsync(new ResetPasswordCommand(token, freshPassword))).IsSuccess.Should().BeTrue();
+
+        var saved = await db.Users.SingleAsync(u => u.Id == user.Id);
+        saved.IsPhoneNumberConfirmed.Should().BeTrue();
+        _hasher.Verify(saved.PasswordHash!, freshPassword).Should().Be(PasswordVerification.Success);
+    }
+
+    [Fact]
     public async Task Reset_ExpiredToken_FailsAsync()
     {
         await using var db = NewDb();

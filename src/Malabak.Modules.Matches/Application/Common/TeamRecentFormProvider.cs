@@ -23,7 +23,7 @@ public sealed class TeamRecentFormProvider : ITeamRecentFormProvider
             return new Dictionary<Guid, IReadOnlyList<string>>();
         }
 
-        var confirmedMatches = _dbContext.Matches
+        var confirmedMatches = await _dbContext.Matches
             .AsNoTracking()
             .Where(match =>
                 (ids.Contains(match.HomeTeamId) || ids.Contains(match.AwayTeamId)) &&
@@ -31,33 +31,28 @@ public sealed class TeamRecentFormProvider : ITeamRecentFormProvider
                 (match.ResultStatus == ResultVerificationStatus.Confirmed ||
                  match.ResultStatus == ResultVerificationStatus.AutoConfirmed) &&
                 match.HomeScore.HasValue &&
-                match.AwayScore.HasValue);
-
-        var homeResults = confirmedMatches
-            .Where(match => ids.Contains(match.HomeTeamId))
+                match.AwayScore.HasValue)
             .Select(match => new
             {
-                TeamId = match.HomeTeamId,
+                match.HomeTeamId,
+                match.AwayTeamId,
                 match.ScheduledStartUtc,
-                Outcome = GetOutcome(match.HomeScore!.Value, match.AwayScore!.Value)
-            });
-
-        var awayResults = confirmedMatches
-            .Where(match => ids.Contains(match.AwayTeamId))
-            .Select(match => new
-            {
-                TeamId = match.AwayTeamId,
-                match.ScheduledStartUtc,
-                Outcome = GetOutcome(match.AwayScore!.Value, match.HomeScore!.Value)
-            });
-
-        var recentResults = await homeResults
-            .Concat(awayResults)
-            .GroupBy(result => result.TeamId)
-            .SelectMany(group => group
-                .OrderByDescending(result => result.ScheduledStartUtc)
-                .Take(5))
+                HomeScore = match.HomeScore!.Value,
+                AwayScore = match.AwayScore!.Value
+            })
             .ToListAsync(cancellationToken);
+
+        // EF cannot translate the outcome helper followed by Concat/GroupBy/Take.
+        // Fetch only the needed columns, then calculate each team's latest form.
+        var recentResults = confirmedMatches
+            .SelectMany(match => new[]
+            {
+                (TeamId: match.HomeTeamId, match.ScheduledStartUtc,
+                    Outcome: GetOutcome(match.HomeScore, match.AwayScore)),
+                (TeamId: match.AwayTeamId, match.ScheduledStartUtc,
+                    Outcome: GetOutcome(match.AwayScore, match.HomeScore))
+            })
+            .Where(result => ids.Contains(result.TeamId));
 
         return recentResults
             .GroupBy(result => result.TeamId)
@@ -65,6 +60,7 @@ public sealed class TeamRecentFormProvider : ITeamRecentFormProvider
                 group => group.Key,
                 group => (IReadOnlyList<string>)group
                     .OrderByDescending(result => result.ScheduledStartUtc)
+                    .Take(5)
                     .Select(result => result.Outcome)
                     .ToArray());
     }

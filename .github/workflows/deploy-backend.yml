@@ -119,6 +119,7 @@ jobs:
               postgres_conn = os.environ.get("PROD_POSTGRES_CONNECTION")
               redis_conn = os.environ.get("PROD_REDIS_CONNECTION", "")
               target_url = os.environ.get("PROD_URL", "http://mal3abk.runasp.net").rstrip("/")
+              venue_dashboard_url = "https://mal3abk-app-venue.vercel.app/venue"
           else:
               host = os.environ.get("STAGING_FTP_HOST")
               user = os.environ.get("STAGING_FTP_USER")
@@ -126,6 +127,7 @@ jobs:
               postgres_conn = os.environ.get("STAGING_POSTGRES_CONNECTION")
               redis_conn = os.environ.get("STAGING_REDIS_CONNECTION", "")
               target_url = os.environ.get("STAGING_URL", "http://mal3abk-staging.runasp.net").rstrip("/")
+              venue_dashboard_url = "https://mal3abk-venue-staging.vercel.app/venue"
 
           if not host or not user or not ftp_auth:
               print(f"Error: Missing FTP credentials for {target_env} environment.")
@@ -150,6 +152,7 @@ jobs:
           development_settings.setdefault("Database", {})["ConnectionString"] = postgres_conn
           development_settings.setdefault("Database", {})["ResetOnStartup"] = False
           development_settings.setdefault("Database", {})["SeedOnStartup"] = True
+          development_settings.setdefault("App", {})["VenueDashboardUrl"] = venue_dashboard_url
 
           if redis_conn:
               development_settings.setdefault("ConnectionStrings", {})["Redis"] = redis_conn

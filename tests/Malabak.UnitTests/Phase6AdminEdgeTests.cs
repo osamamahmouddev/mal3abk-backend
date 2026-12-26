@@ -5,6 +5,7 @@ using Malabak.Modules.Booking.Application.Bookings.CancelBooking;
 using Malabak.Modules.Booking.Domain;
 using Malabak.Modules.Booking.Infrastructure;
 using Malabak.Modules.Identity.Application.Admin;
+using Malabak.Modules.Identity.Application.Common;
 using Malabak.Modules.Identity.Application.PasswordAuth;
 using Malabak.Modules.Identity.Domain;
 using Malabak.Modules.Identity.Infrastructure;
@@ -234,7 +235,8 @@ public sealed class Phase6AdminEdgeTests
     private AdminUserService Users(IdentityDbContext db) => new(db, TestSessions.Create(db, _clock), _recorder, _clock);
 
     private AdminAccountService Accounts(IdentityDbContext db) =>
-        new(db, new Pbkdf2PasswordHasher(), new PhoneNumberNormalizer(), new NoReset(), TestSessions.Create(db, _clock), _recorder, _clock);
+        new(db, new Pbkdf2PasswordHasher(), new PhoneNumberNormalizer(), new NoSms(), TestSessions.Create(db, _clock), _recorder, _clock,
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
 
     private AdminVenueService Venues(VenuesDbContext db) => new(db, new NoStats(), new KnownAccounts(), _recorder, _recorder, _clock);
 
@@ -266,9 +268,9 @@ public sealed class Phase6AdminEdgeTests
 
     private static BookingDbContext BookingDb() => new(new DbContextOptionsBuilder<BookingDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
-    private sealed class NoReset : ICommandHandler<ForgotPasswordCommand, Result>
+    private sealed class NoSms : ISmsAlertService
     {
-        public Task<Result> HandleAsync(ForgotPasswordCommand command, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
+        public Task SendSecurityAlertAsync(string phoneNumber, SecurityAlert alert, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class NoStats : IVenueBookingStatsReader

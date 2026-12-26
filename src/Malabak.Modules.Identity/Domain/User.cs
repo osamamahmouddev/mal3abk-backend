@@ -80,14 +80,13 @@ public sealed class User : Entity<Guid>
 
     public static User CreateStaff(
         Guid id,
-        string email,
+        string? email,
         string phoneNumber,
         string passwordHash,
         string fullName,
         string role,
         DateTime createdAtUtc)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(email);
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
         ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
         ArgumentException.ThrowIfNullOrWhiteSpace(role);
@@ -95,12 +94,12 @@ public sealed class User : Entity<Guid>
         var user = new User
         {
             Id = id,
-            Email = email.Trim().ToLowerInvariant(),
+            Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant(),
             PhoneNumber = phoneNumber.Trim(),
             PasswordHash = passwordHash,
             FullName = fullName.Trim(),
             SecurityStamp = Guid.NewGuid().ToString("N"),
-            IsEmailConfirmed = true,
+            IsEmailConfirmed = !string.IsNullOrWhiteSpace(email),
             CreatedAtUtc = createdAtUtc
         };
 

@@ -34,7 +34,7 @@ public static class PasswordAuthEndpoints
             return result.IsSuccess ? Results.Ok(result.Value) : ToProblem(result.Error);
         })
         .AllowAnonymous().RequireRateLimiting(RateLimitPolicy)
-        .WithName("PasswordLogin").WithSummary("Venue owner/staff sign-in with email + password (+ TOTP when enabled)");
+        .WithName("PasswordLogin").WithSummary("Venue owner/staff sign-in with phone or legacy email + password (+ TOTP when enabled)");
 
         group.MapPost("/register/venue-owner", async ([FromBody] RegisterVenueOwnerApiRequest request,
             ICommandHandler<RegisterVenueOwnerCommand, Result> handler, CancellationToken ct) =>
@@ -50,10 +50,10 @@ public static class PasswordAuthEndpoints
             ToResult(await handler.HandleAsync(new ResendVerificationCommand(request.Email), ct), StatusCodes.Status202Accepted))
         .AllowAnonymous().RequireRateLimiting(RateLimitPolicy).WithName("ResendVerificationEmail");
 
-        group.MapPost("/password/forgot", async ([FromBody] EmailApiRequest request, ICommandHandler<ForgotPasswordCommand, Result> handler, CancellationToken ct) =>
-            ToResult(await handler.HandleAsync(new ForgotPasswordCommand(request.Email), ct), StatusCodes.Status202Accepted))
+        group.MapPost("/password/forgot", async ([FromBody] PasswordRecoveryApiRequest request, ICommandHandler<ForgotPasswordCommand, Result> handler, CancellationToken ct) =>
+            ToResult(await handler.HandleAsync(new ForgotPasswordCommand(request.Email, request.PhoneNumber), ct), StatusCodes.Status202Accepted))
         .AllowAnonymous().RequireRateLimiting(RateLimitPolicy)
-        .WithName("ForgotPassword").WithSummary("Always 202: if the email has an account, a reset link is sent");
+        .WithName("ForgotPassword").WithSummary("Always 202: if the email or phone has an account, a reset link is sent through that contact channel");
 
         group.MapPost("/password/reset", async ([FromBody] ResetPasswordApiRequest request, ICommandHandler<ResetPasswordCommand, Result> handler, CancellationToken ct) =>
             ToResult(await handler.HandleAsync(new ResetPasswordCommand(request.Token, request.NewPassword), ct)))
@@ -104,6 +104,7 @@ public static class PasswordAuthEndpoints
     public sealed record TokenApiRequest(string Token);
 
     public sealed record EmailApiRequest(string Email);
+    public sealed record PasswordRecoveryApiRequest(string? Email, string? PhoneNumber);
 
     public sealed record ResetPasswordApiRequest(string Token, string NewPassword);
 

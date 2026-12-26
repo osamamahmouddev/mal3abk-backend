@@ -8,6 +8,7 @@ import { Check, Copy, Download } from "lucide-react";
 import { inputClass, muted, redShadow } from "@/components/ui";
 import { adminLogin, confirmTotpEnrollment, startTotpEnrollment } from "@/app/auth-actions";
 import { withBase } from "@/lib/base-path";
+import { api, unwrap } from "@/lib/api";
 
 export default function AdminLoginPage() {
   return (
@@ -24,6 +25,8 @@ function AdminLogin() {
   const [step, setStep] = useState<Step>("creds");
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
+  const [resetSending, setResetSending] = useState(false);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [credErr, setCredErr] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -214,21 +217,48 @@ function AdminLogin() {
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="ae" className="text-[13px] font-semibold">
-                إيميل الشغل
+                رقم الهاتف أو البريد الإلكتروني
               </label>
               <input
                 id="ae"
                 dir="ltr"
-                type="email"
+                type="text"
                 autoComplete="username"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setCredErr(null);
+                  setResetNotice(null);
                 }}
-                placeholder="name@malabak.app"
+                placeholder="رقم الهاتف أو البريد الإلكتروني"
                 className={`${inputClass} text-right`}
               />
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span aria-live="polite" className="text-xs text-slate-600">{resetNotice}</span>
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-[#D9362B] hover:underline disabled:opacity-50"
+                  disabled={!email.trim() || resetSending}
+                  onClick={async () => {
+                    setResetSending(true);
+                    setResetNotice(null);
+                    try {
+                      await unwrap(api.POST("/api/v1/auth/password/forgot", {
+                        body: email.includes("@")
+                          ? { email: email.trim(), phoneNumber: null }
+                          : { email: null, phoneNumber: email.trim() },
+                      }));
+                      setResetNotice("لو الحساب موجود، هيوصلك رابط تغيير كلمة المرور على الواتساب.");
+                    } catch {
+                      setResetNotice("تعذر إرسال الطلب دلوقتي. جرّب تاني بعد شوية.");
+                    } finally {
+                      setResetSending(false);
+                    }
+                  }}
+                >
+                  {resetSending ? "جاري الإرسال..." : "نسيت كلمة المرور؟ ابعت رابط على واتساب"}
+                </button>
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="ap" className="text-[13px] font-semibold">

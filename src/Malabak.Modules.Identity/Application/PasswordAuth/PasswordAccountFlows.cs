@@ -16,7 +16,7 @@ public sealed record VerifyEmailCommand(string Token) : ICommand<Result>;
 
 public sealed record ResendVerificationCommand(string Email) : ICommand<Result>;
 
-public sealed record ForgotPasswordCommand(string Email) : ICommand<Result>;
+public sealed record ForgotPasswordCommand(string? Email, string? PhoneNumber = null) : ICommand<Result>;
 
 public sealed record ResetPasswordCommand(string Token, string NewPassword) : ICommand<Result>;
 
@@ -157,15 +157,33 @@ public sealed class PasswordAccountHandlers :
 
     public async Task<Result> HandleAsync(ForgotPasswordCommand command, CancellationToken cancellationToken = default)
     {
-        if (PasswordAuthSupport.TryNormalizeEmail(command.Email, out var email))
+        User? user = null;
+        string? email = null;
+        string? phoneNumber = null;
+        if (PasswordAuthSupport.TryNormalizeEmail(command.Email, out var normalizedEmail))
         {
-            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Email == email && !u.IsDeleted && u.PasswordHash != null, cancellationToken);
-            if (user is not null && !await RecentlyIssuedAsync(user.Id, UserActionTokenPurpose.PasswordReset, cancellationToken))
+            email = normalizedEmail;
+            user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Email == email && !u.IsDeleted && u.PasswordHash != null, cancellationToken);
+        }
+        else if (_phoneNormalizer.Normalize(command.PhoneNumber ?? command.Email ?? string.Empty) is { IsSuccess: true } phone)
+        {
+            phoneNumber = phone.Value;
+            user = await _dbContext.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phoneNumber && !u.IsDeleted && u.PasswordHash != null, cancellationToken);
+        }
+
+        if (user is not null && !await RecentlyIssuedAsync(user.Id, UserActionTokenPurpose.PasswordReset, cancellationToken))
+        {
+            var nowUtc = _clock.UtcNow;
+            await InvalidateOpenTokensAsync(user.Id, UserActionTokenPurpose.PasswordReset, nowUtc, cancellationToken);
+            var raw = IssueToken(user.Id, UserActionTokenPurpose.PasswordReset, nowUtc);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (phoneNumber is not null)
             {
-                var nowUtc = _clock.UtcNow;
-                await InvalidateOpenTokensAsync(user.Id, UserActionTokenPurpose.PasswordReset, nowUtc, cancellationToken);
-                var raw = IssueToken(user.Id, UserActionTokenPurpose.PasswordReset, nowUtc);
-                await _dbContext.SaveChangesAsync(cancellationToken);
+                await _phoneAlerts.SendSecurityAlertAsync(phoneNumber,
+                    SecurityAlert.PasswordReset($"{_dashboardUrl}/reset-password?token={raw}"), cancellationToken);
+            }
+            else if (email is not null)
+            {
                 await SendSafelyAsync(email, EmailTemplates.PasswordReset($"{_dashboardUrl}/reset-password?token={raw}"), cancellationToken);
             }
         }
@@ -187,8 +205,14 @@ public sealed class PasswordAccountHandlers :
             return Result.Failure(PasswordAuthErrors.WeakPassword(violations));
         }
 
-        // The link only ever went to this mailbox, so using it proves the owner reads it: no second "verify your email" step.
-        if (!user.IsEmailConfirmed)
+        // Phone-first staff accounts receive this setup link by WhatsApp. Opening it proves control of their phone.
+        if (user.Email is null && !user.IsPhoneNumberConfirmed)
+        {
+            user.ConfirmPhoneNumber(_clock.UtcNow);
+        }
+
+        // Legacy email-backed accounts keep the existing email confirmation behavior.
+        if (!user.IsEmailConfirmed && user.Email is not null)
         {
             user.ConfirmEmail(_clock.UtcNow);
         }
@@ -218,7 +242,7 @@ public sealed class PasswordAccountHandlers :
     public async Task<Result<TotpEnrollmentResponse>> HandleAsync(EnrollTotpCommand command, CancellationToken cancellationToken = default)
     {
         var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == command.UserId && !u.IsDeleted, cancellationToken);
-        if (user?.Email is null)
+        if (user is null)
         {
             return Result.Failure<TotpEnrollmentResponse>(PasswordAuthErrors.InvalidCredentials);
         }
@@ -227,7 +251,7 @@ public sealed class PasswordAccountHandlers :
         user.SetPendingTotpSecret(await _cipher.EncryptAsync(secret, PasswordAuthSupport.TotpContext(user.Id), cancellationToken), _clock.UtcNow);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(new TotpEnrollmentResponse(secret, _totp.BuildProvisioningUri(secret, user.Email)));
+        return Result.Success(new TotpEnrollmentResponse(secret, _totp.BuildProvisioningUri(secret, user.Email ?? user.PhoneNumber)));
     }
 
     public async Task<Result> HandleAsync(ConfirmTotpCommand command, CancellationToken cancellationToken = default)

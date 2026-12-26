@@ -230,6 +230,12 @@ namespace Malabak.Modules.Venues.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DestinationType")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasDefaultValue("None")
+                        .HasColumnType("character varying(12)");
+
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uuid");
 

@@ -100,6 +100,27 @@ public sealed class FeaturedVenueTests
         result.Sponsored!.Items.Should().ContainSingle(i => i.Venue != null && i.Venue.VenueId == venue && i.Label == FeaturedPlacement.SponsoredLabel);
     }
 
+    [Fact]
+    public async Task TeamBanner_RequiresAnImageAndAlwaysOpensFromTheHomePlacementAsync()
+    {
+        await using var db = NewDb();
+        var service = Service(db);
+
+        (await service.CreateAsync(new FeaturedPlacementInput(null, null, "Home", "تحدي الفرق", _now, _now.AddDays(7), 0, "Teams"), _admin))
+            .Error.Should().Be(FeaturedErrors.Invalid);
+        (await service.CreateAsync(new FeaturedPlacementInput(null, "https://cdn.example/banner.jpg", "Explore", "تحدي الفرق", _now, _now.AddDays(7), 0, "Teams"), _admin))
+            .Error.Should().Be(FeaturedErrors.Invalid);
+
+        var created = await service.CreateAsync(
+            new FeaturedPlacementInput(null, "https://cdn.example/banner.jpg", "Home", "تحدي الفرق", _now, _now.AddDays(7), 0, "Teams"), _admin);
+
+        created.IsSuccess.Should().BeTrue();
+        created.Value.DestinationType.Should().Be("Teams");
+        _flags.On.Add(FeatureFlagKeys.SponsoredHomeItems);
+        var live = await service.LiveAsync(FeaturedPlacementSlot.Home, null);
+        live.Should().ContainSingle(item => item.DestinationType == "Teams" && item.Venue == null);
+    }
+
     private FeaturedVenueService Service(VenuesDbContext db) => new(db, Explore(db), _flags, _audit, _clock);
 
     private VenueExplore Explore(VenuesDbContext db) =>
