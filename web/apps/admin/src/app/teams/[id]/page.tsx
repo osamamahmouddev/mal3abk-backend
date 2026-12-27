@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { InternalGames } from "@/components/teams/internal-games";
+import { getMessages } from "@malabak/i18n";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +36,7 @@ import { api, unwrap } from "@/lib/api";
 
 const adminApi = api as any;
 const PAGE_SIZE = 20;
-type DetailTab = "overview" | "members" | "matches" | "challenges" | "chat" | "discipline";
+type DetailTab = "internal-games" | "overview" | "members" | "matches" | "challenges" | "chat" | "discipline";
 
 type TeamDetail = {
   id: string;
@@ -256,6 +258,7 @@ export default function AdminTeamDetailsPage() {
                 ["overview", "نظرة عامة"],
                 ["members", `الأعضاء (${num(team.membersCount)})`],
                 ["matches", "المباريات"],
+                ["internal-games", getMessages("ar").internalGames.title],
                 ["challenges", "التحديات"],
                 ["chat", "الشات"],
                 ["discipline", "البلاغات والعقوبات"],
@@ -265,6 +268,7 @@ export default function AdminTeamDetailsPage() {
             />
             {tab === "overview" && <Overview team={team} onOpenTab={setTab} />}
             {tab === "members" && <Members team={team} />}
+            {tab === "internal-games" && <InternalGames teamId={teamId} />}
             {tab === "matches" && <Matches query={matches} page={matchesPage} onPageChange={setMatchesPage} />}
             {tab === "challenges" && <Challenges query={challenges} page={challengesPage} onPageChange={setChallengesPage} />}
             {tab === "chat" && <TeamChat query={messages} teamId={team.id} onPageChange={setChatPage} />}

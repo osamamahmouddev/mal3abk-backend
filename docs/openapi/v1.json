@@ -48909,6 +48909,11 @@
           },
           "side": {
             "$ref": "#/components/schemas/InternalGameSide"
+          },
+          "positionIndex": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -49105,6 +49110,11 @@
           },
           "side": {
             "$ref": "#/components/schemas/InternalGameSide"
+          },
+          "positionIndex": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false

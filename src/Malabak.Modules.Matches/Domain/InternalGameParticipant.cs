@@ -8,6 +8,7 @@ public sealed class InternalGameParticipant : Entity<Guid>
     public Guid PlayerId { get; private set; }
     public MatchAttendanceStatus? Attendance { get; private set; }
     public InternalGameSide? Side { get; private set; }
+    public int? PositionIndex { get; private set; }
 
     private InternalGameParticipant() { }
 
@@ -22,13 +23,20 @@ public sealed class InternalGameParticipant : Entity<Guid>
     internal void Respond(MatchAttendanceStatus? status, DateTime nowUtc)
     {
         Attendance = status;
-        if (status != MatchAttendanceStatus.Going) Side = null;
+        if (status != MatchAttendanceStatus.Going)
+        {
+            Side = null;
+            PositionIndex = null;
+        }
         UpdatedAtUtc = nowUtc;
     }
 
-    internal void Assign(InternalGameSide? side, DateTime nowUtc)
+    internal void Assign(InternalGameSide? side, int? positionIndex, DateTime nowUtc)
     {
         Side = side;
+        PositionIndex = side is InternalGameSide.A or InternalGameSide.B
+            ? positionIndex
+            : null;
         UpdatedAtUtc = nowUtc;
     }
 }

@@ -57,7 +57,7 @@ public sealed class InternalGame : Entity<Guid>
         {
             foreach (var member in _participants)
             {
-                member.Assign(null, nowUtc);
+                member.Assign(null, null, nowUtc);
                 if (reset) member.Respond(null, nowUtc);
             }
             Status = InternalGameStatus.Open;
@@ -91,15 +91,28 @@ public sealed class InternalGame : Entity<Guid>
     }
 
     public Result SetSquads(IReadOnlyDictionary<Guid, InternalGameSide> assignments, IReadOnlySet<Guid> activeMembers, DateTime nowUtc)
+        => SetSquads(assignments.ToDictionary(x => x.Key, x => (x.Value, (int?)null)), activeMembers, nowUtc);
+
+    public Result SetSquads(IReadOnlyDictionary<Guid, (InternalGameSide Side, int? PositionIndex)> assignments, IReadOnlySet<Guid> activeMembers, DateTime nowUtc)
     {
         if (!CanManage(nowUtc)) return Result.Failure(InternalGameErrors.Closed);
-        if (assignments.Any(x => !Enum.IsDefined(x.Value) || !activeMembers.Contains(x.Key) ||
+        if (assignments.Any(x => !Enum.IsDefined(x.Value.Side) || !activeMembers.Contains(x.Key) ||
             !_participants.Any(p => p.PlayerId == x.Key && p.Attendance == MatchAttendanceStatus.Going)) ||
-            assignments.Count(x => x.Value == InternalGameSide.A) > PlayersPerSide ||
-            assignments.Count(x => x.Value == InternalGameSide.B) > PlayersPerSide)
+            assignments.Count(x => x.Value.Side == InternalGameSide.A) > PlayersPerSide ||
+            assignments.Count(x => x.Value.Side == InternalGameSide.B) > PlayersPerSide ||
+            assignments.Any(x => x.Value.PositionIndex is < 0 || x.Value.PositionIndex >= PlayersPerSide ||
+                (x.Value.Side == InternalGameSide.Bench && x.Value.PositionIndex.HasValue)) ||
+            assignments.Where(x => x.Value.PositionIndex.HasValue)
+                .GroupBy(x => (x.Value.Side, x.Value.PositionIndex))
+                .Any(x => x.Count() > 1))
             return Result.Failure(InternalGameErrors.InvalidSquads);
         foreach (var member in _participants)
-            member.Assign(assignments.TryGetValue(member.PlayerId, out var side) ? side : null, nowUtc);
+        {
+            if (assignments.TryGetValue(member.PlayerId, out var assignment))
+                member.Assign(assignment.Side, assignment.PositionIndex, nowUtc);
+            else
+                member.Assign(null, null, nowUtc);
+        }
         var wasFinalized = Status == InternalGameStatus.Finalized;
         Status = InternalGameStatus.Open;
         if (wasFinalized) Changed("reopened", nowUtc); else Touch(nowUtc);

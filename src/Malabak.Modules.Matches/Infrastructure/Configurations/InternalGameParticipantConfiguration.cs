@@ -13,6 +13,7 @@ public sealed class InternalGameParticipantConfiguration : IEntityTypeConfigurat
         // New RSVP children already have application-generated ids. EF must insert
         // them when it discovers them on an existing tracked game, not attach as updates.
         builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.PositionIndex).IsRequired(false);
         builder.HasIndex(x => new { x.InternalGameId, x.PlayerId }).IsUnique();
         builder.HasIndex(x => x.PlayerId);
     }

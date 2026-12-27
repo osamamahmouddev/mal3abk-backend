@@ -73,7 +73,7 @@ public sealed class InternalGameService(
         if (input.Assignments is null || input.Assignments.Count > 100 || input.Assignments.Any(x => x is null) || input.Assignments.Select(x => x.PlayerId).Distinct().Count() != input.Assignments.Count)
             return Result.Failure<InternalGameDto>(InternalGameErrors.InvalidSquads);
         var active = (await membership.GetActiveMemberPlayerIdsAsync(game.TeamId, ct)).ToHashSet();
-        var result = game.SetSquads(input.Assignments.ToDictionary(x => x.PlayerId, x => x.Side), active, clock.UtcNow);
+        var result = game.SetSquads(input.Assignments.ToDictionary(x => x.PlayerId, x => (x.Side, x.PositionIndex)), active, clock.UtcNow);
         if (result.IsFailure) return Result.Failure<InternalGameDto>(result.Error);
         game.ReconcileMembers(active, clock.UtcNow);
         return await SaveAsync(game, actorId, false, ct);
@@ -141,7 +141,7 @@ public sealed class InternalGameService(
         {
             var row = game.Participants.FirstOrDefault(x => x.PlayerId == id);
             return new InternalGameParticipantDto(id, profiles.GetValueOrDefault(id)?.FullName ?? "", profiles.GetValueOrDefault(id)?.AvatarUrl, id == actorId,
-                row?.Attendance, row?.Side);
+                row?.Attendance, row?.Side, row?.PositionIndex);
         }).ToList();
         var canManage = leader && game.CanManage(clock.UtcNow);
         return new InternalGameDto(game.Id, game.TeamId, game.Title, game.Location, game.StartsAtUtc, game.ResponseDeadlineUtc,
