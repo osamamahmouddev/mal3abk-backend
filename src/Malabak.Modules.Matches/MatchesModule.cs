@@ -32,6 +32,9 @@ public static class MatchesModule
         services.AddScoped<Malabak.SharedKernel.Contracts.ITeamRecentFormProvider, Malabak.Modules.Matches.Application.Common.TeamRecentFormProvider>();
         services.AddScoped<Malabak.SharedKernel.Contracts.ITeamChallengeParticipationReader, Malabak.Modules.Matches.Application.Common.TeamChallengeParticipationReader>();
 
+        services.AddScoped<Application.InternalGames.InternalGameService>();
+        services.AddScoped<Malabak.SharedKernel.Events.IDomainEventHandler<Domain.Events.InternalGameChangedDomainEvent>, Application.InternalGames.InternalGameNotificationHandler>();
+
         // Commands - Challenges
         services.AddScoped<ICommandHandler<SendChallengeCommand, Result<TeamChallengeDto>>, SendChallengeHandler>();
         services.AddScoped<Application.Admin.AdminMatchModerationService>();

@@ -373,6 +373,7 @@ else
 builder.Services.AddNotificationsModule(fcmOptions);
 builder.Services.AddHostedService<NotificationDispatchService>();
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.MatchBookingWatchService>();
+builder.Services.AddHostedService<Malabak.Api.Infrastructure.InternalGameReminderService>();
 
 var app = builder.Build();
 
@@ -647,6 +648,7 @@ app.MapChatEndpoints(apiVersionSet);
 app.MapInviteLinkEndpoints();
 app.MapChallengeEndpoints(apiVersionSet);
 app.MapMatchEndpoints(apiVersionSet);
+app.MapInternalGameEndpoints(apiVersionSet);
 app.MapWaitlistEndpoints(apiVersionSet);
 
 // WebSockets only (SECURITY.md): long polling and server-sent events would validate the single-use ticket on every request.

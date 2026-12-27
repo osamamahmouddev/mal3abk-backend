@@ -18,6 +18,7 @@ public static class DeepLinks
     public static string VenueManage(string venueId) => $"malabak://venue-manager/venue/{Uri.EscapeDataString(venueId)}";
     public static string Team(string teamId) => $"malabak://team/{Uri.EscapeDataString(teamId)}";
     public static string TeamJoin(string inviteCode) => $"malabak://join/{Uri.EscapeDataString(inviteCode)}";
+    public static string InternalGame(string gameId) => $"malabak://internal-game/{Uri.EscapeDataString(gameId)}";
     public static string Match(string matchId) => $"malabak://match/{Uri.EscapeDataString(matchId)}";
     public static string Challenge(string challengeId) => $"malabak://challenge/{Uri.EscapeDataString(challengeId)}";
     public const string SecuritySettings = "malabak://settings/security";
@@ -33,6 +34,14 @@ public static class NotificationCatalog
 {
     private static readonly IReadOnlyDictionary<string, NotificationTemplate> _templates = new Dictionary<string, NotificationTemplate>(StringComparer.Ordinal)
     {
+        [NotificationTypes.InternalGameChanged] = new(NotificationCategory.Teams,
+            "تحديث تقسيمة داخلية", "{title}: {actionAr}",
+            "Internal game update", "{title}: {actionEn}",
+            d => DeepLinks.From(d, "internalGameId", DeepLinks.InternalGame)),
+        [NotificationTypes.InternalGameReminder] = new(NotificationCategory.Teams,
+            "أكد حضورك للتقسيمة", "مهلة الرد على {title} هتنتهي قريب. أكد حضورك.",
+            "Confirm your attendance", "The RSVP deadline for {title} is approaching. Confirm your attendance.",
+            d => DeepLinks.From(d, "internalGameId", DeepLinks.InternalGame)),
         [NotificationTypes.BookingConfirmed] = new(NotificationCategory.Bookings,
             "تم تأكيد حجزك", "تم تأكيد حجزك في {venueName} يوم {date}.",
             "Booking confirmed", "Your booking at {venueName} on {date} is confirmed.",

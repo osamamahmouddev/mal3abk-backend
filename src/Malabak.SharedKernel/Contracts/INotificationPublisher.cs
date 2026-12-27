@@ -42,6 +42,8 @@ public static class NotificationTypes
     public const string TeamChallengeCountered = "team.challenge_countered";
     public const string TeamChallengeCancelled = "team.challenge_cancelled";
     public const string TeamRankingUpdated = "team.ranking_updated";
+    public const string InternalGameChanged = "internal_game.changed";
+    public const string InternalGameReminder = "internal_game.reminder";
     public const string MatchScheduled = "match.scheduled";
     public const string MatchCancelled = "match.cancelled";
     public const string MatchBookingReminder = "match.booking_reminder";
