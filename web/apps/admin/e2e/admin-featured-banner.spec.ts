@@ -6,7 +6,7 @@ test("an admin can upload and schedule a teams banner", async ({ page, api }) =>
   api.on("GET", /^\/api\/v1\/admin\/venues$/, () => ({ items: [] }));
   api.on("GET", /^\/api\/v1\/admin\/featured-venues$/, () => []);
   api.on("POST", /^\/api\/v1\/media\/uploads$/, () => ({
-    uploadUrl: "/api/v1/media/uploads/f0000000-0000-4000-8000-000000000006?token=test",
+    uploadUrl: "https://api.mal3abk.test/api/v1/media/uploads/f0000000-0000-4000-8000-000000000006?token=test",
   }));
   api.on("PUT", /^\/api\/v1\/media\/uploads\/f0000000-0000-4000-8000-000000000006$/, () => ({
     urls: { large: "/api/v1/media/f0000000-0000-4000-8000-000000000006/large" },

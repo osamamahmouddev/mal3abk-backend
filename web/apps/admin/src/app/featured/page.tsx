@@ -100,9 +100,11 @@ export default function FeaturedPage() {
         const ticket = await unwrap(
           api.POST("/api/v1/media/uploads", { body: { purpose: 4 } }),
         );
-        const uploadPath = ticket.uploadUrl.startsWith("http")
-          ? ticket.uploadUrl
-          : `${BASE_PATH}/bff${ticket.uploadUrl}`;
+        // Upload tickets may be returned as a relative API path or as an absolute API URL.
+        // Always proxy the PUT through this dashboard's BFF so the server-side session token
+        // is attached; sending an absolute API URL directly from the browser loses that token.
+        const uploadUrl = new URL(ticket.uploadUrl, window.location.origin);
+        const uploadPath = `${BASE_PATH}/bff${uploadUrl.pathname}${uploadUrl.search}`;
         const cookies = document.cookie.split("; ");
         const csrfCookie = cookies.find((entry) => entry.startsWith("malabak-admin-csrf="))
           ?? cookies.find((entry) => entry.startsWith("malabak-csrf="));
