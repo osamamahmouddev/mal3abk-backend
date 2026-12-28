@@ -38,7 +38,13 @@ async function refreshTokens(config: BffConfig, refreshToken: string): Promise<R
 
 async function ensureFreshToken(config: BffConfig, session: IronSession<SessionData>, force: boolean): Promise<"ok" | "invalid" | "unavailable"> {
   if (!session.refreshToken) return "invalid";
-  if (!force && session.accessToken && (session.accessExpiresAt ?? 0) > Date.now()) return "ok";
+  if (!force && session.accessToken && (session.accessExpiresAt ?? 0) > Date.now()) {
+    // iron-session uses a fixed cookie TTL. Persisting the session on active requests
+    // makes that TTL rolling, so an actively used admin session does not expire in
+    // the middle of an upload or while the dashboard is open.
+    await session.save();
+    return "ok";
+  }
 
   const outcome = await refreshTokens(config, session.refreshToken);
   if (typeof outcome === "string") return outcome;
