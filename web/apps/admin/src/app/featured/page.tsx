@@ -96,19 +96,25 @@ export default function FeaturedPage() {
     mutationFn: async () => {
       let uploadedImageUrl = imageUrl.trim() || null;
       if (imageFile) {
+        if (imageFile.size > 8 * 1024 * 1024) throw new Error("حجم صورة الإعلان أكبر من ٨ ميجابايت.");
         const ticket = await unwrap(
           api.POST("/api/v1/media/uploads", { body: { purpose: 4 } }),
         );
         const uploadPath = ticket.uploadUrl.startsWith("http")
           ? ticket.uploadUrl
           : `${BASE_PATH}/bff${ticket.uploadUrl}`;
+        const cookies = document.cookie.split("; ");
+        const csrfCookie = cookies.find((entry) => entry.startsWith("malabak-admin-csrf="))
+          ?? cookies.find((entry) => entry.startsWith("malabak-csrf="));
+        const csrfToken = csrfCookie ? decodeURIComponent(csrfCookie.slice(csrfCookie.indexOf("=") + 1)) : "";
+        if (!csrfToken) throw new Error("انتهت جلسة الإدارة. حدّث الصفحة وسجّل الدخول مجددًا.");
         const uploaded = await fetch(uploadPath, {
           method: "PUT",
           credentials: "same-origin",
-          headers: { "Content-Type": imageFile.type },
+          headers: { "Content-Type": imageFile.type, "x-csrf-token": csrfToken },
           body: imageFile,
         });
-        if (!uploaded.ok) throw new Error("تعذّر رفع صورة الإعلان.");
+        if (!uploaded.ok) throw new Error("تعذّر رفع صورة الإعلان. تأكد من صيغة الصورة وحجمها ثم حاول مجددًا.");
         const result = (await uploaded.json()) as { urls?: Record<string, string> };
         uploadedImageUrl = result.urls?.large ?? result.urls?.medium ?? null;
         if (!uploadedImageUrl) throw new Error("لم يتم تجهيز صورة الإعلان.");

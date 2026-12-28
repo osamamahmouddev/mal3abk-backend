@@ -37,6 +37,19 @@ test.describe("Admin Console BFF Security & Edge Cases", () => {
     expect(body.title).toBe("Bff.NotSignedIn");
   });
 
+  test("Admin BFF allows only the media upload endpoints needed for banners", async ({ request }) => {
+    const ticket = await request.post("/admin/bff/api/v1/media/uploads", { data: { purpose: 4 } });
+    expect(ticket.status()).toBe(401);
+    expect((await ticket.json()).title).toBe("Bff.NotSignedIn");
+
+    const upload = await request.put("/admin/bff/api/v1/media/uploads/f0000000-0000-4000-8000-000000000006?token=test", { data: "image" });
+    expect(upload.status()).toBe(401);
+    expect((await upload.json()).title).toBe("Bff.NotSignedIn");
+
+    const unrelated = await request.post("/admin/bff/api/v1/media/other", { data: {} });
+    expect(unrelated.status()).toBe(404);
+  });
+
   test("Admin BFF enforces CSRF on state-changing requests", async ({ request, baseURL }) => {
     const sessionCookie = await createAdminSessionCookie();
 
