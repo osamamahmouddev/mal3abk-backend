@@ -88,6 +88,24 @@ public sealed class AuthorizationMatrixSecurityTests : IClassFixture<BookingApiF
     }
 
     [Fact]
+    public async Task MediaUploadTicket_AllowsAdminSessionForAdminBannersAsync()
+    {
+        var anonymousClient = _factory.CreateClient();
+        var (_, playerClient) = await _factory.CreatePlayerAsync();
+        var (_, adminClient) = await _factory.CreateAdminAsync();
+        const string endpoint = "/api/v1/media/uploads";
+        using var content = new StringContent("{\"purpose\":4}", System.Text.Encoding.UTF8, "application/json");
+
+        (await anonymousClient.PostAsync(endpoint, content)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        using var playerContent = new StringContent("{\"purpose\":4}", System.Text.Encoding.UTF8, "application/json");
+        (await playerClient.PostAsync(endpoint, playerContent)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var adminContent = new StringContent("{\"purpose\":4}", System.Text.Encoding.UTF8, "application/json");
+        (await adminClient.PostAsync(endpoint, adminContent)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task VenueManagerEndpoints_EnforceVenuePermissionsAsync()
     {
         // Arrange
