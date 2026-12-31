@@ -22,7 +22,7 @@ public static class StoreAnalyticsEndpoints
             .WithApiVersionSet(apiVersionSet)
             .MapToApiVersion(1, 0)
             .AddEndpointFilter<AdminIpAllowlistFilter>()
-            .RequireAuthorization(Permissions.AdminSettingsManage)
+            .RequireAuthorization(Permissions.AdminMarketingView)
             .Produces<StoreAnalyticsDto>()
             .WithTags("Admin Analytics")
             .WithName("AdminStoreAnalytics")

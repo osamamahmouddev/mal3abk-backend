@@ -333,6 +333,24 @@ public sealed class User : Entity<Guid>
         Email = email.Trim().ToLowerInvariant();
     }
 
+    public void RemoveEmail(DateTime nowUtc)
+    {
+        Email = null;
+        IsEmailConfirmed = false;
+        UpdatedAtUtc = nowUtc;
+        UpdateSecurityStamp(nowUtc);
+    }
+
+    /// <summary>Admin-assisted replacement is completed by a one-time setup link sent to the new number.</summary>
+    public void ReplacePhoneNumberByAdmin(string newPhoneNumber, DateTime nowUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newPhoneNumber);
+        PhoneNumber = newPhoneNumber.Trim();
+        IsPhoneNumberConfirmed = false;
+        LastPhoneChangeAtUtc = nowUtc;
+        UpdateSecurityStamp(nowUtc);
+    }
+
     public void AddRole(string role)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(role);
@@ -358,21 +376,6 @@ public sealed class User : Entity<Guid>
         ArgumentException.ThrowIfNullOrWhiteSpace(newPhoneNumber);
         PhoneNumber = newPhoneNumber.Trim();
         IsPhoneNumberConfirmed = true;
-        LastPhoneChangeAtUtc = nowUtc;
-        UpdateSecurityStamp(nowUtc);
-    }
-
-    /// <summary>Corrects a staff phone number that has not been verified yet; the new number stays unconfirmed until its setup link is used.</summary>
-    public void ReplaceUnconfirmedPhoneNumber(string newPhoneNumber, DateTime nowUtc)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(newPhoneNumber);
-        if (IsPhoneNumberConfirmed)
-        {
-            throw new InvalidOperationException("A confirmed phone number must use the secure phone-change flow.");
-        }
-
-        PhoneNumber = newPhoneNumber.Trim();
-        IsPhoneNumberConfirmed = false;
         LastPhoneChangeAtUtc = nowUtc;
         UpdateSecurityStamp(nowUtc);
     }

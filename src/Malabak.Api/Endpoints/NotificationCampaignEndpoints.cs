@@ -14,7 +14,7 @@ public static class NotificationCampaignEndpoints
     {
         var group = app.MapGroup("/api/v{version:apiVersion}/admin/notification-campaigns")
             .WithApiVersionSet(versions).MapToApiVersion(1, 0).WithTags("Admin Notification Campaigns")
-            .RequireAuthorization(Permissions.AdminSettingsManage).AddEndpointFilter<AdminIpAllowlistFilter>();
+            .RequireAuthorization(Permissions.AdminMarketingManage).AddEndpointFilter<AdminIpAllowlistFilter>();
         group.MapGet("", async ([FromQuery] int? page, HttpContext http, CampaignService service, CancellationToken ct) =>
         { http.Response.Headers.CacheControl = "no-store"; return Results.Ok(await service.ListAsync(page ?? 1, ct)); })
             .Produces<CampaignPage>().WithName("ListNotificationCampaigns");

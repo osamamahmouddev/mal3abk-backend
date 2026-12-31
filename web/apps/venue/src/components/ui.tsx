@@ -163,10 +163,14 @@ export const Page: React.FC<PageProps> = ({ children, className = "gap-4" }) => 
 
 export interface PageTitleProps {
   children: React.ReactNode;
+  count?: number;
 }
 
-export const PageTitle: React.FC<PageTitleProps> = ({ children }) => (
-  <h1 className="text-[26px] font-bold text-slate-900">{children}</h1>
+export const PageTitle: React.FC<PageTitleProps> = ({ children, count }) => (
+  <div className="flex items-center gap-2.5 flex-wrap">
+    <h1 className="text-[26px] font-bold text-slate-900">{children}</h1>
+    {typeof count === "number" && <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-navy-900 px-3 text-xs font-extrabold text-white tabular-nums"><span className="size-1.5 rounded-full bg-brand-red" aria-hidden="true" />{toArabicDigits(count)}</span>}
+  </div>
 );
 
 /**

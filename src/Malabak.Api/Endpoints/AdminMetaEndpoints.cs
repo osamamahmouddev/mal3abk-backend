@@ -19,7 +19,7 @@ public static class AdminMetaEndpoints
             .WithApiVersionSet(apiVersionSet)
             .MapToApiVersion(1, 0)
             .AddEndpointFilter<AdminIpAllowlistFilter>()
-            .RequireAuthorization(Permissions.AdminSettingsManage)
+            .RequireAuthorization(Permissions.AdminMarketingManage)
             .WithTags("Admin Integrations");
 
         meta.MapGet("", async (HttpContext http, MetaTracker tracker, CancellationToken ct) =>

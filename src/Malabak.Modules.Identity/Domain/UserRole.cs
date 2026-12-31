@@ -9,6 +9,8 @@ public static class UserRole
     public const string SuperAdmin = "SuperAdmin";
     public const string SupportAgent = "SupportAgent";
     public const string Finance = "Finance";
+    public const string VenueSales = "VenueSales";
+    public const string Marketing = "Marketing";
 
     public static readonly IReadOnlyCollection<string> All =
     [
@@ -18,6 +20,8 @@ public static class UserRole
         Admin,
         SuperAdmin,
         SupportAgent,
-        Finance
+        Finance,
+        VenueSales,
+        Marketing
     ];
 }

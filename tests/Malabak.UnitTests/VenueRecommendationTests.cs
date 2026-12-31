@@ -19,7 +19,7 @@ public sealed class VenueRecommendationTests
     private static readonly DateTime _now = new(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task CreateAsync_RequiresAtLeastOneLocationMethod()
+    public async Task CreateAsync_RequiresAtLeastOneLocationMethodAsync()
     {
         await using var db = NewDb();
         var service = CreateService(db, new AuditRecorder());
@@ -32,7 +32,7 @@ public sealed class VenueRecommendationTests
     }
 
     [Fact]
-    public async Task CreateAndListAsync_ProtectsContactFieldsAndReturnsLocationForFollowUp()
+    public async Task CreateAndListAsync_ProtectsContactFieldsAndReturnsLocationForFollowUpAsync()
     {
         await using var db = NewDb();
         var service = CreateService(db, new AuditRecorder());
@@ -54,7 +54,7 @@ public sealed class VenueRecommendationTests
     }
 
     [Fact]
-    public async Task SetStatusAsync_UpdatesStatusAndAuditsTheChange()
+    public async Task SetStatusAsync_UpdatesStatusAndAuditsTheChangeAsync()
     {
         await using var db = NewDb();
         var audit = new AuditRecorder();

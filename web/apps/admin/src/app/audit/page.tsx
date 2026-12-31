@@ -68,6 +68,8 @@ const ACTION_MAP: Record<string, ActionMeta> = {
   "admin.account.disabled": { title: "تعطيل حساب موظف", category: "حسابات", tone: "bad", icon: Lock },
   "admin.account.enabled": { title: "تفعيل حساب موظف", category: "حسابات", tone: "ok", icon: LockOpen },
   "admin.account.roles_replaced": { title: "تعديل صلاحيات موظف", category: "حسابات", tone: "warn", icon: ShieldCheck },
+  "admin.account.email_removed": { title: "حذف بريد موظف", category: "حسابات", tone: "warn", icon: Mail },
+  "admin.account.deleted": { title: "حذف حساب موظف", category: "حسابات", tone: "bad", icon: User },
   "admin.account.profile_updated": { title: "تعديل بيانات موظف", category: "حسابات", tone: "navy", icon: User },
   "admin.user.viewed": { title: "معاينة ملف مستخدم", category: "مستخدمين", tone: "neutral", icon: Eye },
   "admin.user.suspended": { title: "إيقاف حساب مستخدم", category: "مستخدمين", tone: "bad", icon: Ban },

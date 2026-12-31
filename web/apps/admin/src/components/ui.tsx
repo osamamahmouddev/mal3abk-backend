@@ -108,12 +108,13 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-4 rounded-[18px] border border-[#E1E6EF] bg-white/80 px-4 py-3.5 shadow-[0_10px_28px_-24px_rgba(15,27,61,.65)]">
       <div className="flex-[1_1_280px] flex flex-col gap-0.5">
         <div className="flex items-center gap-2.5 flex-wrap">
           <h1 className="text-[26px] font-bold">{title}</h1>
           {typeof count === "number" && (
-            <span className="inline-flex items-center justify-center rounded-full bg-[#0F1B3D] px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
+            <span className="inline-flex min-h-7 items-center justify-center gap-1.5 rounded-full bg-[#0F1B3D] px-3 text-xs font-extrabold text-white shadow-xs tabular-nums">
+              <span className="size-1.5 rounded-full bg-brand-red" aria-hidden="true" />
               {toArabicDigits(count.toLocaleString("en-US")).replace(/,/g, "٬")}
             </span>
           )}
@@ -127,7 +128,7 @@ export function PageHeader({
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [NoInfer<T>, string][]; value: T; onChange: (v: NoInfer<T>) => void }) {
   return (
-    <div role="tablist" className="flex gap-1.5 border-b border-[#DCE0E8] flex-wrap">
+    <div role="tablist" aria-label="خيارات القسم" className="flex gap-1.5 rounded-[16px] border border-[#DCE0E8] bg-white p-1.5 shadow-[0_8px_20px_-20px_rgba(15,27,61,.7)] flex-wrap">
       {tabs.map(([id, label]) => (
         <button
           key={id}
@@ -135,8 +136,8 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [NoInf
           role="tab"
           aria-selected={value === id}
           onClick={() => onChange(id)}
-          className={`min-h-[44px] px-4 bg-transparent text-sm -mb-px border-b-[3px] transition-all duration-150 ease-out cursor-pointer ${
-            value === id ? "text-ink font-bold border-brand-red" : `${muted} font-medium border-transparent hover:text-ink`
+          className={`min-h-[42px] px-4 rounded-[11px] bg-transparent text-sm transition-all duration-150 ease-out cursor-pointer ${
+            value === id ? "text-white font-bold bg-ink shadow-[0_6px_14px_-10px_rgba(15,27,61,.85)]" : `${muted} font-medium hover:bg-[#F3F5F9] hover:text-ink`
           }`}
         >
           {label}

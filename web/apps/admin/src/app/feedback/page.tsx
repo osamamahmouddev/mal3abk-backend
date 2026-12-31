@@ -24,7 +24,7 @@ export default function FeedbackPage() {
 
   return (
     <Page>
-      <PageHeader title="آراء المستخدمين" sub="تقييم اللاعبين للتطبيق واقتراحاتهم. اللي بيدّي ٤ أو ٥ نجوم بنوديه يقيّم في المتجر، والباقي بيكتبلنا نحسّن إيه." />
+      <PageHeader title="آراء المستخدمين" sub="تقييم اللاعبين للتطبيق واقتراحاتهم. اللي بيدّي ٤ أو ٥ نجوم بنوديه يقيّم في المتجر، والباقي بيكتبلنا نحسّن إيه." count={feedback.data?.total} />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <KpiCard label="متوسط التقييم" value={s?.average != null ? `${toArabicDigits(Number(s.average.toFixed(1)))} / ٥` : "—"} icon={<Star className="size-5" />} />
         <KpiCard label="عدد التقييمات" value={toArabicDigits(s?.count ?? 0)} icon={<Smartphone className="size-5" />} />

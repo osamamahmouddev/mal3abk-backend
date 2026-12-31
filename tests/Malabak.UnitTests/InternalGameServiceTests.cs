@@ -71,6 +71,22 @@ public sealed class InternalGameServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreatedGame_NotifiesEveryActiveTeamMemberAsync()
+    {
+        var game = await CreateAsync();
+        var publisher = new Notifications();
+        var handler = new InternalGameNotificationHandler(_db, _members, publisher);
+        var eventId = Guid.NewGuid();
+
+        await handler.HandleAsync(new InternalGameChangedDomainEvent(eventId, _clock.UtcNow,
+            game.Id, game.TeamId, game.Title, "created"));
+
+        publisher.Items.Select(x => x.UserId).Should().BeEquivalentTo(_members.Active);
+        publisher.Items.Should().OnlyContain(x => x.Type == NotificationTypes.InternalGameChanged);
+        publisher.Items.Should().OnlyContain(x => x.Data["internalGameId"] == game.Id.ToString("D"));
+    }
+
+    [Fact]
     public async Task Create_MemberWhoIsNotLeader_ForbiddenAsync()
     {
         var result = await Service.CreateAsync(_members.Team, _members.Member, Input, CancellationToken.None);

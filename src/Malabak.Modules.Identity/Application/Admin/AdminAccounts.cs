@@ -27,14 +27,13 @@ public static class AdminAccountErrors
 {
     public static readonly Error NotFound = Error.NotFound("AdminAccounts.NotFound", "Admin account not found.");
     public static readonly Error Invalid = Error.Validation("AdminAccounts.Invalid", "Enter a name, a valid phone number and at least one staff role.");
-    public static readonly Error InvalidRoles = Error.Validation("AdminAccounts.InvalidRoles", "Only Admin, SupportAgent and Finance roles can be given here.");
+    public static readonly Error InvalidRoles = Error.Validation("AdminAccounts.InvalidRoles", "Choose one or more available staff roles.");
     public static readonly Error EmailInUse = Error.Conflict("AdminAccounts.EmailInUse", "Another account already uses this email.");
     public static readonly Error PhoneInUse = Error.Conflict("AdminAccounts.PhoneInUse", "Another account already uses this phone number.");
     public static readonly Error CannotChangeSelf = Error.Forbidden("AdminAccounts.CannotChangeSelf",
-        "You cannot disable your own account or remove your own Admin role.");
+        "You cannot delete your own account, disable it, or remove your own Admin role.");
     public static readonly Error LastAdmin = Error.Conflict("AdminAccounts.LastAdmin", "At least one active Admin must remain.");
     public static readonly Error ReasonRequired = Error.Validation("AdminAccounts.ReasonRequired", "A reason is required for this action.");
-    public static readonly Error ConfirmedPhoneRequiresSecureFlow = Error.Forbidden("AdminAccounts.ConfirmedPhoneRequiresSecureFlow", "A verified phone number must be changed by the account owner through the secure verification flow.");
     public static readonly Error AlreadyDisabled = Error.Conflict("AdminAccounts.AlreadyDisabled", "The account is already disabled.");
     public static readonly Error NotDisabled = Error.Conflict("AdminAccounts.NotDisabled", "The account is not disabled.");
 }
@@ -241,11 +240,6 @@ public sealed class AdminAccountService
         }
 
         var phoneChanged = !string.Equals(phone, beforePhone, StringComparison.Ordinal);
-        if (phoneChanged && (user.IsPhoneNumberConfirmed || user.Email is not null))
-        {
-            return Result.Failure<AdminAccountDto>(AdminAccountErrors.ConfirmedPhoneRequiresSecureFlow);
-        }
-
         if (phoneChanged && await _dbContext.Users.IgnoreQueryFilters().AnyAsync(u => u.Id != accountId && u.PhoneNumber == phone, cancellationToken))
         {
             return Result.Failure<AdminAccountDto>(AdminAccountErrors.PhoneInUse);
@@ -255,20 +249,22 @@ public sealed class AdminAccountService
         string? setupUrl = null;
         if (phoneChanged)
         {
-            user.ReplaceUnconfirmedPhoneNumber(phone, _clock.UtcNow);
+            user.ReplacePhoneNumberByAdmin(phone, _clock.UtcNow);
             var openTokens = await _dbContext.UserActionTokens
-                .Where(t => t.UserId == user.Id && t.Purpose == UserActionTokenPurpose.PasswordReset && t.UsedAtUtc == null)
+                .Where(t => t.UserId == user.Id
+                    && (t.Purpose == UserActionTokenPurpose.PasswordReset || t.Purpose == UserActionTokenPurpose.AdminPhoneSetup)
+                    && t.UsedAtUtc == null)
                 .ToListAsync(cancellationToken);
             openTokens.ForEach(t => t.MarkUsed(_clock.UtcNow));
             var (rawToken, tokenHash) = PasswordAuthSupport.NewActionToken();
-            _dbContext.UserActionTokens.Add(UserActionToken.Create(user.Id, UserActionTokenPurpose.PasswordReset, tokenHash, _clock.UtcNow));
+            _dbContext.UserActionTokens.Add(UserActionToken.Create(user.Id, UserActionTokenPurpose.AdminPhoneSetup, tokenHash, _clock.UtcNow));
             setupUrl = $"{_dashboardUrl}/reset-password?token={rawToken}";
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         if (phoneChanged)
         {
-            await _sessions.RevokeAllAsync(user.Id, null, "admin_account_phone_corrected", cancellationToken);
+            await _sessions.RevokeAllAsync(user.Id, null, "admin_account_phone_changed", cancellationToken);
             await _phoneAlerts.SendSecurityAlertAsync(phone, SecurityAlert.AdminAccountSetup(setupUrl!), cancellationToken);
         }
 
@@ -277,6 +273,68 @@ public sealed class AdminAccountService
             After: new { FullName = user.FullName, PhoneNumber = PhoneNumberMasker.Mask(user.PhoneNumber), PhoneChanged = phoneChanged },
             Reason: input.Reason.Trim()), cancellationToken);
         return Result.Success(ToDto(user));
+    }
+
+    public async Task<Result<AdminAccountDto>> RemoveEmailAsync(Guid accountId, string? reason, Guid adminId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 5)
+        {
+            return Result.Failure<AdminAccountDto>(AdminAccountErrors.ReasonRequired);
+        }
+
+        var user = await StaffQuery().FirstOrDefaultAsync(u => u.Id == accountId, cancellationToken);
+        if (user is null)
+        {
+            return Result.Failure<AdminAccountDto>(AdminAccountErrors.NotFound);
+        }
+
+        if (user.Email is null)
+        {
+            return Result.Success(ToDto(user));
+        }
+
+        user.RemoveEmail(_clock.UtcNow);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _sessions.RevokeAllAsync(user.Id, null, "admin_account_email_removed", cancellationToken);
+        await _audit.RecordAsync(new AuditEntry("admin.account.email_removed", "User", user.Id.ToString("D"), adminId, AuditActorType.Admin,
+            Before: new { HasEmail = true }, After: new { HasEmail = false }, Reason: reason.Trim()), cancellationToken);
+
+        return Result.Success(ToDto(user));
+    }
+
+    public async Task<Result> DeleteAsync(Guid accountId, string? reason, Guid adminId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 5)
+        {
+            return Result.Failure(AdminAccountErrors.ReasonRequired);
+        }
+
+        if (accountId == adminId)
+        {
+            return Result.Failure(AdminAccountErrors.CannotChangeSelf);
+        }
+
+        var user = await StaffQuery().FirstOrDefaultAsync(u => u.Id == accountId, cancellationToken);
+        if (user is null)
+        {
+            return Result.Failure(AdminAccountErrors.NotFound);
+        }
+
+        var wasAdmin = user.Roles.Contains(UserRole.Admin, StringComparer.OrdinalIgnoreCase)
+            || user.Roles.Contains(UserRole.SuperAdmin, StringComparer.OrdinalIgnoreCase);
+        if (wasAdmin && !user.IsSuspended && await ActiveAdminCountAsync(cancellationToken) <= 1)
+        {
+            return Result.Failure(AdminAccountErrors.LastAdmin);
+        }
+
+        var before = new { user.FullName, HasEmail = user.Email is not null, PhoneNumber = PhoneNumberMasker.Mask(user.PhoneNumber) };
+        user.RequestDeletion(_clock.UtcNow);
+        user.Anonymize(_clock.UtcNow);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _sessions.RevokeAllAsync(user.Id, null, "admin_account_deleted", cancellationToken);
+        await _audit.RecordAsync(new AuditEntry("admin.account.deleted", "User", user.Id.ToString("D"), adminId, AuditActorType.Admin,
+            Before: before, After: new { Deleted = true, PersonalDataRemoved = true }, Reason: reason.Trim()), cancellationToken);
+        return Result.Success();
     }
 
     public async Task<Result<AdminAccountDto>> DisableAsync(Guid accountId, string? reason, Guid adminId, CancellationToken cancellationToken = default)
@@ -349,7 +407,9 @@ public sealed class AdminAccountService
         var superAdmins = UserQueries.WithRole(_dbContext, UserRole.SuperAdmin).Select(u => u.Id);
         var support = UserQueries.WithRole(_dbContext, UserRole.SupportAgent).Select(u => u.Id);
         var finance = UserQueries.WithRole(_dbContext, UserRole.Finance).Select(u => u.Id);
-        var ids = admins.Union(superAdmins).Union(support).Union(finance);
+        var sales = UserQueries.WithRole(_dbContext, UserRole.VenueSales).Select(u => u.Id);
+        var marketing = UserQueries.WithRole(_dbContext, UserRole.Marketing).Select(u => u.Id);
+        var ids = admins.Union(superAdmins).Union(support).Union(finance).Union(sales).Union(marketing);
         return _dbContext.Users.Where(u => ids.Contains(u.Id));
     }
 

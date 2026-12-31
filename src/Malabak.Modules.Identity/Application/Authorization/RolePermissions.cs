@@ -33,7 +33,10 @@ public static class RolePermissions
                 Permissions.AuditLogView,
                 Permissions.SupportTicketsManage,
                 Permissions.SubscriptionsManage,
-                Permissions.InvoicesView
+                Permissions.InvoicesView,
+                Permissions.AdminMarketingView,
+                Permissions.AdminMarketingManage,
+                Permissions.AdminDepositsReview
             ],
             [UserRole.SuperAdmin] =
             [
@@ -51,7 +54,10 @@ public static class RolePermissions
                 Permissions.AuditLogView,
                 Permissions.SupportTicketsManage,
                 Permissions.SubscriptionsManage,
-                Permissions.InvoicesView
+                Permissions.InvoicesView,
+                Permissions.AdminMarketingView,
+                Permissions.AdminMarketingManage,
+                Permissions.AdminDepositsReview
             ],
             [UserRole.SupportAgent] =
             [
@@ -66,8 +72,24 @@ public static class RolePermissions
                 Permissions.ProfileManage,
                 Permissions.AdminBookingsView,
                 Permissions.AdminPaymentsManage,
+                Permissions.AdminDepositsReview,
                 Permissions.SubscriptionsManage,
                 Permissions.InvoicesView
+            ],
+            [UserRole.VenueSales] =
+            [
+                Permissions.ProfileManage,
+                Permissions.AdminUsersView,
+                Permissions.AdminVenuesApprove,
+                Permissions.AdminBookingsView,
+                Permissions.AdminDepositsReview
+            ],
+            [UserRole.Marketing] =
+            [
+                Permissions.ProfileManage,
+                Permissions.AdminUsersView,
+                Permissions.AdminMarketingView,
+                Permissions.AdminMarketingManage
             ]
         };
 

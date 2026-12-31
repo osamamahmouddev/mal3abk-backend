@@ -47,7 +47,7 @@ public sealed class VenueRecommendationService(
     IFieldCipher cipher,
     IClock clock,
     IAuditLog audit,
-    ILogger<VenueRecommendationService> logger)
+    ILogger<VenueRecommendationService> _logger)
 {
     private const string TableName = "venue_recommendations";
 
@@ -111,7 +111,7 @@ public sealed class VenueRecommendationService(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.LogWarning(exception, "Could not decrypt a venue recommendation contact record {RecommendationId}", record.Id);
+                _logger.LogWarning(exception, "Could not decrypt a venue recommendation contact record {RecommendationId}", record.Id);
                 items.Add(ToItem(record, "", null));
             }
         }

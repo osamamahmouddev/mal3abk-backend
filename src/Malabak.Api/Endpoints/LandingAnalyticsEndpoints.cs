@@ -39,7 +39,7 @@ public static class LandingAnalyticsEndpoints
             .WithApiVersionSet(apiVersionSet)
             .MapToApiVersion(1, 0)
             .AddEndpointFilter<AdminIpAllowlistFilter>()
-            .RequireAuthorization(Permissions.AdminSettingsManage)
+            .RequireAuthorization(Permissions.AdminMarketingView)
             .Produces<LandingAnalyticsDto>()
             .WithTags("Admin Analytics")
             .WithName("AdminLandingAnalytics")

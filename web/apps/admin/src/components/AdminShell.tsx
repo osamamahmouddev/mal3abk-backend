@@ -15,6 +15,7 @@ import { Pitch } from "./icons";
 import {
     BadgeCheck,
     BellRing,
+    CalendarDays,
     ChartColumn,
     ChevronDown,
     ChartNoAxesCombined,
@@ -567,6 +568,47 @@ function SideNav({
     );
 }
 
+/** A visible workspace rail keeps the primary areas discoverable even when the sidebar is folded or off-screen. */
+function WorkspaceRail({ pathname }: { pathname: string }) {
+    const dashboard = useQuery({
+        // Share the dashboard cache with SideNav so the rail never creates a duplicate request.
+        queryKey: ["dashboard-badges"],
+        queryFn: () => unwrap(api.GET("/api/v1/admin/dashboard", {})),
+        staleTime: 60_000,
+    });
+    const figures = dashboard.data?.figures ?? {};
+    const sections = [
+        { href: "/overview", label: "نظرة عامة", icon: LayoutDashboard, count: figures["users.total"] },
+        { href: "/venues", label: "الملاعب", icon: Pitch, count: figures["venues.active"] },
+        { href: "/bookings", label: "الحجوزات", icon: CalendarDays, count: figures["bookings.confirmed"] },
+        { href: "/users", label: "المجتمع", icon: Users, count: figures["users.total"] },
+        { href: "/notification-campaigns", label: "النمو", icon: Megaphone, count: figures["notifications.sent"] },
+        { href: "/accounts", label: "النظام", icon: Settings, count: undefined },
+    ] as const;
+    const isActive = (href: string) => href === "/overview"
+        ? pathname === "/" || pathname === "/overview"
+        : pathname.startsWith(href);
+    return (
+        <nav aria-label="المساحات الرئيسية" className="workspace-rail">
+            <div className="workspace-rail__inner">
+                <span className="workspace-rail__label">مساحات العمل</span>
+                <div aria-label="التنقل السريع" className="workspace-rail__tabs">
+                    {sections.map(({ href, label, icon: Icon, count }) => {
+                        const active = isActive(href);
+                        return (
+                            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`workspace-rail__tab ${active ? "is-active" : ""}`}>
+                                <Icon className="size-4" strokeWidth={active ? 2.4 : 1.8} />
+                                <span>{label}</span>
+                                {typeof count === "number" && <span className="workspace-rail__count">{toArabicDigits(count)}</span>}
+                            </Link>
+                        );
+                    })}
+                </div>
+            </div>
+        </nav>
+    );
+}
+
 export function AdminShell({
     children,
     user,
@@ -658,7 +700,10 @@ export function AdminShell({
                     </div>
                 )}
 
-                <main className="flex-1 min-w-0">{children}</main>
+                <main className="flex-1 min-w-0">
+                    <WorkspaceRail pathname={pathname} />
+                    {children}
+                </main>
             </div>
         </SessionGate>
     );

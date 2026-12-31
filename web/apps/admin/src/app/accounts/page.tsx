@@ -14,6 +14,8 @@ type Account = Schemas["AdminAccountDto"];
 const STAFF_ROLES: [string, string][] = [
   ["SuperAdmin", "مدير النظام الأعلى (SuperAdmin)"],
   ["Admin", "مسؤول عام (كل الصلاحيات)"],
+  ["VenueSales", "المبيعات ومتابعة الملاعب"],
+  ["Marketing", "التسويق والنمو"],
   ["SupportAgent", "دعم فني"],
   ["Finance", "مالية واشتراكات"],
 ];
@@ -23,6 +25,17 @@ const ROLE_LABELS: Record<string, string> = {
   Admin: "مسؤول عام",
   SupportAgent: "دعم فني",
   Finance: "مسؤول مالي",
+  VenueSales: "المبيعات ومتابعة الملاعب",
+  Marketing: "التسويق والنمو",
+};
+
+const ROLE_DESCRIPTIONS: Record<string, string> = {
+  SuperAdmin: "صلاحيات كاملة لكل أقسام المنصة وإدارة الفريق.",
+  Admin: "صلاحيات كاملة لإدارة المنصة والفريق.",
+  VenueSales: "الملاعب والموافقات والترشيحات وCRM ومراجعة العربون والحجوزات وقراءة المستخدمين.",
+  Marketing: "حملات الإشعارات وMeta وأرقام التسويق ونمو المستخدمين.",
+  SupportAgent: "تذاكر الدعم وقراءة حسابات المستخدمين والحجوزات.",
+  Finance: "العرابين والمدفوعات ومستحقات الملاعب والفواتير والاشتراكات.",
 };
 
 const STATUS_LABELS: Record<string, { label: string; tone: "ok" | "bad" | "warn" | "neutral" }> = {
@@ -38,6 +51,9 @@ const PERMISSION_LABELS: Record<string, { label: string; desc: string; category:
   "admin.disputes.resolve": { label: "البت في النزاعات والشكاوى", desc: "تسوية النزاعات بين اللاعبين والملاعب وإرجاع المدفوعات", category: "النزاعات" },
   "admin.impersonate": { label: "الدخول كحساب مستخدم للدعم", desc: "تسجيل الدخول المؤقت بحساب العميل لحل المشكلات التقنية", category: "الدعم الفني" },
   "admin.settings.manage": { label: "إدارة إعدادات المنصة", desc: "التحكم في إعدادات النظام وتفعيل أو إيقاف الميزات", category: "إدارة النظام" },
+  "admin.marketing.view": { label: "عرض أرقام التسويق والنمو", desc: "عرض نتائج صفحة الهبوط وتنزيلات التطبيقات ومؤشرات اكتساب المستخدمين", category: "التسويق والنمو" },
+  "admin.marketing.manage": { label: "إدارة حملات التسويق", desc: "إدارة الإشعارات التسويقية ومتابعة تكامل إعلانات Meta", category: "التسويق والنمو" },
+  "admin.deposits.review": { label: "مراجعة عربون الحجز", desc: "مراجعة إثبات العربون وقبوله أو رفضه", category: "الملاعب والحجوزات" },
   "admin.users.manage": { label: "إدارة وتعديل المستخدمين", desc: "حظر وتعديل وإعادة تعيين بيانات اللاعبين وأصحاب الملاعب", category: "المستخدمين" },
   "admin.users.view": { label: "عرض بيانات وملفات المستخدمين", desc: "استعراض قوائم المستخدمين وسجلاتهم", category: "المستخدمين" },
   "admin.venues.approve": { label: "مراجعة واعتماد الملاعب", desc: "الموافقة على طلبات انضمام الملاعب وطلب معلومات إضافية", category: "الملاعب" },
@@ -80,11 +96,29 @@ export default function AccountsPage() {
     onError: notice.fail,
   });
 
+  const removeEmail = useMutation({
+    mutationFn: ({ account, text }: { account: Account; text: string }) =>
+      stepUp((headers) => unwrap(api.DELETE("/api/v1/admin/accounts/{accountId}/email", {
+        params: { path: { accountId: account.id } }, headers, body: { reason: text },
+      }))),
+    onSuccess: async () => { notice.ok("تم حذف البريد الإلكتروني وإنهاء الجلسات السابقة."); await refresh(); },
+    onError: notice.fail,
+  });
+
+  const removeAccount = useMutation({
+    mutationFn: ({ account, text }: { account: Account; text: string }) =>
+      stepUp((headers) => unwrap(api.DELETE("/api/v1/admin/accounts/{accountId}", {
+        params: { path: { accountId: account.id } }, headers, body: { reason: text },
+      }))),
+    onSuccess: async () => { notice.ok("تم حذف الحساب وإزالة بياناته الشخصية وإنهاء جلساته."); await refresh(); },
+    onError: notice.fail,
+  });
+
   return (
     <Page>
       <PageHeader
         title="حسابات الفريق والمشرفين"
-        sub="تتلقى الحسابات الجديدة رابطاً لتعيين كلمة المرور، ويشترط تفعيل التحقق بخطوتين (2FA) عند أول تسجيل دخول. لا يمكن حذف أو تعطيل آخر مسؤول نشط."
+        sub="قسّم صلاحيات الفريق حسب العمل، واحذف بريد عضو أو أزل حسابه عند مغادرته. حذف الحساب يزيل بياناته الشخصية وينهي جلساته فوراً."
         count={accounts.data?.length}
       >
         <button type="button" className={btnPrimary} onClick={() => setCreating(true)}>
@@ -125,6 +159,10 @@ export default function AccountsPage() {
                     {a.phoneNumber}
                   </span>
                 ),
+              },
+              {
+                title: "البريد الإلكتروني",
+                cell: (a) => a.email ? <span dir="ltr" className="font-inter text-xs text-slate-600">{a.email}</span> : <span className="text-xs text-slate-400">غير مضاف</span>,
               },
               {
                 title: "الأدوار",
@@ -174,6 +212,20 @@ export default function AccountsPage() {
                     <button type="button" className={btnSmall} onClick={() => setEditing(a)}>
                       الأدوار
                     </button>
+                    {a.email && (
+                      <button type="button" className={btnSmall} onClick={() => setReason({
+                        title: "حذف البريد الإلكتروني",
+                        body: `سيتم إزالة ${a.email} من حساب ${a.fullName} وإنهاء جلساته الحالية.`,
+                        confirmLabel: "حذف البريد",
+                        onConfirm: (text) => removeEmail.mutate({ account: a, text }),
+                      })}>حذف الإيميل</button>
+                    )}
+                    <button type="button" className={`${btnSmall} text-red-700`} onClick={() => setReason({
+                      title: "حذف حساب عضو الفريق",
+                      body: `سيتم إيقاف حساب ${a.fullName} فوراً، وإنهاء جلساته وإزالة بياناته الشخصية. لا يمكن التراجع عن حذف بيانات الحساب.`,
+                      confirmLabel: "حذف الحساب نهائياً",
+                      onConfirm: (text) => removeAccount.mutate({ account: a, text }),
+                    })}>حذف الحساب</button>
                     <button
                       type="button"
                       className={btnSmall}
@@ -212,6 +264,7 @@ export default function AccountsPage() {
                           {r.permissions.length} صلاحيات
                         </span>
                       </div>
+                      <p className="text-xs text-slate-500 leading-5">{ROLE_DESCRIPTIONS[r.role] ?? "صلاحيات محددة حسب مهام الحساب."}</p>
                       <div className="flex flex-col gap-2">
                         {r.permissions.map((p) => {
                           const info = PERMISSION_LABELS[p];
@@ -306,15 +359,9 @@ function EditAccountProfile({ account, onClose, onDone }: { account: Account; on
         <Field label="رقم الهاتف">
           <TextInput dir="ltr" type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} disabled={account.phoneNumberConfirmed} />
         </Field>
-        {account.phoneNumberConfirmed ? (
-          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">
-            الرقم الحالي مؤكد، لذلك لا يمكن تغييره من لوحة الأدمن. يقدر صاحب الحساب يحدّثه بعد التحقق من الرقمين.
-          </p>
-        ) : (
-          <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-6 text-blue-900">
-            الرقم غير مؤكد. عند تغييره هنبعت رابط تحقق للرقم الجديد، وهيفضل غير مؤكد لحد ما صاحبه يفتح الرابط.
-          </p>
-        )}
+        <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-6 text-blue-900">
+          عند تغيير الرقم هنبعت رابطاً آمناً للرقم الجديد لتأكيده وتعيين كلمة مرور، وهتنتهي كل الجلسات الحالية للحساب.
+        </p>
         <Field label="سبب التعديل (يُسجل في سجل التدقيق)">
           <TextInput value={reason} onChange={(event) => setReason(event.target.value)} placeholder="مثال: تصحيح رقم غير مكتمل" />
         </Field>
@@ -351,6 +398,7 @@ function RolePicker({ value, onChange }: { value: string[]; onChange: (v: string
               />
               <div className="flex flex-col gap-0.5">
                 <span className="font-bold text-slate-900">{title}</span>
+                <span className="text-xs text-slate-500 leading-5">{ROLE_DESCRIPTIONS[role]}</span>
                 <span className="text-xs text-slate-500 font-mono" dir="ltr">
                   Role: {role}
                 </span>
