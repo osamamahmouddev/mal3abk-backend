@@ -1,5 +1,6 @@
 "use client";
 
+import { getMessages } from "@malabak/i18n";
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -174,6 +175,7 @@ const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
         id: "growth",
         title: "التسويق والنمو",
         items: [
+            { key: "notification-campaigns", title: getMessages("ar").campaigns.title, href: "/notification-campaigns", icon: BellRing },
             {
                 key: "users",
                 title: "قائمة الانتظار",

@@ -100,14 +100,16 @@ public sealed class PushDispatcher
     private readonly ISessionActivityChecker _sessions;
     private readonly IClock _clock;
     private readonly ILogger<PushDispatcher> _logger;
+    private readonly IUserAccountsContract? _accounts;
 
-    public PushDispatcher(NotificationsDbContext dbContext, IPushSender sender, ISessionActivityChecker sessions, IClock clock, ILogger<PushDispatcher> logger)
+    public PushDispatcher(NotificationsDbContext dbContext, IPushSender sender, ISessionActivityChecker sessions, IClock clock, ILogger<PushDispatcher> logger, IUserAccountsContract? accounts = null)
     {
         _dbContext = dbContext;
         _sender = sender;
         _sessions = sessions;
         _clock = clock;
         _logger = logger;
+        _accounts = accounts;
     }
 
     public async Task<int> ProcessDueAsync(int batchSize = 100, CancellationToken cancellationToken = default)
@@ -136,6 +138,17 @@ public sealed class PushDispatcher
         {
             delivery.MarkPermanentFailure("device_or_notification_gone");
             return;
+        }
+
+        if (notification.CampaignRunId is { } runId)
+        {
+            var preference = await _dbContext.Preferences.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == notification.UserId && p.Category == NotificationCategory.Marketing, cancellationToken);
+            var consent = _accounts is null ? null : await _accounts.GetMarketingConsentAsync(notification.UserId, cancellationToken);
+            if (consent == false || !(preference?.PushEnabled ?? consent == true) || !await Campaigns.CampaignDeliveryGate.CanDeliverAsync(_dbContext, runId, cancellationToken))
+            {
+                delivery.MarkPermanentFailure("campaign_stopped_or_opted_out");
+                return;
+            }
         }
 
         if (!await _sessions.IsActiveAsync(device.SessionId, cancellationToken))
@@ -176,6 +189,12 @@ public sealed class PushDispatcher
 
         // Body is deliberately generic: lock screens are visible to anyone holding the phone.
         var body = arabic ? "افتح ملعبك لعرض التفاصيل" : "Open Malabak for details";
+        // Campaign copy is public admin-authored marketing text; transactional bodies stay generic.
+        if (notification.Type == NotificationTypes.MarketingCampaign)
+        {
+            title = notification.Data.GetValueOrDefault(arabic ? "titleAr" : "titleEn") ?? title;
+            body = notification.Data.GetValueOrDefault(arabic ? "bodyAr" : "bodyEn") ?? body;
+        }
         var data = new Dictionary<string, string>
         {
             ["notificationId"] = notification.Id.ToString("D"),

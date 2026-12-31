@@ -372,6 +372,7 @@ else
 
 builder.Services.AddNotificationsModule(fcmOptions);
 builder.Services.AddHostedService<NotificationDispatchService>();
+builder.Services.AddHostedService<NotificationCampaignService>();
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.MatchBookingWatchService>();
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.InternalGameReminderService>();
 
@@ -609,6 +610,7 @@ app.MapAdminAuthEndpoints(apiVersionSet);
 app.MapStepUpEndpoints(apiVersionSet);
 app.MapStaffEndpoints(apiVersionSet);
 app.MapNotificationEndpoints(apiVersionSet);
+app.MapNotificationCampaignEndpoints(apiVersionSet);
 app.MapSmsWebhookEndpoints(apiVersionSet);
 app.MapProfileEndpoints(apiVersionSet);
 app.MapReferenceDataEndpoints(apiVersionSet);

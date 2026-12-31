@@ -43,6 +43,27 @@ public sealed class UserAccountsContract : IUserAccountsContract
         _dashboardUrl = (configuration["App:VenueDashboardUrl"] ?? "https://mal3abk-venue.vercel.app/venue").TrimEnd('/');
     }
 
+    public async Task<IReadOnlyList<NotificationAudienceMember>> GetNotificationAudiencePageAsync(Guid? after, int limit, CancellationToken cancellationToken = default)
+    {
+        var query = _dbContext.Users.AsNoTracking().Where(u => !u.IsDeleted && u.SuspendedAtUtc == null);
+        if (after.HasValue) query = query.Where(u => u.Id.CompareTo(after.Value) > 0);
+        var page = await query.OrderBy(u => u.Id).Take(Math.Clamp(limit, 1, 100))
+            .Select(u => new
+            {
+                u.Id,
+                u.Roles,
+                MarketingConsent = _dbContext.UserConsents.Where(c => c.UserId == u.Id && c.Type == ConsentType.Marketing)
+                    .OrderByDescending(c => c.RecordedAtUtc).ThenByDescending(c => c.Id)
+                    .Select(c => (bool?)c.Granted).FirstOrDefault()
+            }).ToListAsync(cancellationToken);
+        return page.Select(u => new NotificationAudienceMember(u.Id, u.Roles.Contains(UserRole.Player), u.MarketingConsent)).ToList();
+    }
+
+    public Task<bool?> GetMarketingConsentAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        _dbContext.UserConsents.AsNoTracking().Where(c => c.UserId == userId && c.Type == ConsentType.Marketing)
+            .OrderByDescending(c => c.RecordedAtUtc).ThenByDescending(c => c.Id)
+            .Select(c => (bool?)c.Granted).FirstOrDefaultAsync(cancellationToken);
+
     public string? NormalizePhone(string phoneNumber)
     {
         var result = _phoneNormalizer.Normalize(phoneNumber);

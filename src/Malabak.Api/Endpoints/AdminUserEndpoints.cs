@@ -158,6 +158,7 @@ public static class AdminNavigation
         new("payouts", "/payouts", Permissions.AdminPaymentsManage),
         new("invoices", "/invoices", Permissions.InvoicesView),
         new("featured", "/featured", Permissions.AdminSettingsManage),
+        new("notification-campaigns", "/notification-campaigns", Permissions.AdminSettingsManage),
         new("meta", "/meta", Permissions.AdminSettingsManage),
         new("analytics", "/landing-analytics", Permissions.AdminSettingsManage),
         new("settings", "/settings", Permissions.AdminSettingsManage),
