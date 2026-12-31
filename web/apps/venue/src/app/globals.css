@@ -2,14 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep the mobile app's typeface pairing in web. Unicode ranges let mixed
+   Arabic and Latin copy switch faces per glyph without a locale toggle. */
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/thmanyahserifdisplay-Light.otf") format("opentype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/thmanyahserifdisplay-Regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/thmanyahserifdisplay-Medium.otf") format("opentype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/thmanyahserifdisplay-Bold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/thmanyahserifdisplay-Black.otf") format("opentype");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/ClashDisplay-Regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/ClashDisplay-Medium.otf") format("opentype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "MalabakMobile";
+  src: url("./fonts/mobile/ClashDisplay-Bold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2C60-2C7F, U+A720-A7FF;
+}
+
 body {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: "MalabakMobile", system-ui, sans-serif;
   background-color: #F3F5F9;
   color: #0F172A;
   direction: rtl;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
+}
+
+:lang(ar) {
+  font-feature-settings: "salt" 1;
 }
 
 /* Custom scrollbars */
