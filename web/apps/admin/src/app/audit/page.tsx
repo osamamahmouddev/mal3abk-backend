@@ -6,7 +6,7 @@ import type { Schemas } from "@malabak/api-client";
 import { Page, PageHeader, Pill, btnOutline, btnSmall, card, muted } from "@/components/ui";
 import { Drawer, Field, Pager, QueryState, Select, Table, TextInput, fmtDateTime } from "@/components/admin";
 import { api, unwrap } from "@/lib/api";
-import { ArrowLeftRight, Ban, Banknote, CalendarDays, ChevronLeft, CircleCheck, CircleHelp, CirclePlay, CirclePlus, CircleStop, CircleX, ClipboardList, CreditCard, Eye, FileText, Flag, Globe, Info, KeyRound, LifeBuoy, Lock, LockOpen, LogOut, type LucideIcon, Mail, MailPlus, MessageSquare, NotebookPen, Package, Pencil, ReceiptText, RefreshCw, Scale, Search, Settings, ShieldCheck, Star, Target, Ticket, TriangleAlert, User, VenetianMask, Zap } from "lucide-react";
+import { ArrowLeftRight, Ban, Banknote, CalendarDays, ChevronLeft, CircleCheck, CircleHelp, CirclePlay, CirclePlus, CircleStop, CircleX, ClipboardList, CreditCard, Eye, FileText, Flag, Info, KeyRound, LifeBuoy, Lock, LockOpen, LogOut, MapPin, type LucideIcon, Mail, MailPlus, MessageSquare, NotebookPen, Package, Pencil, ReceiptText, RefreshCw, Scale, Search, Settings, ShieldCheck, Star, Target, Ticket, TriangleAlert, User, VenetianMask, Zap } from "lucide-react";
 import { Pitch, SoccerBall } from "@/components/icons";
 
 type Row = Schemas["AuditLogDto"];
@@ -55,6 +55,7 @@ const ACTION_MAP: Record<string, ActionMeta> = {
   "admin.venue.info_requested": { title: "طلب معلومات من مالك الملعب", category: "ملاعب", tone: "warn", icon: CircleHelp },
   "admin.venue.note_updated": { title: "تحديث ملاحظة إدارية لملعب", category: "ملاعب", tone: "navy", icon: NotebookPen },
   "admin.venue.ownership_transferred": { title: "نقل ملكية ملعب لمالك جديد", category: "ملاعب", tone: "warn", icon: ArrowLeftRight },
+  "admin.venue_recommendation.status_changed": { title: "تحديث حالة ترشيح ملعب", category: "ملاعب", tone: "navy", icon: RefreshCw },
   "PriceRuleCreated": { title: "إنشاء قاعدة تسعير", category: "ملاعب", tone: "ok", icon: Banknote },
   "PriceRuleUpdated": { title: "تحديث قاعدة تسعير", category: "ملاعب", tone: "navy", icon: Banknote },
   "BookingPolicy.VersionCreated": { title: "تحديث سياسة حجز وإلغاء", category: "ملاعب", tone: "navy", icon: ClipboardList },
@@ -67,6 +68,7 @@ const ACTION_MAP: Record<string, ActionMeta> = {
   "admin.account.disabled": { title: "تعطيل حساب موظف", category: "حسابات", tone: "bad", icon: Lock },
   "admin.account.enabled": { title: "تفعيل حساب موظف", category: "حسابات", tone: "ok", icon: LockOpen },
   "admin.account.roles_replaced": { title: "تعديل صلاحيات موظف", category: "حسابات", tone: "warn", icon: ShieldCheck },
+  "admin.account.profile_updated": { title: "تعديل بيانات موظف", category: "حسابات", tone: "navy", icon: User },
   "admin.user.viewed": { title: "معاينة ملف مستخدم", category: "مستخدمين", tone: "neutral", icon: Eye },
   "admin.user.suspended": { title: "إيقاف حساب مستخدم", category: "مستخدمين", tone: "bad", icon: Ban },
   "admin.user.reactivated": { title: "إعادة تنشيط حساب مستخدم", category: "مستخدمين", tone: "ok", icon: CircleCheck },
@@ -82,6 +84,14 @@ const ACTION_MAP: Record<string, ActionMeta> = {
   "dispute.opened": { title: "فتح نزاع إيصال دفع", category: "نزاعات", tone: "warn", icon: TriangleAlert },
   "support.ticket.closed": { title: "إغلاق تذكرة دعم فني", category: "دعم", tone: "neutral", icon: Lock },
   "admin.match.result_corrected": { title: "تصحيح نتيجة مباراة", category: "مباريات", tone: "warn", icon: SoccerBall },
+  "notification_campaign.created": { title: "إنشاء حملة إشعارات", category: "الإشعارات", tone: "ok", icon: MailPlus },
+  "notification_campaign.updated": { title: "تعديل حملة إشعارات", category: "الإشعارات", tone: "navy", icon: Pencil },
+  "notification_campaign.paused": { title: "إيقاف حملة إشعارات", category: "الإشعارات", tone: "warn", icon: CircleStop },
+  "notification_campaign.deleted": { title: "حذف حملة إشعارات", category: "الإشعارات", tone: "bad", icon: Ban },
+  "notification_campaign.message_added": { title: "إضافة رسالة للحملة", category: "الإشعارات", tone: "ok", icon: MessageSquare },
+  "notification_campaign.message_updated": { title: "تعديل رسالة في الحملة", category: "الإشعارات", tone: "navy", icon: Pencil },
+  "notification_campaign.message_deleted": { title: "حذف رسالة من الحملة", category: "الإشعارات", tone: "bad", icon: CircleX },
+  "notification_campaign.sent_now": { title: "إرسال إشعار فوري", category: "الإشعارات", tone: "ok", icon: Zap },
 };
 
 const ENTITY_LABELS: Record<string, { label: string; icon: ActionMeta["icon"] }> = {
@@ -100,6 +110,9 @@ const ENTITY_LABELS: Record<string, { label: string; icon: ActionMeta["icon"] }>
   VenueStaffInvitation: { label: "دعوة موظف", icon: Mail },
   Invoice: { label: "فاتورة", icon: ReceiptText },
   FeatureFlag: { label: "ميزة تجريبية", icon: Flag },
+  NotificationCampaign: { label: "حملة إشعارات", icon: MailPlus },
+  CrmContact: { label: "عميل في المتابعة", icon: User },
+  VenueRecommendation: { label: "ترشيح ملعب", icon: MapPin },
 };
 
 const ACTOR_LABELS: Record<string, { label: string; tone: "navy" | "ok" | "neutral" }> = {
@@ -118,6 +131,8 @@ const ACTION_FILTER_OPTIONS: [string, string][] = [
   ["admin.user", "إدارة المستخدمين والعملاء"],
   ["platform", "إعدادات المنصة وسياساتها"],
   ["admin.booking", "إدارة الحجوزات والإلغاء"],
+  ["notification_campaign", "حملات الإشعارات"],
+  ["admin.crm", "متابعة الملاعب والعملاء"],
   ["dispute", "نزاعات إيصالات الدفع"],
   ["support", "تذاكر الدعم الفني"],
 ];
@@ -131,6 +146,8 @@ const ENTITY_FILTER_OPTIONS: [string, string][] = [
   ["User", "المستخدمين والموظفين"],
   ["Booking", "الحجوزات"],
   ["PlatformSetting", "إعدادات المنصة"],
+  ["NotificationCampaign", "حملات الإشعارات"],
+  ["CrmContact", "عملاء المتابعة"],
   ["SupportTicket", "تذاكر الدعم"],
   ["PriceRule", "قواعد التسعير"],
   ["PaymentDispute", "نزاعات الدفع"],
@@ -190,11 +207,10 @@ export default function AuditPage() {
       res = res.filter((r) => {
         const meta = ACTION_MAP[r.action];
         const entity = ENTITY_LABELS[r.entityType];
-        const matchAction = (meta?.title || "").toLowerCase().includes(q) || r.action.toLowerCase().includes(q);
-        const matchEntity = (entity?.label || "").toLowerCase().includes(q) || r.entityId.toLowerCase().includes(q);
+        const matchAction = (meta?.title || "إجراء إداري").toLowerCase().includes(q);
+        const matchEntity = (entity?.label || "عنصر في النظام").toLowerCase().includes(q);
         const matchReason = (r.reason || "").toLowerCase().includes(q);
-        const matchActor = (r.actorId || "").toLowerCase().includes(q);
-        return matchAction || matchEntity || matchReason || matchActor;
+        return matchAction || matchEntity || matchReason;
       });
     }
     return res;
@@ -249,7 +265,7 @@ export default function AuditPage() {
 
           <Field label="بحث سريع في السجل">
             <TextInput
-              placeholder="ابحث بالسبب، كود الكيان، أو العملية..."
+              placeholder="ابحث باسم العملية أو السبب..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -261,8 +277,7 @@ export default function AuditPage() {
             <div className="flex items-center gap-2">
               {entityId && (
                 <span className="bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 flex items-center gap-1.5 font-medium">
-                  <span>تصفية بحسب معرف الكيان:</span>
-                  <code dir="ltr" className="font-mono text-slate-900 font-bold">{entityId}</code>
+                  <span>تصفية حسب العنصر المختار</span>
                   <button
                     type="button"
                     onClick={() => setEntityId("")}
@@ -328,7 +343,7 @@ export default function AuditPage() {
                     title: "العملية / الإجراء",
                     cell: (r) => {
                       const meta = ACTION_MAP[r.action] || {
-                        title: r.action,
+                        title: "إجراء إداري",
                         category: "عام",
                         tone: "neutral" as const,
                         icon: Zap,
@@ -340,9 +355,6 @@ export default function AuditPage() {
                           </span>
                           <div className="flex flex-col min-w-0">
                             <span className="font-bold text-slate-900 text-[13px]">{meta.title}</span>
-                            <span dir="ltr" className="text-[10px] font-mono text-slate-600 truncate">
-                              {r.action}
-                            </span>
                           </div>
                         </div>
                       );
@@ -351,14 +363,11 @@ export default function AuditPage() {
                   {
                     title: "الكيان المتأثر",
                     cell: (r) => {
-                      const entity = ENTITY_LABELS[r.entityType] || { label: r.entityType, icon: FileText };
+                      const entity = ENTITY_LABELS[r.entityType] || { label: "عنصر في النظام", icon: FileText };
                       return (
                         <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <entity.icon className="size-3.5 text-slate-500" />
                           <span className="font-bold text-slate-800 text-xs">{entity.label}</span>
-                          <span dir="ltr" className="text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                            {r.entityId.slice(0, 8)}
-                          </span>
                         </div>
                       );
                     },
@@ -366,7 +375,7 @@ export default function AuditPage() {
                   {
                     title: "المنفّذ",
                     cell: (r) => {
-                      const actor = ACTOR_LABELS[r.actorType] || { label: r.actorType, tone: "neutral" as const };
+                      const actor = ACTOR_LABELS[r.actorType] || { label: "جهة أخرى", tone: "neutral" as const };
                       return (
                         <div className="flex flex-col gap-0.5">
                           <Pill tone={actor.tone} className="w-fit text-[11px] font-bold">
@@ -412,20 +421,20 @@ export default function AuditPage() {
         }}
       </QueryState>
 
-      {/* Human-friendly Details Drawer */}
+      {/* Human-friendly operation details */}
       <Drawer title="تفاصيل العملية المسجلة" open={!!selected} onClose={() => setSelected(null)}>
         {selected && (
           <div className="flex flex-col gap-4 text-sm">
             {/* Header Card */}
             {(() => {
               const meta = ACTION_MAP[selected.action] || {
-                title: selected.action,
+                title: "إجراء إداري",
                 category: "عام",
                 tone: "neutral" as const,
                 icon: Zap,
               };
-              const entity = ENTITY_LABELS[selected.entityType] || { label: selected.entityType, icon: FileText };
-              const actor = ACTOR_LABELS[selected.actorType] || { label: selected.actorType, tone: "neutral" as const };
+              const entity = ENTITY_LABELS[selected.entityType] || { label: "عنصر في النظام", icon: FileText };
+              const actor = ACTOR_LABELS[selected.actorType] || { label: "جهة أخرى", tone: "neutral" as const };
 
               return (
                 <div className={`${card} rounded-2xl p-4 flex flex-col gap-3 border border-slate-200`}>
@@ -435,9 +444,6 @@ export default function AuditPage() {
                     </span>
                     <div className="flex flex-col">
                       <h3 className="font-extrabold text-base text-slate-900">{meta.title}</h3>
-                      <code dir="ltr" className="text-[11px] text-slate-600 font-mono">
-                        {selected.action}
-                      </code>
                     </div>
                   </div>
 
@@ -445,10 +451,6 @@ export default function AuditPage() {
                     <div>
                       <span className="text-[#5B6475] flex items-center gap-1"><CalendarDays className="size-3" /> التوقيت:</span>
                       <span className="font-bold text-slate-800">{fmtDateTime(selected.occurredAtUtc)}</span>
-                    </div>
-                    <div>
-                      <span className="text-[#5B6475] flex items-center gap-1"><Globe className="size-3" /> عنوان IP:</span>
-                      <span dir="ltr" className="font-mono text-slate-800">{selected.ipAddress || "—"}</span>
                     </div>
                     <div>
                       <span className="text-[#5B6475] flex items-center gap-1"><User className="size-3" /> جهة التنفيذ:</span>
@@ -462,19 +464,9 @@ export default function AuditPage() {
                     </div>
                   </div>
 
-                  {selected.actorId && (
-                    <div className="text-xs pt-2 border-t border-slate-100">
-                      <span className="text-[#5B6475]">معرّف المنفّذ: </span>
-                      <code dir="ltr" className="font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">
-                        {selected.actorId}
-                      </code>
-                    </div>
-                  )}
-
                   {selected.impersonatorId && (
                     <div className="text-xs p-2 bg-amber-50 rounded-xl border border-amber-200 text-amber-900">
-                      <TriangleAlert className="size-3.5 inline-block align-[-2px] me-1" />تمت هذه العملية عبر جلسة تقمص هوية (Impersonation) بواسطة المشرف:
-                      <code dir="ltr" className="font-mono font-bold block mt-1">{selected.impersonatorId}</code>
+                      <TriangleAlert className="size-3.5 inline-block align-[-2px] me-1" />تم تنفيذ هذه العملية أثناء جلسة دعم نيابةً عن مستخدم.
                     </div>
                   )}
 
@@ -526,101 +518,138 @@ function parseJsonSafe(val?: string | null): Record<string, unknown> | null {
   }
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  FullName: "الاسم الكامل",
+  PhoneNumber: "رقم الهاتف",
+  PhoneChanged: "تغيير رقم الهاتف",
+  Email: "البريد الإلكتروني",
+  Roles: "الأدوار والصلاحيات",
+  Role: "الدور",
+  Status: "الحالة",
+  Enabled: "التفعيل",
+  IsEnabled: "التفعيل",
+  Name: "الاسم",
+  Title: "العنوان",
+  Description: "الوصف",
+  Reason: "السبب",
+  PlanName: "اسم الباقة",
+  Amount: "المبلغ",
+  Currency: "العملة",
+  Price: "السعر",
+  StartsAtUtc: "موعد البداية",
+  EndsAtUtc: "موعد النهاية",
+  CreatedAtUtc: "تاريخ الإضافة",
+  UpdatedAtUtc: "آخر تحديث",
+  IsDefault: "الباقة الافتراضية",
+  Message: "الرسالة",
+  MessageCount: "عدد الرسائل",
+  Audience: "الفئة المستهدفة",
+  IsActive: "حالة التشغيل",
+  SentCount: "عدد الإشعارات المرسلة",
+  HasEmail: "إضافة بريد إلكتروني",
+  VenueName: "اسم الملعب",
+  Plan: "الباقة",
+  Value: "القيمة",
+  OldValue: "القيمة السابقة",
+  NewValue: "القيمة الجديدة",
+  OldStatus: "الحالة السابقة",
+  NewStatus: "الحالة الجديدة",
+  PreviousStatus: "الحالة السابقة",
+  CurrentStatus: "الحالة الحالية",
+};
+
+const INTERNAL_FIELD = /(id$|token|secret|password|hash|security.?stamp|ip.?address|ip$|raw|serial)/i;
+const OPAQUE_VALUE = /^(?:[0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f-]{27,}|[0-9a-f]{16,}|[A-Za-z0-9_-]{36,})$/i;
+const VALUE_LABELS: Record<string, string> = {
+  Active: "نشط",
+  Suspended: "معطّل",
+  Enabled: "مفعّل",
+  Disabled: "متوقف",
+  Admin: "مسؤول نظام",
+  User: "مستخدم",
+  System: "النظام تلقائياً",
+  SuperAdmin: "مدير النظام الأعلى",
+  SupportAgent: "دعم فني",
+  Finance: "مسؤول مالي",
+};
+
+function fieldLabel(key: string): string | null {
+  const normalized = key.replace(/[_\s]/g, "").toLowerCase();
+  const known = Object.entries(FIELD_LABELS).find(([name]) => name.toLowerCase() === normalized)?.[1];
+  if (known) return known;
+  return null;
+}
+
+function formatVal(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "نعم" : "لا";
+  if (typeof value === "number") return new Intl.NumberFormat("ar-EG").format(value);
+  if (typeof value === "string") {
+    if (OPAQUE_VALUE.test(value.trim())) return "—";
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return fmtDateTime(value);
+    if (/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+$/i.test(value)) return "—";
+    const known = Object.entries(VALUE_LABELS).find(([label]) => label.toLowerCase() === value.toLowerCase())?.[1];
+    return known ?? value;
+  }
+  if (Array.isArray(value)) return value.map(formatVal).filter((item) => item !== "—").join("، ") || "—";
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => !INTERNAL_FIELD.test(key))
+      .map(([key, item]) => ({ label: fieldLabel(key), value: formatVal(item) }))
+      .filter((item): item is { label: string; value: string } => Boolean(item.label) && item.value !== "—")
+      .map((item) => `${item.label}: ${item.value}`);
+    return entries.join("، ") || "—";
+  }
+  return String(value);
+}
+
 function JsonDiffViewer({ before, after }: { before?: string | null; after?: string | null }) {
   const beforeObj = parseJsonSafe(before);
   const afterObj = parseJsonSafe(after);
-  const [showRaw, setShowRaw] = useState(false);
+  const allKeys = Array.from(new Set([...(beforeObj ? Object.keys(beforeObj) : []), ...(afterObj ? Object.keys(afterObj) : [])]))
+    .filter((key) => !INTERNAL_FIELD.test(key) && fieldLabel(key) !== null);
+  const visibleKeys = allKeys.filter((key) => {
+    const oldValue = beforeObj ? formatVal(beforeObj[key]) : "—";
+    const newValue = afterObj ? formatVal(afterObj[key]) : "—";
+    return oldValue !== "—" || newValue !== "—";
+  });
 
-  if (!before && !after) {
+  if (visibleKeys.length === 0) {
     return (
-      <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-600 border border-slate-100">
-        لا توجد تفاصيل إضافية مسجلة في هذا الحدث.
+      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs leading-6 text-slate-600">
+        لا توجد تفاصيل إضافية واضحة لهذا الإجراء.
       </div>
     );
   }
 
-  const allKeys = Array.from(
-    new Set([...(beforeObj ? Object.keys(beforeObj) : []), ...(afterObj ? Object.keys(afterObj) : [])])
-  );
-
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="font-bold text-xs text-slate-800">بيانات التغيير (قبل / بعد):</span>
-        <button
-          type="button"
-          className="text-xs text-brand-red hover:underline font-bold cursor-pointer"
-          onClick={() => setShowRaw(!showRaw)}
-        >
-          {showRaw ? "عرض الجدول المنسق" : "عرض كود JSON"}
-        </button>
+    <section className="flex flex-col gap-2">
+      <span className="text-xs font-bold text-slate-800">تفاصيل التغيير</span>
+      <div className="overflow-hidden rounded-xl border border-slate-200 text-xs">
+        <table className="w-full border-collapse text-right">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-100 font-bold text-slate-700">
+              <th className="p-2.5">التفصيل</th>
+              {beforeObj && <th className="p-2.5">قبل</th>}
+              <th className="p-2.5">بعد</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 bg-white">
+            {visibleKeys.map((key) => {
+              const oldValue = beforeObj ? formatVal(beforeObj[key]) : null;
+              const newValue = afterObj ? formatVal(afterObj[key]) : "—";
+              const changed = oldValue !== null && oldValue !== newValue;
+              return (
+                <tr key={key} className={changed ? "bg-amber-50/60" : ""}>
+                  <td className="p-2.5 font-bold text-slate-700">{fieldLabel(key)}</td>
+                  {beforeObj && <td className="p-2.5 text-slate-600">{oldValue}</td>}
+                  <td className={`p-2.5 ${changed ? "font-bold text-emerald-800" : "text-slate-800"}`}>{newValue}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-
-      {showRaw ? (
-        <div className="flex flex-col gap-2 text-xs">
-          {before && (
-            <div className={`${card} rounded-xl p-3 bg-slate-50 border-slate-200`}>
-              <strong className="text-xs text-slate-700 block mb-1">البيانات السابقة (قبل):</strong>
-              <pre dir="ltr" className="text-[11px] font-mono whitespace-pre-wrap break-all text-slate-800">
-                {JSON.stringify(beforeObj || before, null, 2)}
-              </pre>
-            </div>
-          )}
-          {after && (
-            <div className={`${card} rounded-xl p-3 bg-slate-50 border-slate-200`}>
-              <strong className="text-xs text-slate-700 block mb-1">البيانات الحالية (بعد):</strong>
-              <pre dir="ltr" className="text-[11px] font-mono whitespace-pre-wrap break-all text-slate-800">
-                {JSON.stringify(afterObj || after, null, 2)}
-              </pre>
-            </div>
-          )}
-        </div>
-      ) : allKeys.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-slate-200 text-xs">
-          <table className="w-full text-right border-collapse">
-            <thead>
-              <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                <th className="p-2.5">البيان / الحقل</th>
-                {beforeObj && <th className="p-2.5">قبل التعديل</th>}
-                <th className="p-2.5">القيمة الجديدة</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
-              {allKeys.map((key) => {
-                const bVal = beforeObj ? formatVal(beforeObj[key]) : null;
-                const aVal = afterObj ? formatVal(afterObj[key]) : null;
-                const isChanged = bVal !== null && aVal !== null && bVal !== aVal;
-                return (
-                  <tr key={key} className={isChanged ? "bg-amber-50/60" : ""}>
-                    <td className="p-2.5 font-bold text-slate-700 font-mono" dir="ltr">
-                      {key}
-                    </td>
-                    {beforeObj && (
-                      <td className="p-2.5 text-slate-600 font-mono" dir="ltr">
-                        {bVal}
-                      </td>
-                    )}
-                    <td className={`p-2.5 font-mono ${isChanged ? "font-bold text-emerald-800" : "text-slate-800"}`} dir="ltr">
-                      {aVal ?? "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-700 font-mono break-all" dir="ltr">
-          {after || before}
-        </div>
-      )}
-    </div>
+    </section>
   );
-}
-
-function formatVal(v: unknown): string {
-  if (v === null || v === undefined) return "—";
-  if (typeof v === "object") return JSON.stringify(v);
-  if (typeof v === "boolean") return v ? "نعم (True)" : "لا (False)";
-  return String(v);
 }

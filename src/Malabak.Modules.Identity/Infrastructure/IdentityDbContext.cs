@@ -22,6 +22,7 @@ public sealed class IdentityDbContext : BaseDbContext
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<CrmContact> CrmContacts => Set<CrmContact>();
     public DbSet<CrmNote> CrmNotes => Set<CrmNote>();
+    public DbSet<VenueRecommendation> VenueRecommendations => Set<VenueRecommendation>();
 
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options, IClock? clock = null)
         : base(options, clock)

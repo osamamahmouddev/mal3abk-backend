@@ -61,6 +61,7 @@ export default function AccountsPage() {
   const notice = useNotice();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
+  const [editingProfile, setEditingProfile] = useState<Account | null>(null);
   const [reason, setReason] = useState<ReasonRequest | null>(null);
 
   const accounts = useQuery({ queryKey: ["admin-accounts"], queryFn: () => unwrap(api.GET("/api/v1/admin/accounts")) });
@@ -167,6 +168,9 @@ export default function AccountsPage() {
                 title: "",
                 cell: (a) => (
                   <div className="flex gap-1.5 justify-end">
+                    <button type="button" className={btnSmall} onClick={() => setEditingProfile(a)}>
+                      البيانات
+                    </button>
                     <button type="button" className={btnSmall} onClick={() => setEditing(a)}>
                       الأدوار
                     </button>
@@ -260,8 +264,68 @@ export default function AccountsPage() {
           }}
         />
       )}
+      {editingProfile && (
+        <EditAccountProfile
+          account={editingProfile}
+          onClose={() => setEditingProfile(null)}
+          onDone={async (phoneChanged) => {
+            setEditingProfile(null);
+            notice.ok(phoneChanged ? "اتحدثت البيانات واتبعث رابط تحقق للرقم الجديد." : "اتحدثت بيانات الحساب.");
+            await refresh();
+          }}
+        />
+      )}
       <ReasonModal request={reason} onClose={() => setReason(null)} />
     </Page>
+  );
+}
+
+function EditAccountProfile({ account, onClose, onDone }: { account: Account; onClose: () => void; onDone: (phoneChanged: boolean) => void }) {
+  const stepUp = useStepUp();
+  const notice = useNotice();
+  const [fullName, setFullName] = useState(account.fullName);
+  const [phoneNumber, setPhoneNumber] = useState(account.phoneNumber);
+  const [reason, setReason] = useState("");
+  const save = useMutation({
+    mutationFn: () => stepUp((headers) => unwrap(api.PUT("/api/v1/admin/accounts/{accountId}", {
+      params: { path: { accountId: account.id } },
+      headers,
+      body: { fullName, phoneNumber, reason },
+    }))),
+    onSuccess: (updated) => onDone(updated.phoneNumber !== account.phoneNumber),
+    onError: notice.fail,
+  });
+
+  return (
+    <Drawer title={`تعديل بيانات ${account.fullName}`} open onClose={onClose}>
+      {notice.node}
+      <div className="flex flex-col gap-4">
+        <Field label="الاسم الكامل">
+          <TextInput value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={120} />
+        </Field>
+        <Field label="رقم الهاتف">
+          <TextInput dir="ltr" type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} disabled={account.phoneNumberConfirmed} />
+        </Field>
+        {account.phoneNumberConfirmed ? (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">
+            الرقم الحالي مؤكد، لذلك لا يمكن تغييره من لوحة الأدمن. يقدر صاحب الحساب يحدّثه بعد التحقق من الرقمين.
+          </p>
+        ) : (
+          <p className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-6 text-blue-900">
+            الرقم غير مؤكد. عند تغييره هنبعت رابط تحقق للرقم الجديد، وهيفضل غير مؤكد لحد ما صاحبه يفتح الرابط.
+          </p>
+        )}
+        <Field label="سبب التعديل (يُسجل في سجل التدقيق)">
+          <TextInput value={reason} onChange={(event) => setReason(event.target.value)} placeholder="مثال: تصحيح رقم غير مكتمل" />
+        </Field>
+        <div className="flex justify-end gap-2 border-t border-[#EEF2F6] pt-2">
+          <button type="button" className={btnOutline} onClick={onClose}>إلغاء</button>
+          <button type="button" className={btnPrimary} disabled={!fullName.trim() || reason.trim().length < 5 || save.isPending} onClick={() => save.mutate()}>
+            {save.isPending ? "جاري الحفظ…" : "حفظ البيانات"}
+          </button>
+        </div>
+      </div>
+    </Drawer>
   );
 }
 

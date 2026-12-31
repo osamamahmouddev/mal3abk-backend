@@ -67,6 +67,25 @@ export async function registerOwner(input: Schemas["RegisterVenueOwnerApiRequest
   return result.ok ? { ok: true } : failure(result.problem);
 }
 
+export async function submitVenueRecommendation(input: {
+  venueName: string;
+  ownerName: string;
+  phoneNumber: string;
+  locationDescription: string;
+  locationUrl: string;
+  companyWebsite: string;
+}): Promise<ActionResult> {
+  const result = await anonymousApi("/api/v1/venue-recommendations", {
+    venueName: input.venueName.trim(),
+    ownerName: input.ownerName.trim() || null,
+    phoneNumber: input.phoneNumber.trim(),
+    locationDescription: input.locationDescription.trim() || null,
+    locationUrl: input.locationUrl.trim() || null,
+    companyWebsite: input.companyWebsite,
+  });
+  return result.ok ? { ok: true } : failure(result.problem);
+}
+
 export async function verifyEmail(token: string): Promise<ActionResult> {
   const result = await anonymousApi("/api/v1/auth/email/verify", { token });
   return result.ok ? { ok: true } : failure(result.problem);

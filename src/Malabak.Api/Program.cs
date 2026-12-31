@@ -652,6 +652,7 @@ app.MapChallengeEndpoints(apiVersionSet);
 app.MapMatchEndpoints(apiVersionSet);
 app.MapInternalGameEndpoints(apiVersionSet);
 app.MapWaitlistEndpoints(apiVersionSet);
+app.MapVenueRecommendationEndpoints(apiVersionSet);
 
 // WebSockets only (SECURITY.md): long polling and server-sent events would validate the single-use ticket on every request.
 app.MapHub<BookingHub>("/hubs/booking", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);

@@ -362,6 +362,21 @@ public sealed class User : Entity<Guid>
         UpdateSecurityStamp(nowUtc);
     }
 
+    /// <summary>Corrects a staff phone number that has not been verified yet; the new number stays unconfirmed until its setup link is used.</summary>
+    public void ReplaceUnconfirmedPhoneNumber(string newPhoneNumber, DateTime nowUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newPhoneNumber);
+        if (IsPhoneNumberConfirmed)
+        {
+            throw new InvalidOperationException("A confirmed phone number must use the secure phone-change flow.");
+        }
+
+        PhoneNumber = newPhoneNumber.Trim();
+        IsPhoneNumberConfirmed = false;
+        LastPhoneChangeAtUtc = nowUtc;
+        UpdateSecurityStamp(nowUtc);
+    }
+
     public void SetTwoFactorEnabled(bool enabled, DateTime nowUtc)
     {
         TwoFactorEnabled = enabled;

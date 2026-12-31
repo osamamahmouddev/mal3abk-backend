@@ -31,7 +31,14 @@ public sealed record CrmContactDetail(CrmContactItem Contact, IReadOnlyList<CrmN
 
 public sealed record CrmContactPage(IReadOnlyList<CrmContactItem> Items, int Page, int PageSize, int Total);
 
-public sealed record CrmSummary(IReadOnlyDictionary<string, int> ByStage, int FollowUpsDue, int NewThisWeek, int WaitlistNotImported);
+public sealed record CrmActivityPoint(string Date, int Calls, int ContactsAdded);
+
+public sealed record CrmSummary(
+    IReadOnlyDictionary<string, int> ByStage,
+    int FollowUpsDue,
+    int NewThisWeek,
+    int WaitlistNotImported,
+    IReadOnlyList<CrmActivityPoint> Activity);
 
 /// <summary>One territory on the board with how many contacts it holds (trash excluded).</summary>
 public sealed record CrmRegionItem(string Name, int Count);
@@ -98,8 +105,28 @@ public sealed class CrmService
         var waiting = await _dbContext.WaitlistEntries.AsNoTracking()
             .CountAsync(w => w.Audience == WaitlistAudience.Venue && !imported.Contains(w.Id), cancellationToken);
 
+        var today = _clock.CairoToday;
+        var firstDay = today.AddDays(-6);
+        var startUtc = TimeZoneInfo.ConvertTimeToUtc(firstDay.ToDateTime(TimeOnly.MinValue), _clock.CairoTimeZone);
+        var endUtc = TimeZoneInfo.ConvertTimeToUtc(today.AddDays(1).ToDateTime(TimeOnly.MinValue), _clock.CairoTimeZone);
+        var activityContacts = await contacts.Where(c => c.CreatedAtUtc >= startUtc && c.CreatedAtUtc < endUtc)
+            .Select(c => c.CreatedAtUtc).ToListAsync(cancellationToken);
+        var activityCalls = await (
+            from note in _dbContext.CrmNotes.AsNoTracking()
+            join contact in contacts on note.ContactId equals contact.Id
+            where note.Kind == CrmNoteKind.Call && note.CreatedAtUtc >= startUtc && note.CreatedAtUtc < endUtc
+            select note.CreatedAtUtc).ToListAsync(cancellationToken);
+
+        var activity = Enumerable.Range(0, 7).Select(offset =>
+        {
+            var day = firstDay.AddDays(offset);
+            var calls = activityCalls.Count(created => CairoDate(created) == day);
+            var added = activityContacts.Count(created => CairoDate(created) == day);
+            return new CrmActivityPoint(day.ToString("yyyy-MM-dd"), calls, added);
+        }).ToList();
+
         var stages = Enum.GetValues<CrmStage>().ToDictionary(s => s.ToString(), s => byStage.FirstOrDefault(x => x.Key == s)?.Count ?? 0);
-        return new CrmSummary(stages, due, fresh, waiting);
+        return new CrmSummary(stages, due, fresh, waiting, activity);
     }
 
     public async Task<CrmRegions> GetRegionsAsync(CancellationToken cancellationToken = default)
@@ -390,6 +417,9 @@ public sealed class CrmService
     /// <summary>"Due" means today or earlier in Cairo, where the team works.</summary>
     private DateTime EndOfCairoToday() =>
         TimeZoneInfo.ConvertTimeToUtc(_clock.CairoToday.AddDays(1).ToDateTime(TimeOnly.MinValue), _clock.CairoTimeZone);
+
+    private DateOnly CairoDate(DateTime utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), _clock.CairoTimeZone));
 
     private static CrmContactDetails Details(CrmContactInput input) =>
         new(input.Name, input.VenueName, input.Area, input.NextFollowUpAtUtc, input.AssignedToUserId, input.Region);

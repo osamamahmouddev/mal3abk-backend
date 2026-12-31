@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
-import { Page, PageHeader, Pill, ReasonModal, type ReasonRequest, Switch, Tabs, btnSmall, card, muted } from "@/components/ui";
+import { Page, PageHeader, Pill, ReasonModal, type ReasonRequest, Switch, Tabs, btnPrimary, btnSmall, card, muted, toArabicDigits } from "@/components/ui";
 import { QueryState, TextInput, fmtDateTime, useNotice } from "@/components/admin";
 import { api, unwrap } from "@/lib/api";
 import { Building2, Check, CreditCard, ShieldCheck, Smartphone, Wrench, Zap } from "lucide-react";
@@ -67,6 +67,7 @@ function DepositSettings() {
   const notice = useNotice();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<ReasonRequest | null>(null);
+  const [bulkSaving, setBulkSaving] = useState(false);
   const settings = useQuery({ queryKey: ["platform-settings"], queryFn: () => unwrap(api.GET("/api/v1/admin/settings")) });
 
   const save = useMutation({
@@ -81,6 +82,7 @@ function DepositSettings() {
   });
 
   const getSetting = (k: string) => settings.data?.find((s) => s.key === k);
+  const dirtyKeys = Object.keys(drafts).filter((key) => drafts[key] !== getSetting(key)?.value);
 
   const renderField = (key: string, label: string, hint: string, placeholder = "") => {
     const s = getSetting(key);
@@ -107,7 +109,7 @@ function DepositSettings() {
           />
           <button
             type="button"
-            disabled={!isDirty || save.isPending}
+            disabled={!isDirty || save.isPending || bulkSaving}
             onClick={() =>
               setReason({
                 title: `تعديل ${label}`,
@@ -116,9 +118,9 @@ function DepositSettings() {
                 onConfirm: (text) => save.mutate({ key, value: currentVal, text }),
               })
             }
-            className={`${btnSmall} bg-navy-900 text-white font-bold px-4 py-2 hover:bg-navy-800 disabled:opacity-40 cursor-pointer`}
+            className={`${btnSmall} !min-w-[74px] !min-h-[40px] !border-navy-900 !bg-navy-900 !text-white font-bold px-4 py-2 hover:!bg-navy-800 disabled:!border-slate-300 disabled:!bg-slate-100 disabled:!text-slate-600 disabled:opacity-100`}
           >
-            {save.isPending ? "حفظ…" : "حفظ"}
+            {save.isPending || bulkSaving ? "جاري الحفظ…" : "حفظ"}
           </button>
         </div>
       </div>
@@ -262,6 +264,52 @@ function DepositSettings() {
           </div>
         </div>
       </div>
+
+      {dirtyKeys.length > 0 && (
+        <div className="sticky bottom-3 z-30 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-navy-900/15 bg-white/95 px-4 py-3 shadow-[0_12px_32px_-12px_rgba(15,27,61,0.35)] backdrop-blur-md">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+            <span className="size-2.5 rounded-full bg-amber-500" aria-hidden />
+            عندك {toArabicDigits(dirtyKeys.length)} {dirtyKeys.length === 1 ? "تعديل غير محفوظ" : "تعديلات غير محفوظة"}
+          </div>
+          <button
+            type="button"
+            disabled={save.isPending || bulkSaving}
+            onClick={() => {
+              const labels = dirtyKeys.map((key) => SETTING_LABELS[key] ?? key);
+              setReason({
+                title: "حفظ تعديلات بيانات الدفع",
+                body: `سيتم حفظ ${toArabicDigits(dirtyKeys.length)} تعديلات: ${labels.join("، ")}`,
+                confirmLabel: "حفظ وتطبيق",
+                onConfirm: (text) => {
+                  void (async () => {
+                    setBulkSaving(true);
+                    try {
+                      for (const key of dirtyKeys) {
+                        await unwrap(api.PUT("/api/v1/admin/settings/{key}", { params: { path: { key } }, body: { value: drafts[key], reason: text } }));
+                        setDrafts((current) => {
+                          const next = { ...current };
+                          delete next[key];
+                          return next;
+                        });
+                        await queryClient.invalidateQueries({ queryKey: ["platform-settings"] });
+                      }
+                      notice.ok("اتحفظت بيانات الدفع بنجاح.");
+                    } catch (error) {
+                      notice.fail(error);
+                    } finally {
+                      setBulkSaving(false);
+                    }
+                  })();
+                },
+              });
+            }}
+            className={`${btnPrimary} !min-h-[40px] !bg-navy-900 !shadow-none hover:!bg-navy-800 disabled:opacity-60`}
+          >
+            <Check className="size-4" />
+            {bulkSaving ? "جاري الحفظ…" : `حفظ ${toArabicDigits(dirtyKeys.length)} تعديلات`}
+          </button>
+        </div>
+      )}
 
       <ReasonModal request={reason} onClose={() => setReason(null)} />
     </>

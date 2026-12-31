@@ -40,6 +40,7 @@ public sealed class AdminAuthorizationMatrixTests : IClassFixture<AdminAuthoriza
     [
         "POST /api/v{version:apiVersion}/admin/users/{userId:guid}/suspend",
         "POST /api/v{version:apiVersion}/admin/accounts/",
+        "PUT /api/v{version:apiVersion}/admin/accounts/{accountId:guid}",
         "PUT /api/v{version:apiVersion}/admin/accounts/{accountId:guid}/roles",
         "POST /api/v{version:apiVersion}/admin/accounts/{accountId:guid}/disable",
         "POST /api/v{version:apiVersion}/admin/venues/{venueId:guid}/suspend",

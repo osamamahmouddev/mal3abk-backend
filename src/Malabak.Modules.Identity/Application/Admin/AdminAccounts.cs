@@ -14,11 +14,14 @@ using Microsoft.Extensions.Configuration;
 namespace Malabak.Modules.Identity.Application.Admin;
 
 public sealed record AdminAccountDto(
-    Guid Id, string FullName, string? Email, string PhoneNumber, IReadOnlyList<string> Roles, string Status, bool TwoFactorEnabled, DateTime CreatedAtUtc);
+    Guid Id, string FullName, string? Email, string PhoneNumber, IReadOnlyList<string> Roles, string Status, bool TwoFactorEnabled,
+    bool PhoneNumberConfirmed, DateTime CreatedAtUtc);
 
 public sealed record SystemRoleDto(string Role, bool IsStaffRole, IReadOnlyList<string> Permissions);
 
 public sealed record CreateAdminAccountInput(string? FullName, string? Email, string? PhoneNumber, IReadOnlyList<string>? Roles);
+
+public sealed record UpdateAdminAccountInput(string? FullName, string? PhoneNumber, string? Reason);
 
 public static class AdminAccountErrors
 {
@@ -31,6 +34,7 @@ public static class AdminAccountErrors
         "You cannot disable your own account or remove your own Admin role.");
     public static readonly Error LastAdmin = Error.Conflict("AdminAccounts.LastAdmin", "At least one active Admin must remain.");
     public static readonly Error ReasonRequired = Error.Validation("AdminAccounts.ReasonRequired", "A reason is required for this action.");
+    public static readonly Error ConfirmedPhoneRequiresSecureFlow = Error.Forbidden("AdminAccounts.ConfirmedPhoneRequiresSecureFlow", "A verified phone number must be changed by the account owner through the secure verification flow.");
     public static readonly Error AlreadyDisabled = Error.Conflict("AdminAccounts.AlreadyDisabled", "The account is already disabled.");
     public static readonly Error NotDisabled = Error.Conflict("AdminAccounts.NotDisabled", "The account is not disabled.");
 }
@@ -202,6 +206,79 @@ public sealed class AdminAccountService
         return Result.Success(ToDto(user));
     }
 
+    public async Task<Result<AdminAccountDto>> UpdateProfileAsync(
+        Guid accountId, UpdateAdminAccountInput input, Guid adminId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length < 5)
+        {
+            return Result.Failure<AdminAccountDto>(AdminAccountErrors.ReasonRequired);
+        }
+
+        var fullName = input.FullName?.Trim();
+        if (string.IsNullOrWhiteSpace(fullName) || fullName.Length > User.MaxNameLength)
+        {
+            return Result.Failure<AdminAccountDto>(AdminAccountErrors.Invalid);
+        }
+
+        var user = await StaffQuery().FirstOrDefaultAsync(u => u.Id == accountId, cancellationToken);
+        if (user is null)
+        {
+            return Result.Failure<AdminAccountDto>(AdminAccountErrors.NotFound);
+        }
+
+        var beforeName = user.FullName;
+        var beforePhone = user.PhoneNumber;
+        var phone = beforePhone;
+        if (!string.IsNullOrWhiteSpace(input.PhoneNumber) && !string.Equals(input.PhoneNumber.Trim(), beforePhone, StringComparison.Ordinal))
+        {
+            var normalizedPhone = _phones.Normalize(input.PhoneNumber);
+            if (normalizedPhone.IsFailure)
+            {
+                return Result.Failure<AdminAccountDto>(AdminAccountErrors.Invalid);
+            }
+
+            phone = normalizedPhone.Value;
+        }
+
+        var phoneChanged = !string.Equals(phone, beforePhone, StringComparison.Ordinal);
+        if (phoneChanged && (user.IsPhoneNumberConfirmed || user.Email is not null))
+        {
+            return Result.Failure<AdminAccountDto>(AdminAccountErrors.ConfirmedPhoneRequiresSecureFlow);
+        }
+
+        if (phoneChanged && await _dbContext.Users.IgnoreQueryFilters().AnyAsync(u => u.Id != accountId && u.PhoneNumber == phone, cancellationToken))
+        {
+            return Result.Failure<AdminAccountDto>(AdminAccountErrors.PhoneInUse);
+        }
+
+        user.Rename(fullName, _clock.UtcNow);
+        string? setupUrl = null;
+        if (phoneChanged)
+        {
+            user.ReplaceUnconfirmedPhoneNumber(phone, _clock.UtcNow);
+            var openTokens = await _dbContext.UserActionTokens
+                .Where(t => t.UserId == user.Id && t.Purpose == UserActionTokenPurpose.PasswordReset && t.UsedAtUtc == null)
+                .ToListAsync(cancellationToken);
+            openTokens.ForEach(t => t.MarkUsed(_clock.UtcNow));
+            var (rawToken, tokenHash) = PasswordAuthSupport.NewActionToken();
+            _dbContext.UserActionTokens.Add(UserActionToken.Create(user.Id, UserActionTokenPurpose.PasswordReset, tokenHash, _clock.UtcNow));
+            setupUrl = $"{_dashboardUrl}/reset-password?token={rawToken}";
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        if (phoneChanged)
+        {
+            await _sessions.RevokeAllAsync(user.Id, null, "admin_account_phone_corrected", cancellationToken);
+            await _phoneAlerts.SendSecurityAlertAsync(phone, SecurityAlert.AdminAccountSetup(setupUrl!), cancellationToken);
+        }
+
+        await _audit.RecordAsync(new AuditEntry("admin.account.profile_updated", "User", user.Id.ToString("D"), adminId, AuditActorType.Admin,
+            Before: new { FullName = beforeName, PhoneNumber = PhoneNumberMasker.Mask(beforePhone) },
+            After: new { FullName = user.FullName, PhoneNumber = PhoneNumberMasker.Mask(user.PhoneNumber), PhoneChanged = phoneChanged },
+            Reason: input.Reason.Trim()), cancellationToken);
+        return Result.Success(ToDto(user));
+    }
+
     public async Task<Result<AdminAccountDto>> DisableAsync(Guid accountId, string? reason, Guid adminId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(reason))
@@ -315,5 +392,5 @@ public sealed class AdminAccountService
     }
 
     private static AdminAccountDto ToDto(User u) =>
-        new(u.Id, u.FullName, u.Email, u.PhoneNumber, u.Roles.ToList(), AdminUserStatus.Of(u), u.TwoFactorEnabled, u.CreatedAtUtc);
+        new(u.Id, u.FullName, u.Email, u.PhoneNumber, u.Roles.ToList(), AdminUserStatus.Of(u), u.TwoFactorEnabled, u.IsPhoneNumberConfirmed, u.CreatedAtUtc);
 }

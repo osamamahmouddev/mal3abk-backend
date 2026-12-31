@@ -112,6 +112,12 @@ public static class AdminUserEndpoints
             .Produces<AdminAccountDto>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("AdminReplaceAccountRoles").WithSummary("Replace a staff member's roles (the last active Admin cannot be removed)");
 
+        accounts.MapPut("/{accountId:guid}", async (Guid accountId, [FromBody] UpdateAdminAccountApiRequest request, ClaimsPrincipal user, AdminAccountService service, CancellationToken ct) =>
+                AdminResults.From(await service.UpdateProfileAsync(accountId, new UpdateAdminAccountInput(request.FullName, request.PhoneNumber, request.Reason), user.GetUserId()!.Value, ct)))
+            .RequireStepUp(StepUpScopes.AdminDestructive)
+            .Produces<AdminAccountDto>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("AdminUpdateAccountProfile").WithSummary("Edit a staff member's name and correct an unverified phone number; a corrected number receives a setup verification link");
+
         accounts.MapPost("/{accountId:guid}/disable", async (Guid accountId, [FromBody] AdminReasonApiRequest request, ClaimsPrincipal user, AdminAccountService service, CancellationToken ct) =>
                 AdminResults.From(await service.DisableAsync(accountId, request.Reason, user.GetUserId()!.Value, ct)))
             .RequireStepUp(StepUpScopes.AdminDestructive)
@@ -150,6 +156,7 @@ public static class AdminNavigation
         new("venues", "/venues", Permissions.AdminVenuesApprove),
         new("approvals", "/approvals", Permissions.AdminVenuesApprove),
         new("crm", "/crm", Permissions.AdminVenuesApprove),
+        new("venue-recommendations", "/venue-recommendations", Permissions.AdminVenuesApprove),
         new("bookings", "/bookings", Permissions.AdminBookingsView),
         new("disputes", "/disputes", Permissions.AdminDisputesResolve),
         new("moderation", "/moderation", Permissions.AdminDisputesResolve),
@@ -174,5 +181,7 @@ public static class AdminNavigation
 public sealed record AdminReasonApiRequest(string? Reason);
 
 public sealed record CreateAdminAccountApiRequest(string? FullName, string? Email, string? PhoneNumber, IReadOnlyList<string>? Roles);
+
+public sealed record UpdateAdminAccountApiRequest(string? FullName, string? PhoneNumber, string? Reason);
 
 public sealed record ReplaceRolesApiRequest(IReadOnlyList<string>? Roles, string? Reason);

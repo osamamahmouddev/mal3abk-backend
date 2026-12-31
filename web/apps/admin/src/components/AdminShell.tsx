@@ -90,6 +90,12 @@ const GROUPS: { id: string; title: string | null; items: NavItem[] }[] = [
                 icon: Handshake,
             },
             {
+                key: "venue-recommendations",
+                title: "ترشيحات الملاعب",
+                href: "/venue-recommendations",
+                icon: MapPin,
+            },
+            {
                 key: "approvals",
                 title: "تقييمات الملاعب",
                 href: "/reviews",
