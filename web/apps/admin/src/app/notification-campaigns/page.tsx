@@ -6,7 +6,6 @@ import { ApiError, api, unwrap } from "@/lib/api";
 import { Pager, QueryState, fmtDateTime, useNotice } from "@/components/admin";
 import {
     Page,
-    PageHeader,
     Pill,
     btnPrimary,
     btnOutline,
@@ -75,21 +74,18 @@ export default function NotificationCampaignsPage() {
     });
     return (
         <Page>
-            <PageHeader
-                title={t.title}
-                sub={t.subtitle}
-                children={
-                    <button
-                        className={btnPrimary}
-                        onClick={() => {
-                            setSelected(null);
-                            setEditingMessage(null);
-                        }}
-                    >
+            <section className="relative isolate overflow-hidden rounded-[26px] bg-[#0F1B3D] px-5 py-6 text-white shadow-[0_18px_42px_-28px_rgba(15,27,61,0.7)] sm:px-7 sm:py-7">
+                <div aria-hidden="true" className="absolute -left-12 -top-20 -z-10 size-56 rounded-full bg-[#D63B2F]/25 blur-3xl" />
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-4">
+                        <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/[0.08]"><BellRing className="size-5" /></span>
+                        <div><span className="text-xs font-semibold text-white/60">إدارة التواصل مع اللاعبين</span><h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-[30px]">{t.title}</h1><p className="mt-1 max-w-2xl text-sm leading-6 text-white/65">{t.subtitle}</p></div>
+                    </div>
+                    <button className={btnPrimary} onClick={() => { setSelected(null); setEditingMessage(null); }}>
                         {t.new}
                     </button>
-                }
-            />
+                </div>
+            </section>
             {notice.node}
             <section className="grid gap-3 sm:grid-cols-3" aria-label="ملخص الإشعارات الدورية">
                 <div className={`${card} rounded-2xl p-4 flex items-center gap-3`}>
