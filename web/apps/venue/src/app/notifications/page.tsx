@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
 import { Page, Switch, Toast, card, chip, muted, toArabicDigits } from "@/components/ui";
 import { api, unwrap } from "@/lib/api";
-import { BellOff, CalendarCheck, Megaphone, ReceiptText, ShieldAlert, Users, type LucideIcon } from "lucide-react";
+import { BellOff, CalendarCheck, Megaphone, ReceiptText, RefreshCw, ShieldAlert, Users, type LucideIcon } from "lucide-react";
 import { Pitch } from "@/components/icons";
 
 type Filter = "all" | "unread";
@@ -47,6 +47,7 @@ export default function NotificationsPage() {
   const markRead = useMutation({
     mutationFn: (id: string) => unwrap(api.POST("/api/v1/me/notifications/{id}/read", { params: { path: { id } } })),
     onSuccess: refresh,
+    onError: (error: Error) => setToast(error.message || "ماقدرناش نحدّث حالة الإشعار."),
   });
   const readAll = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/me/notifications/read-all", { params: { query: { surface: VENUE_SURFACE } } })),
@@ -54,6 +55,7 @@ export default function NotificationsPage() {
       await refresh();
       setToast("كل الإشعارات اتعلّم عليها مقروءة.");
     },
+    onError: (error: Error) => setToast(error.message || "ماقدرناش نعلّم الإشعارات كمقروءة."),
   });
 
   const items = (page.data?.items ?? []).filter((n) => filter === "all" || !n.isRead);
@@ -68,7 +70,16 @@ export default function NotificationsPage() {
   return (
     <Page>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="flex-[1_1_240px] text-[26px] font-bold">الإشعارات</h1>
+        <div className="flex-[1_1_240px]">
+          <h1 className="text-[26px] font-bold">الإشعارات</h1>
+          <p className={`mt-1 text-sm ${muted}`}>تابع تحديثات الحجوزات والمدفوعات، واضبط القنوات اللي توصلك منها.</p>
+        </div>
+        {tab === "inbox" && (
+          <button type="button" disabled={page.isFetching} onClick={() => page.refetch()} className="min-h-[40px] px-4 rounded-xl border border-[#BFC8D6] bg-white text-navy-900 text-[13px] font-semibold inline-flex items-center gap-2 hover:border-navy-900 hover:bg-slate-50 transition-colors disabled:opacity-60">
+            <RefreshCw className={`size-4 ${page.isFetching ? "animate-spin" : ""}`} />
+            تحديث الوارد
+          </button>
+        )}
         {tab === "inbox" && unread > 0 && (
           <button
             type="button"
@@ -117,9 +128,17 @@ export default function NotificationsPage() {
               </button>
             ))}
           </div>
-          <section className={`${card} rounded-[20px] overflow-hidden`}>
+          <section className={`${card} rounded-[20px] overflow-hidden`} aria-live="polite">
             {page.isLoading && <div className="h-20 m-4 rounded-xl skeleton-shimmer" />}
-            {!page.isLoading && items.length === 0 && (
+            {page.isError && (
+              <div className="px-6 py-12 flex flex-col items-center gap-3 text-center animate-fade-in">
+                <span className="grid place-items-center size-12 rounded-2xl bg-[#FDECEA] text-[#A8261C]"><BellOff className="size-6" /></span>
+                <strong className="text-[15px]">تعذّر تحميل الإشعارات</strong>
+                <span className={`text-[13px] ${muted}`}>جرّب التحديث مرة تانية. الإشعارات لسه محفوظة.</span>
+                <button type="button" onClick={() => page.refetch()} className="min-h-10 px-4 rounded-xl bg-navy-900 text-white text-sm font-semibold hover:bg-navy-800 transition-colors">إعادة المحاولة</button>
+              </div>
+            )}
+            {!page.isLoading && !page.isError && items.length === 0 && (
               <div className="px-6 py-14 flex flex-col items-center gap-3 text-center animate-fade-in">
                 <span className="grid place-items-center size-14 rounded-2xl bg-[#F3F5F9] text-[#8A93A3]">
                   <BellOff className="size-7" strokeWidth={1.5} />
@@ -135,7 +154,7 @@ export default function NotificationsPage() {
                   key={n.id}
                   type="button"
                   onClick={() => open(n)}
-                  className={`w-full text-right flex gap-3 px-4 py-3.5 border-b border-[#EEF0F5] last:border-b-0 hover:bg-slate-50 transition-all duration-150 ease-out active:scale-[0.99] cursor-pointer ${
+                  className={`w-full text-right flex gap-3 px-4 py-4 border-b border-[#E7EBF2] last:border-b-0 hover:bg-[#F8FAFD] transition-colors duration-150 cursor-pointer focus-visible:bg-[#F8FAFD] ${
                     n.isRead ? "" : "bg-[#F7F9FD]"
                   }`}
                 >

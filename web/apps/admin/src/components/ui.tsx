@@ -11,11 +11,11 @@ export const toArabicDigits = (v: number | string) => String(v).replace(/[0-9]/g
 export const money = (n: number) => `${toArabicDigits(Math.round(n).toLocaleString("en-US")).replace(/,/g, "٬")} ج.م`;
 
 export const card =
-  "bg-white border border-[#EDF0F5] shadow-[0_1px_2px_rgba(15,27,61,0.04),0_10px_24px_-14px_rgba(15,27,61,0.16)] transition-all duration-200 ease-out";
-export const redShadow = "shadow-[0_10px_22px_-10px_rgba(214,59,47,0.65)]";
+  "bg-white border border-[#E2E7F0] shadow-[0_1px_2px_rgba(15,27,61,0.04),0_8px_22px_-16px_rgba(15,27,61,0.22)] transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out";
+export const redShadow = "shadow-[0_5px_14px_-8px_rgba(214,59,47,0.5)]";
 export const muted = "text-[#5B6475]";
 export const inputClass =
-  "w-full min-h-[44px] px-3 rounded-xl border border-[#C9CFD9] bg-white text-sm text-slate-900 transition-all duration-150 ease-out hover:border-[#AEB7CA] placeholder:text-[#8A93A3] focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/10 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed aria-[invalid=true]:border-brand-red aria-[invalid=true]:ring-brand-red/10";
+  "w-full min-h-[44px] px-3 rounded-xl border border-[#BFC8D6] bg-white text-sm text-slate-900 transition-all duration-150 ease-out hover:border-[#8E9AAF] placeholder:text-[#747F91] focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/10 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed aria-[invalid=true]:border-brand-red aria-[invalid=true]:ring-brand-red/10";
 
 export const btnPrimary = `min-h-[44px] px-[18px] rounded-xl bg-brand-red hover:bg-brand-red-hover active:scale-[0.98] text-white text-sm font-bold ${redShadow} transition-all duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer hover:shadow-lg disabled:cursor-not-allowed disabled:active:scale-100`;
 export const btnDark =
@@ -92,8 +92,8 @@ export function Switch({ on, label, onToggle, disabled }: { on: boolean; label: 
   );
 }
 
-export function Page({ children, className = "gap-4" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-10 w-full min-w-0 flex flex-col animate-fade-in ${className}`}>{children}</div>;
+export function Page({ children, className = "gap-5" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`px-4 sm:px-7 xl:px-9 pt-5 sm:pt-7 pb-12 w-full min-w-0 flex flex-col animate-fade-in ${className}`}>{children}</div>;
 }
 
 export function PageHeader({

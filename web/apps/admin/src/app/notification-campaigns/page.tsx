@@ -18,6 +18,7 @@ import { CampaignForm } from "@/components/campaigns/campaign-form";
 import { MessageForm } from "@/components/campaigns/message-form";
 import { CampaignConfirmation } from "@/components/campaigns/confirmation";
 import { CampaignRunHistory } from "@/components/campaigns/run-history";
+import { BellRing, CalendarClock, MessageSquareText } from "lucide-react";
 const t = getMessages("ar").campaigns;
 type Operation = {
     request: () => Promise<unknown>;
@@ -46,6 +47,9 @@ export default function NotificationCampaignsPage() {
             ),
     });
     const campaign = list.data?.items?.find((c) => c.id === selected);
+    const campaigns = list.data?.items ?? [];
+    const activeCount = campaigns.filter((item) => item.enabled).length;
+    const messageCount = campaigns.reduce((sum, item) => sum + (item.messages?.length ?? 0), 0);
     const action = useMutation({
         mutationFn: (op: Operation) => op.request(),
         onSuccess: async (_, op) => {
@@ -87,12 +91,28 @@ export default function NotificationCampaignsPage() {
                 }
             />
             {notice.node}
-            <section className={`${card} rounded-[18px] space-y-2 p-4`}>
-                <p className="text-sm">{t.consent}</p>
-                <p className={muted}>{t.rotation}</p>
-                <p className={muted}>{t.editNotice}</p>
+            <section className="grid gap-3 sm:grid-cols-3" aria-label="ملخص الإشعارات الدورية">
+                <div className={`${card} rounded-2xl p-4 flex items-center gap-3`}>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E8EEF9] text-[#0F1B3D]"><BellRing className="size-5" /></span>
+                    <span><span className={`block text-xs ${muted}`}>الحملات في الصفحة</span><strong className="mt-0.5 block text-xl tabular-nums">{list.isLoading ? "—" : campaigns.length}</strong></span>
+                </div>
+                <div className={`${card} rounded-2xl p-4 flex items-center gap-3`}>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E5F5EB] text-[#1B6E3E]"><CalendarClock className="size-5" /></span>
+                    <span><span className={`block text-xs ${muted}`}>حملات مفعّلة</span><strong className="mt-0.5 block text-xl tabular-nums">{list.isLoading ? "—" : activeCount}</strong></span>
+                </div>
+                <div className={`${card} rounded-2xl p-4 flex items-center gap-3`}>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FEF3D6] text-[#7A4D00]"><MessageSquareText className="size-5" /></span>
+                    <span><span className={`block text-xs ${muted}`}>رسائل معرفة</span><strong className="mt-0.5 block text-xl tabular-nums">{list.isLoading ? "—" : messageCount}</strong></span>
+                </div>
             </section>
-            <div className="grid items-start gap-5 lg:grid-cols-[300px_1fr]">
+            <section className="rounded-2xl border border-[#D8E0EC] bg-[#F8FAFD] px-4 py-3.5 sm:px-5">
+                <p className="text-sm font-semibold text-ink">{t.consent}</p>
+                <div className="mt-1.5 flex flex-col gap-1 sm:flex-row sm:gap-5">
+                    <p className={`text-xs leading-6 ${muted}`}>{t.rotation}</p>
+                    <p className={`text-xs leading-6 ${muted}`}>{t.editNotice}</p>
+                </div>
+            </section>
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
                 <section className="space-y-3">
                     <QueryState
                         query={list}
@@ -105,7 +125,7 @@ export default function NotificationCampaignsPage() {
                                     <button
                                         type="button"
                                         key={c.id}
-                                        className={`${card} w-full rounded-[18px] p-4 text-start focus-visible:outline-brand-red`}
+                                        className={`${card} w-full rounded-2xl p-4 text-start focus-visible:outline-brand-red ${selected === c.id ? "border-[#0F1B3D] ring-2 ring-[#0F1B3D]/10" : "hover:border-[#BFC8D6] hover:shadow-[0_10px_24px_-18px_rgba(15,27,61,0.3)]"}`}
                                         aria-pressed={selected === c.id}
                                         onClick={() => {
                                             setSelected(c.id!);

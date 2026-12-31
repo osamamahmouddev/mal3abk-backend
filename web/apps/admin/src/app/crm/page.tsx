@@ -258,7 +258,7 @@ export default function CrmPage() {
           }}
         />
       )}
-      <ContactDrawer contactId={selected} regions={regionNames} onClose={() => setSelected(null)} />
+      <ContactDrawer key={selected ?? "closed"} contactId={selected} regions={regionNames} onClose={() => setSelected(null)} />
       <ExternalVenuesDrawer
         open={showExternal}
         onClose={() => setShowExternal(false)}

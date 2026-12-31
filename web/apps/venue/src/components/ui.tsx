@@ -16,9 +16,9 @@ export const toArabicDigits: (value: number | string) => string = (
 export const formatEGP: (amount: number) => string = (amount: number): string =>
   toArabicDigits(amount.toLocaleString("en-US")).replace(/,/g, "٬");
 
-export const cardShadow = "shadow-[0_1px_2px_rgba(15,27,61,0.04),0_10px_24px_-14px_rgba(15,27,61,0.16)]";
-export const card = `bg-white border border-[#EDF0F5] ${cardShadow} transition-all duration-200 ease-out`;
-export const redShadow = "shadow-[0_10px_22px_-10px_rgba(214,59,47,0.65)]";
+export const cardShadow = "shadow-[0_1px_2px_rgba(15,27,61,0.04),0_8px_22px_-16px_rgba(15,27,61,0.22)]";
+export const card = `bg-white border border-[#E2E7F0] ${cardShadow} transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out`;
+export const redShadow = "shadow-[0_5px_14px_-8px_rgba(214,59,47,0.5)]";
 
 export const primaryBtn = `min-h-[44px] px-[18px] rounded-xl bg-brand-red hover:bg-brand-red-hover active:scale-[0.98] text-white text-sm font-bold ${redShadow} transition-all duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer hover:shadow-lg disabled:cursor-not-allowed disabled:active:scale-100`;
 export const secondaryBtn =
@@ -26,7 +26,7 @@ export const secondaryBtn =
 export const disabledBtn = "bg-[#E4E7EC] text-[#6B7383] cursor-not-allowed shadow-none hover:bg-[#E4E7EC] active:scale-100";
 
 export const inputClass =
-  "w-full min-h-[44px] px-3 rounded-xl border border-[#C9CFD9] bg-white text-sm text-slate-900 transition-all duration-150 ease-out hover:border-[#AEB7CA] placeholder:text-[#8A93A3] focus:outline-none focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed aria-[invalid=true]:border-brand-red aria-[invalid=true]:ring-brand-red/10";
+  "w-full min-h-[44px] px-3 rounded-xl border border-[#BFC8D6] bg-white text-sm text-slate-900 transition-all duration-150 ease-out hover:border-[#8E9AAF] placeholder:text-[#747F91] focus:outline-none focus:border-navy-900 focus:ring-4 focus:ring-navy-900/10 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed aria-[invalid=true]:border-brand-red aria-[invalid=true]:ring-brand-red/10";
 
 export const muted = "text-[#5B6475]";
 

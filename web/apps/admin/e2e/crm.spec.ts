@@ -3,6 +3,7 @@ import { expect, test, waitForCall } from "./fixtures";
 /** The admin CRM: a board of venue contacts by stage, follow-ups, notes and stage moves. */
 
 const CONTACT_ID = "c1000000-0000-4000-8000-000000000001";
+const SECOND_CONTACT_ID = "c2000000-0000-4000-8000-000000000002";
 const contact = (stage: string, extra: Record<string, unknown> = {}) => ({
   id: CONTACT_ID, name: "كابتن أحمد", venueName: "ملعب النصر", area: "مدينة نصر", phone: "+201012345678", stage, source: "Manual",
   nextFollowUpAtUtc: "2020-01-01T10:00:00Z", assignedToUserId: null, assignedToName: null, stageChangedAtUtc: "2026-11-20T10:00:00Z",
@@ -52,6 +53,40 @@ test("moving a contact to «not interested» asks why, and a call is logged on i
   const move = await waitForCall(page, api.calls, (c) => c.method === "POST" && c.path.endsWith("/stage"));
   expect(move.body).toEqual({ stage: 5, reason: "عنده نظام تاني" });
   await page.screenshot({ path: "test-results/crm-drawer.png" });
+});
+
+test("CRM note drafts and saved notes stay on the selected contact", async ({ page, api }) => {
+  const first = contact("New");
+  const second = contact("Contacted", { id: SECOND_CONTACT_ID, name: "كابتن محمود", venueName: "ملعب الأبطال", phone: "+201099999999" });
+  let secondNotes: { id: string; kind: string; text: string; authorUserId: string; authorName: string; createdAtUtc: string }[] = [];
+  api.on("GET", /^\/api\/v1\/admin\/crm\/contacts$/, () => ({ items: [first, second], page: 1, pageSize: 100, total: 2 }));
+  api.on("GET", new RegExp(`^/api/v1/admin/crm/contacts/${SECOND_CONTACT_ID}$`), () => ({ contact: second, notes: secondNotes }));
+  api.on("GET", new RegExp(`^/api/v1/admin/crm/contacts/${CONTACT_ID}$`), () => ({
+    contact: first,
+    notes: [{ id: "n-first", kind: "Note", text: "ملاحظة خاصة بملعب النصر", authorUserId: "a", authorName: "Admin", createdAtUtc: "2026-11-21T10:00:00Z" }],
+  }));
+  api.on("POST", new RegExp(`/contacts/${SECOND_CONTACT_ID}/notes$`), () => {
+    secondNotes = [{ id: "n-second", kind: "Note", text: "متابعة ملعب الأبطال", authorUserId: "a", authorName: "Admin", createdAtUtc: "2026-11-21T11:00:00Z" }];
+    return { contact: second, notes: secondNotes };
+  });
+
+  await page.goto("/admin/crm");
+  await page.getByRole("button", { name: /كابتن أحمد/ }).click();
+  const firstDrawer = page.getByRole("dialog", { name: "كابتن أحمد" });
+  await expect(firstDrawer.getByText("ملاحظة خاصة بملعب النصر")).toBeVisible();
+  await firstDrawer.getByPlaceholder("اتقال إيه؟").fill("مسودة لا تخص العميل التالي");
+  await page.keyboard.press("Escape");
+  await expect(firstDrawer).toHaveCount(0);
+
+  await page.getByRole("button", { name: /كابتن محمود/ }).click();
+  const secondDrawer = page.getByRole("dialog", { name: "كابتن محمود" });
+  await expect(secondDrawer.getByPlaceholder("اتقال إيه؟")).toHaveValue("");
+  await expect(secondDrawer.getByText("ملاحظة خاصة بملعب النصر")).toHaveCount(0);
+  await secondDrawer.getByPlaceholder("اتقال إيه؟").fill("متابعة ملعب الأبطال");
+  await secondDrawer.getByRole("button", { name: "ملاحظة", exact: true }).click();
+  const saved = await waitForCall(page, api.calls, (c) => c.method === "POST" && c.path.endsWith(`/contacts/${SECOND_CONTACT_ID}/notes`));
+  expect(saved.body).toEqual({ text: "متابعة ملعب الأبطال", kind: 0 });
+  await expect(secondDrawer.getByText("متابعة ملعب الأبطال")).toBeVisible();
 });
 
 test("the board is split by region: it opens on the biggest one and each tab reads only its contacts", async ({ page, api }) => {
