@@ -29699,6 +29699,300 @@
         }
       }
     },
+    "/api/v1/teams/{teamId}/squad-promo/status": {
+      "get": {
+        "tags": [
+          "Squad Promo"
+        ],
+        "summary": "Get squad promo progress and reward status for an active team member",
+        "operationId": "GetSquadPromoStatus",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request (Validation failure, invalid inputs)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Missing or expired JWT access token)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Insufficient role or permissions)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (Resource does not exist)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Concurrent update or duplicate idempotency in flight)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (Business rule violation or payload mismatch)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (Rate limit exceeded, check Retry-After header)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{teamId}/squad-promo/invite": {
+      "post": {
+        "tags": [
+          "Squad Promo"
+        ],
+        "summary": "Create an external squad promo link for an active team member",
+        "operationId": "CreateSquadPromoInvite",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request (Validation failure, invalid inputs)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Missing or expired JWT access token)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Insufficient role or permissions)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (Resource does not exist)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Concurrent update or duplicate idempotency in flight)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (Business rule violation or payload mismatch)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (Rate limit exceeded, check Retry-After header)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{teamId}/squad-promo/invite/{inviteId}": {
+      "delete": {
+        "tags": [
+          "Squad Promo"
+        ],
+        "summary": "Revoke a squad promo link created by the current team member",
+        "operationId": "RevokeSquadPromoInvite",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "inviteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request (Validation failure, invalid inputs)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (Missing or expired JWT access token)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (Insufficient role or permissions)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (Resource does not exist)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (Concurrent update or duplicate idempotency in flight)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (Business rule violation or payload mismatch)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests (Rate limit exceeded, check Retry-After header)",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/step-up/otp": {
       "post": {
         "tags": [
@@ -46637,6 +46931,7 @@
           "onlineDepositAmount",
           "pitchId",
           "platformCommission",
+          "squadPromoDiscount",
           "startUtc",
           "status",
           "totalPrice",
@@ -46710,6 +47005,15 @@
           "holdDurationMinutes": {
             "type": "integer",
             "format": "int32"
+          },
+          "squadPromoDiscount": {
+            "type": "number",
+            "format": "double"
+          },
+          "squadPromoTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -48590,6 +48894,10 @@
           },
           "restoreAccount": {
             "type": "boolean"
+          },
+          "squadPromoCode": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -51679,6 +51987,7 @@
           "pitchId",
           "platformCommission",
           "quotedAtUtc",
+          "squadPromoDiscount",
           "startUtc",
           "subtotal",
           "total",
@@ -51742,6 +52051,15 @@
           "quotedAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "squadPromoTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "squadPromoDiscount": {
+            "type": "number",
+            "format": "double"
           },
           "netPitchPrice": {
             "type": "number",
@@ -52190,6 +52508,11 @@
           "endUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "squadPromoTeamId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -56726,6 +57049,7 @@
           "currency",
           "depositsReceived",
           "paidOut",
+          "platformPromoSubsidy",
           "refundedToPlayers",
           "settledBookings",
           "venueId",
@@ -56776,6 +57100,10 @@
           },
           "currency": {
             "type": "string"
+          },
+          "platformPromoSubsidy": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -56785,6 +57113,7 @@
           "bookingId",
           "commission",
           "depositReceived",
+          "platformPromoSubsidy",
           "reference",
           "refunded",
           "startUtc",
@@ -56825,6 +57154,10 @@
             "format": "double"
           },
           "venueShare": {
+            "type": "number",
+            "format": "double"
+          },
+          "platformPromoSubsidy": {
             "type": "number",
             "format": "double"
           }
@@ -57256,6 +57589,10 @@
           },
           "restoreAccount": {
             "type": "boolean"
+          },
+          "squadPromoCode": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

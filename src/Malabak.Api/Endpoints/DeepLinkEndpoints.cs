@@ -1,8 +1,8 @@
 namespace Malabak.Api.Endpoints;
 
 /// <summary>
-/// Lets <c>https://mal3abk.runasp.net/join/{code}</c> open the app directly (Android App Links / iOS Universal
-/// Links), and serves a plain page for anyone who taps it without the app installed.
+/// Lets team and squad-promo links on <c>https://mal3abk.runasp.net</c> open the app directly (Android App Links / iOS
+/// Universal Links). A user without the app sees the corresponding public landing page.
 /// </summary>
 public static class DeepLinkEndpoints
 {
@@ -35,7 +35,7 @@ public static class DeepLinkEndpoints
                     new
                     {
                         appID = "SJA3535YVT.com.malabak.app",
-                        paths = new[] { "/join/*" }
+                        paths = new[] { "/join/*", "/squad-promo/*" }
                     }
                 }
             }

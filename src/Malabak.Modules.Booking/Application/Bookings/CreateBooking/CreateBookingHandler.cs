@@ -27,6 +27,7 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
     private readonly IHoldExpiryScheduler _holdExpiryScheduler;
     private readonly IBookingRealtimeBroadcaster _broadcaster;
     private readonly ILogger<CreateBookingHandler> _logger;
+    private readonly ISquadPromoRewardService? _squadPromoRewards;
 
     public CreateBookingHandler(
         IBookingDbContext dbContext,
@@ -37,7 +38,8 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
         IAvailabilityInvalidator availabilityInvalidator,
         IHoldExpiryScheduler holdExpiryScheduler,
         IBookingRealtimeBroadcaster broadcaster,
-        ILogger<CreateBookingHandler> logger)
+        ILogger<CreateBookingHandler> logger,
+        ISquadPromoRewardService? squadPromoRewards = null)
     {
         _dbContext = dbContext;
         _clock = clock;
@@ -48,6 +50,7 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
         _holdExpiryScheduler = holdExpiryScheduler;
         _broadcaster = broadcaster;
         _logger = logger;
+        _squadPromoRewards = squadPromoRewards;
     }
 
     public async Task<Result<CreateBookingResponse>> HandleAsync(CreateBookingCommand command, CancellationToken cancellationToken = default)
@@ -116,7 +119,9 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
             booking.VenueNetAmount.Amount,
             booking.PlatformCommission.Amount,
             booking.VenuePayAmount.Amount,
-            holdDurationMinutes));
+            holdDurationMinutes,
+            booking.PlatformPromoSubsidy.Amount,
+            booking.PriceSnapshot?.SquadPromoTeamId));
     }
 
     /// <summary>
@@ -160,6 +165,21 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
         // Always the player lock first, then the pitch lock, so two requests can never wait on each other.
         await BookingConcurrency.LockPlayerAsync(_dbContext, command.PlayerId, cancellationToken);
         await BookingConcurrency.LockPitchAsync(_dbContext, command.PitchId, cancellationToken);
+
+        if (priceQuote.SquadPromoTeamId is { } squadPromoTeamId)
+        {
+            if (_squadPromoRewards is null)
+            {
+                return (Result.Failure<Domain.Booking>(BookingErrors.SquadPromoUnavailable), false);
+            }
+
+            var reward = await _squadPromoRewards.GetStatusAsync(squadPromoTeamId, command.PlayerId, cancellationToken);
+            if (reward.IsFailure || !reward.Value.CanRedeem || reward.Value.DiscountPercent != 15
+                || priceQuote.SquadPromoDiscount <= 0)
+            {
+                return (Result.Failure<Domain.Booking>(BookingErrors.SquadPromoUnavailable), false);
+            }
+        }
 
         await BookingConcurrency.ReleaseLapsedHoldsAsync(_dbContext, command.PlayerId, command.PitchId, command.StartUtc, command.EndUtc, nowUtc, cancellationToken);
 
@@ -208,6 +228,16 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
         }
 
         _dbContext.Bookings.Add(bookingResult.Value);
+        if (priceQuote.SquadPromoTeamId is { } teamId)
+        {
+            var redemption = SquadPromoBookingRedemption.Create(teamId, bookingResult.Value.Id, nowUtc);
+            if (redemption.IsFailure)
+            {
+                return (Result.Failure<Domain.Booking>(redemption.Error), false);
+            }
+
+            _dbContext.SquadPromoBookingRedemptions.Add(redemption.Value);
+        }
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -221,6 +251,10 @@ public sealed class CreateBookingHandler : ICommandHandler<CreateBookingCommand,
         catch (DbUpdateException ex) when (BookingPersistenceErrors.IsReferenceCollision(ex))
         {
             return (null, true);
+        }
+        catch (DbUpdateException ex) when (BookingPersistenceErrors.IsSquadPromoAlreadyRedeemed(ex))
+        {
+            return (Result.Failure<Domain.Booking>(BookingErrors.SquadPromoAlreadyRedeemed), false);
         }
     }
 

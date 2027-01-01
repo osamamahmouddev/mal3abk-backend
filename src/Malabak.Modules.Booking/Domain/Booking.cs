@@ -20,6 +20,7 @@ public sealed class Booking : Entity<Guid>
     public Money TotalPrice { get; private set; } = default!;
     public Money DepositAmount { get; private set; } = default!;
     public Money PlatformCommission { get; private set; } = default!;
+    public Money PlatformPromoSubsidy { get; private set; } = default!;
     public Money VenueNetAmount { get; private set; } = default!;
     public Money OnlinePaidAmount { get; private set; } = default!;
     public Money VenuePayAmount { get; private set; } = default!;
@@ -85,6 +86,9 @@ public sealed class Booking : Entity<Guid>
         var commission = priceSnapshot is not null && priceSnapshot.PlatformCommission > 0
             ? new Money(priceSnapshot.PlatformCommission, totalPrice.Currency)
             : new Money(0m, totalPrice.Currency);
+        var promoSubsidy = priceSnapshot is not null && priceSnapshot.SquadPromoDiscount > 0
+            ? new Money(priceSnapshot.SquadPromoDiscount, totalPrice.Currency)
+            : Money.Zero(totalPrice.Currency);
 
         var venueNet = priceSnapshot is not null && priceSnapshot.NetPitchPrice > 0
             ? new Money(priceSnapshot.NetPitchPrice, totalPrice.Currency)
@@ -106,6 +110,7 @@ public sealed class Booking : Entity<Guid>
             TotalPrice = totalPrice,
             DepositAmount = depositAmount,
             PlatformCommission = commission,
+            PlatformPromoSubsidy = promoSubsidy,
             VenueNetAmount = venueNet,
             OnlinePaidAmount = new Money(0m, totalPrice.Currency),
             VenuePayAmount = venuePay,
@@ -168,6 +173,7 @@ public sealed class Booking : Entity<Guid>
             TotalPrice = totalPrice,
             DepositAmount = depositAmount,
             PlatformCommission = new Money(0m, totalPrice.Currency),
+            PlatformPromoSubsidy = Money.Zero(totalPrice.Currency),
             VenueNetAmount = new Money(totalPrice.Amount, totalPrice.Currency),
             OnlinePaidAmount = new Money(0m, totalPrice.Currency),
             VenuePayAmount = new Money(Math.Max(0m, totalPrice.Amount - depositAmount.Amount), totalPrice.Currency),

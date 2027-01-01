@@ -13,6 +13,10 @@ public interface ITeamsDbContext
     DbSet<TeamFairPlayReport> FairPlayReports { get; }
     DbSet<CaptaincyOffer> CaptaincyOffers { get; }
     DbSet<TeamInvitation> TeamInvitations { get; }
+    DbSet<SquadPromoInvite> SquadPromoInvites { get; }
+    DbSet<SquadPromoReferral> SquadPromoReferrals { get; }
+    DbSet<SquadPromoQualification> SquadPromoQualifications { get; }
+    DbSet<SquadPromoReward> SquadPromoRewards { get; }
     DatabaseFacade Database { get; }
     ChangeTracker ChangeTracker { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

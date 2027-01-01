@@ -68,6 +68,7 @@ public static class BookingEndpoints
                 "Booking.MaxPendingBookingsExceeded" => Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: StatusCodes.Status429TooManyRequests),
                 "Booking.AccountLockedForHoarding" => Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: StatusCodes.Status429TooManyRequests),
                 "Booking.PriceMismatch" => Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: StatusCodes.Status409Conflict),
+                "Booking.SquadPromoUnavailable" or "Booking.SquadPromoAlreadyRedeemed" => Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: StatusCodes.Status409Conflict),
                 _ => Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: StatusCodes.Status400BadRequest)
             };
         })

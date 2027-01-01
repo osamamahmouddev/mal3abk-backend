@@ -36,12 +36,16 @@ public sealed record BookingQuoteDto(
     decimal NetPitchPrice = 0m,
     decimal PlatformCommission = 0m,
     decimal OnlineDepositAmount = 0m,
-    decimal VenuePayAmount = 0m)
+    decimal VenuePayAmount = 0m,
+    Guid? SquadPromoTeamId = null,
+    decimal SquadPromoDiscount = 0m)
 {
     public decimal NetPitchPrice { get; init; } = NetPitchPrice != 0m ? NetPitchPrice : Breakdown.NetPitchPrice;
     public decimal PlatformCommission { get; init; } = PlatformCommission != 0m ? PlatformCommission : Breakdown.PlatformCommission;
     public decimal OnlineDepositAmount { get; init; } = OnlineDepositAmount != 0m ? OnlineDepositAmount : Breakdown.OnlineDepositAmount;
     public decimal VenuePayAmount { get; init; } = VenuePayAmount != 0m ? VenuePayAmount : Breakdown.VenuePayAmount;
+    public Guid? SquadPromoTeamId { get; init; } = SquadPromoTeamId ?? Breakdown.SquadPromoTeamId;
+    public decimal SquadPromoDiscount { get; init; } = SquadPromoDiscount != 0m ? SquadPromoDiscount : Breakdown.SquadPromoDiscount;
 }
 
 public static class QuoteErrors
@@ -50,6 +54,7 @@ public static class QuoteErrors
     public static readonly Error InvalidToken = new("Quote.InvalidToken", "The quote is invalid or does not match this booking. Request a new quote.");
     public static readonly Error Expired = new("Quote.Expired", "The quote expired. Request a new quote.");
     public static readonly Error PriceChanged = new("Quote.PriceChanged", "The price changed since your quote. Review the new quote before booking.");
+    public static readonly Error SquadPromoUnavailable = new("Quote.SquadPromoUnavailable", "The squad reward is no longer available for this booking. Request a fresh quote.");
 }
 
 /// <summary>
@@ -69,6 +74,7 @@ public sealed class BookingQuoteService : IBookingQuoteValidator
     private readonly IBookingPolicyProvider _policies;
     private readonly IQuoteTokenSigner _signer;
     private readonly IClock _clock;
+    private readonly ISquadPromoRewardService? _squadPromoRewards;
 
     public BookingQuoteService(
         VenuesDbContext dbContext,
@@ -77,7 +83,8 @@ public sealed class BookingQuoteService : IBookingQuoteValidator
         IUpcomingBookingsReader bookings,
         IBookingPolicyProvider policies,
         IQuoteTokenSigner signer,
-        IClock clock)
+        IClock clock,
+        ISquadPromoRewardService? squadPromoRewards = null)
     {
         _dbContext = dbContext;
         _pricing = pricing;
@@ -86,9 +93,16 @@ public sealed class BookingQuoteService : IBookingQuoteValidator
         _policies = policies;
         _signer = signer;
         _clock = clock;
+        _squadPromoRewards = squadPromoRewards;
     }
 
-    public async Task<Result<BookingQuoteDto>> QuoteAsync(Guid playerId, Guid pitchId, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default)
+    public async Task<Result<BookingQuoteDto>> QuoteAsync(
+        Guid playerId,
+        Guid pitchId,
+        DateTime startUtc,
+        DateTime endUtc,
+        Guid? squadPromoTeamId = null,
+        CancellationToken cancellationToken = default)
     {
         var check = await CheckSlotAsync(pitchId, startUtc, endUtc, cancellationToken);
         if (check is not null)
@@ -102,10 +116,17 @@ public sealed class BookingQuoteService : IBookingQuoteValidator
             return Result.Failure<BookingQuoteDto>(price.Error);
         }
 
-        var quote = price.Value;
-        var policy = await _policies.GetCurrentSnapshotAsync(quote.VenueId, cancellationToken);
+        var policy = await _policies.GetCurrentSnapshotAsync(price.Value.VenueId, cancellationToken);
+        var personalizedPrice = await ApplySquadPromoAsync(price.Value, policy, playerId, squadPromoTeamId, cancellationToken);
+        if (personalizedPrice.IsFailure)
+        {
+            return Result.Failure<BookingQuoteDto>(personalizedPrice.Error);
+        }
+
+        var quote = personalizedPrice.Value;
         var expiresAt = _clock.UtcNow + QuoteLifetime;
-        var payload = new QuoteTokenPayload(1, playerId, pitchId, startUtc, endUtc, quote.Total, quote.OnlineDepositAmount, quote.Currency, policy?.Version, expiresAt);
+        var payload = new QuoteTokenPayload(1, playerId, pitchId, startUtc, endUtc, quote.Total, quote.OnlineDepositAmount,
+            quote.Currency, policy?.Version, quote.SquadPromoTeamId, quote.SquadPromoDiscount, expiresAt);
         var token = _signer.Protect(JsonSerializer.SerializeToUtf8Bytes(payload, _json));
 
         return Result.Success(new BookingQuoteDto(
@@ -117,7 +138,8 @@ public sealed class BookingQuoteService : IBookingQuoteValidator
                 : string.Create(CultureInfo.InvariantCulture,
                     $"Your slot is held after you start the booking. Upload the deposit proof within {policy.ProofSubmissionWindowMinutes} minutes; the venue reviews it within {policy.ManualReviewWindowMinutes} minutes."),
             PolicySummary(policy), policy, quote,
-            quote.NetPitchPrice, quote.PlatformCommission, quote.OnlineDepositAmount, quote.VenuePayAmount));
+            quote.NetPitchPrice, quote.PlatformCommission, quote.OnlineDepositAmount, quote.VenuePayAmount,
+            quote.SquadPromoTeamId, quote.SquadPromoDiscount));
     }
 
     public async Task<Result<PriceQuoteSnapshot>> ValidateAsync(
@@ -158,9 +180,58 @@ public sealed class BookingQuoteService : IBookingQuoteValidator
         }
 
         var policy = await _policies.GetCurrentSnapshotAsync(current.Value.VenueId, cancellationToken);
-        var changed = current.Value.Total != payload.Total || current.Value.OnlineDepositAmount != payload.Deposit
-            || current.Value.Currency != payload.Currency || policy?.Version != payload.PolicyVersion;
-        return changed ? Result.Failure<PriceQuoteSnapshot>(QuoteErrors.PriceChanged) : current;
+        var personalizedPrice = await ApplySquadPromoAsync(current.Value, policy, playerId, payload.SquadPromoTeamId, cancellationToken);
+        if (personalizedPrice.IsFailure)
+        {
+            return Result.Failure<PriceQuoteSnapshot>(personalizedPrice.Error);
+        }
+
+        var recalculated = personalizedPrice.Value;
+        var changed = recalculated.Total != payload.Total || recalculated.OnlineDepositAmount != payload.Deposit
+            || recalculated.Currency != payload.Currency || policy?.Version != payload.PolicyVersion
+            || recalculated.SquadPromoDiscount != payload.SquadPromoDiscount;
+        return changed ? Result.Failure<PriceQuoteSnapshot>(QuoteErrors.PriceChanged) : Result.Success(recalculated);
+    }
+
+    private async Task<Result<PriceQuoteSnapshot>> ApplySquadPromoAsync(
+        PriceQuoteSnapshot quote,
+        BookingPolicySnapshot? policy,
+        Guid playerId,
+        Guid? squadPromoTeamId,
+        CancellationToken cancellationToken)
+    {
+        if (!squadPromoTeamId.HasValue)
+        {
+            return Result.Success(quote);
+        }
+
+        if (_squadPromoRewards is null)
+        {
+            return Result.Failure<PriceQuoteSnapshot>(QuoteErrors.SquadPromoUnavailable);
+        }
+
+        var rewardStatus = await _squadPromoRewards.GetStatusAsync(squadPromoTeamId.Value, playerId, cancellationToken);
+        if (rewardStatus.IsFailure || !rewardStatus.Value.CanRedeem || rewardStatus.Value.DiscountPercent != 15)
+        {
+            return Result.Failure<PriceQuoteSnapshot>(QuoteErrors.SquadPromoUnavailable);
+        }
+
+        var promoDiscount = decimal.Round(quote.Total * rewardStatus.Value.DiscountPercent / 100m, 2, MidpointRounding.AwayFromZero);
+        var discountedTotal = Math.Max(0m, quote.Total - promoDiscount);
+        var depositRule = policy is null
+            ? BookingPolicyTerms.DefaultDeposit
+            : DepositRule.Create(Enum.Parse<DepositType>(policy.DepositType, ignoreCase: false), policy.DepositValue);
+        var deposit = Math.Min(discountedTotal, Math.Max(depositRule.CalculateDeposit(discountedTotal), quote.PlatformCommission));
+
+        return Result.Success(quote with
+        {
+            Total = discountedTotal,
+            Deposit = deposit,
+            OnlineDepositAmount = deposit,
+            VenuePayAmount = discountedTotal - deposit,
+            SquadPromoTeamId = squadPromoTeamId,
+            SquadPromoDiscount = promoDiscount
+        });
     }
 
     /// <summary>Hours, increments, notice and advance window, then bookings, live holds and venue blocks.</summary>
@@ -217,5 +288,6 @@ public sealed class BookingQuoteService : IBookingQuoteValidator
     }
 
     private sealed record QuoteTokenPayload(
-        int V, Guid PlayerId, Guid PitchId, DateTime StartUtc, DateTime EndUtc, decimal Total, decimal Deposit, string Currency, int? PolicyVersion, DateTime ExpiresAtUtc);
+        int V, Guid PlayerId, Guid PitchId, DateTime StartUtc, DateTime EndUtc, decimal Total, decimal Deposit,
+        string Currency, int? PolicyVersion, Guid? SquadPromoTeamId, decimal SquadPromoDiscount, DateTime ExpiresAtUtc);
 }

@@ -644,6 +644,7 @@ app.MapRealtimeEndpoints(apiVersionSet);
 app.MapBookingEndpoints(apiVersionSet);
 app.MapPaymentEndpoints(apiVersionSet);
 app.MapTeamEndpoints(apiVersionSet);
+app.MapSquadPromoEndpoints(apiVersionSet);
 app.MapChatEndpoints(apiVersionSet);
 app.MapInviteLinkEndpoints();
 app.MapChallengeEndpoints(apiVersionSet);

@@ -20,7 +20,8 @@ public static class BookingQuoteEndpoints
             .WithTags("Bookings")
             .MapPost("/quote", async (ClaimsPrincipal user, [FromBody] QuoteApiRequest request, BookingQuoteService quotes, CancellationToken ct) =>
             {
-                var result = await quotes.QuoteAsync(user.GetUserId()!.Value, request.PitchId, request.StartUtc, request.EndUtc, ct);
+                var result = await quotes.QuoteAsync(
+                    user.GetUserId()!.Value, request.PitchId, request.StartUtc, request.EndUtc, request.SquadPromoTeamId, ct);
                 if (result.IsSuccess)
                 {
                     return Results.Ok(result.Value);
@@ -29,7 +30,7 @@ public static class BookingQuoteEndpoints
                 var status = result.Error.Code switch
                 {
                     var c when c.EndsWith("NotFound", StringComparison.Ordinal) => StatusCodes.Status404NotFound,
-                    "Quote.SlotUnavailable" => StatusCodes.Status409Conflict,
+                    "Quote.SlotUnavailable" or "Quote.SquadPromoUnavailable" => StatusCodes.Status409Conflict,
                     _ => StatusCodes.Status400BadRequest
                 };
                 return Results.Problem(title: result.Error.Code, detail: result.Error.Description, statusCode: status);
@@ -39,5 +40,5 @@ public static class BookingQuoteEndpoints
             .WithSummary("Server-side total, deposit, remaining balance, policy summary and a 15-minute quote token");
     }
 
-    public sealed record QuoteApiRequest(Guid PitchId, DateTime StartUtc, DateTime EndUtc);
+    public sealed record QuoteApiRequest(Guid PitchId, DateTime StartUtc, DateTime EndUtc, Guid? SquadPromoTeamId = null);
 }

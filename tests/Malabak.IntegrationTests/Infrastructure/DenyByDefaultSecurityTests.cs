@@ -62,6 +62,8 @@ public sealed class DenyByDefaultSecurityTests : IClassFixture<WebApplicationFac
         "/api/v{version:apiVersion}/home",
         // Team invite landing page: static HTML for a validated code, no data, strict CSP (reviewed).
         "/join/{code}",
+        // Squad-promo landing page: validates an opaque public campaign code, reveals no PII or reward status, and does not record attribution (reviewed).
+        "/squad-promo/{code}",
         "/api/v{version:apiVersion}/waitlist",
         // Anonymous landing analytics: a fixed list of event names, no personal data, rate limited (reviewed).
         "/api/v{version:apiVersion}/analytics/landing",

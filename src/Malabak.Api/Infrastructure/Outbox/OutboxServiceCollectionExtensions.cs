@@ -1,6 +1,7 @@
 using Malabak.Modules.Booking.Infrastructure;
 using Malabak.Modules.Identity.Infrastructure;
 using Malabak.Modules.Venues.Infrastructure;
+using Malabak.Modules.Teams.Infrastructure;
 using Malabak.SharedKernel.Events;
 using Malabak.SharedKernel.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +20,7 @@ public static class OutboxServiceCollectionExtensions
         services.AddScoped<IOutboxMessageSource, OutboxMessageSource<IdentityDbContext>>();
         services.AddScoped<IOutboxMessageSource, OutboxMessageSource<VenuesDbContext>>();
         services.AddScoped<IOutboxMessageSource, OutboxMessageSource<BookingDbContext>>();
+        services.AddScoped<IOutboxMessageSource, OutboxMessageSource<TeamsDbContext>>();
 
         // 3. Register Inbox store default
         services.AddScoped<IInboxStore, EfInboxStore<IdentityDbContext>>();

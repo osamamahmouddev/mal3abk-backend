@@ -100,6 +100,27 @@ public sealed class VenuePayoutTests
     }
 
     [Fact]
+    public async Task PlatformFundedPromo_PreservesVenueShareProportionallyToDepositAsync()
+    {
+        await using var db = BookingDb();
+        var start = _now.AddDays(1);
+        var quote = new PriceQuoteSnapshot(_venueId, Guid.NewGuid(), start, start.AddHours(1), 60, "EGP", 340, 0, null, 400, 85,
+            "Percentage", [], _now, PlatformCommission: 40, SquadPromoTeamId: Guid.NewGuid(), SquadPromoDiscount: 60);
+        var booking = BookingEntity.Create(Guid.NewGuid(), "MAL-PROMO-1", _venueId, quote.PitchId, Guid.NewGuid(), start, start.AddHours(1),
+            Money.From(340), Money.From(85), _now.AddMinutes(30), quote, null, _now, "player").Value;
+        booking.SubmitProof(Guid.NewGuid(), "player", _now).IsSuccess.Should().BeTrue();
+        db.Bookings.Add(booking);
+        await db.SaveChangesAsync();
+        (await Bookings(db).ReviewDepositAsync(booking.Id, true, null, _admin)).IsSuccess.Should().BeTrue();
+
+        var statement = await Payouts(db).GetStatementAsync(_venueId);
+
+        statement.Value.Balance.PlatformPromoSubsidy.Should().Be(15);
+        statement.Value.Balance.VenueShare.Should().Be(60);
+        statement.Value.Bookings.Should().ContainSingle().Which.PlatformPromoSubsidy.Should().Be(15);
+    }
+
+    [Fact]
     public async Task RecordPayout_ReducesTheBalance_AuditsAndTellsTheVenueAsync()
     {
         await using var db = BookingDb();

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
@@ -37,6 +38,7 @@ public sealed class DeepLinkEndpointsTests : IClassFixture<WebApplicationFactory
         var body = await response.Content.ReadAsStringAsync();
         body.Should().Contain("com.malabak.app");
         body.Should().Contain("/join/*");
+        body.Should().Contain("/squad-promo/*");
     }
 
     [Fact]
@@ -62,5 +64,27 @@ public sealed class DeepLinkEndpointsTests : IClassFixture<WebApplicationFactory
         var response = await client.GetAsync("/join/%3Cscript%3E");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task SquadPromoInviteCreation_RequiresPlayerAuthenticationAsync()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/v1/teams/{Guid.NewGuid()}/squad-promo/invite",
+            new { });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task SquadPromoStatus_RequiresPlayerAuthenticationAsync()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/teams/{Guid.NewGuid()}/squad-promo/status");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }
