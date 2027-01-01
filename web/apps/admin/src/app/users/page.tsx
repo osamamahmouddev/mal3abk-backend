@@ -241,7 +241,7 @@ function UserDrawer({ userId, onClose }: { userId: string | null; onClose: () =>
     queryFn: () => unwrap(api.GET("/api/v1/me/permissions")),
     staleTime: 5 * 60_000,
   });
-  const canManageVerification = currentPermissions.data?.permissions.includes("admin.users.malabak-member-verification.manage") ?? false;
+  const canManageVerification = currentPermissions.data?.permissions?.includes("admin.users.malabak-member-verification.manage") ?? false;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin-user"] }).then(() => queryClient.invalidateQueries({ queryKey: ["admin-users"] }));
   const action = useMutation({
