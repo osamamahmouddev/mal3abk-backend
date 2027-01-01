@@ -107,7 +107,8 @@ public sealed class FirebaseAuthHandler : ICommandHandler<FirebaseAuthCommand, R
                 id: Guid.NewGuid(),
                 phoneNumber: normalizedPhone,
                 fullName: fullName,
-                createdAtUtc: nowUtc);
+                createdAtUtc: nowUtc,
+                squadPromoCode: command.SquadPromoCode);
 
             _dbContext.Users.Add(user);
             await _dbContext.SaveChangesAsync(cancellationToken);

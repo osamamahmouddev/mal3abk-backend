@@ -19,6 +19,8 @@ public interface IBookingDbContext
 
     DbSet<BookingRefund> BookingRefunds { get; }
 
+    DbSet<SquadPromoBookingRedemption> SquadPromoBookingRedemptions { get; }
+
     DbSet<VenueCustomerNote> CustomerNotes { get; }
 
     DbSet<PaymentDispute> PaymentDisputes { get; }

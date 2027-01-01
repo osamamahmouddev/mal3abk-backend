@@ -450,6 +450,52 @@ namespace Malabak.Modules.Booking.Migrations
                     b.ToTable("payment_proofs", "booking");
                 });
 
+            modelBuilder.Entity("Malabak.Modules.Booking.Domain.SquadPromoBookingRedemption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("RedeemedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_squad_promo_booking_redemptions_booking");
+
+                    b.HasIndex("TeamId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_squad_promo_booking_redemptions_team");
+
+                    b.ToTable("squad_promo_booking_redemptions", "booking");
+                });
+
             modelBuilder.Entity("Malabak.Modules.Booking.Domain.VenueCustomerNote", b =>
                 {
                     b.Property<Guid>("Id")
@@ -744,6 +790,30 @@ namespace Malabak.Modules.Booking.Migrations
                                 .HasForeignKey("BookingId");
                         });
 
+                    b.OwnsOne("Malabak.SharedKernel.Money", "PlatformPromoSubsidy", b1 =>
+                        {
+                            b1.Property<Guid>("BookingId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("platform_promo_subsidy_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("platform_promo_subsidy_currency");
+
+                            b1.HasKey("BookingId");
+
+                            b1.ToTable("bookings", "booking");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BookingId");
+                        });
+
                     b.OwnsOne("Malabak.SharedKernel.Money", "TotalPrice", b1 =>
                         {
                             b1.Property<Guid>("BookingId")
@@ -825,6 +895,9 @@ namespace Malabak.Modules.Booking.Migrations
                     b.Navigation("PlatformCommission")
                         .IsRequired();
 
+                    b.Navigation("PlatformPromoSubsidy")
+                        .IsRequired();
+
                     b.Navigation("TotalPrice")
                         .IsRequired();
 
@@ -867,6 +940,15 @@ namespace Malabak.Modules.Booking.Migrations
                     b.HasOne("Malabak.Modules.Booking.Domain.Booking", null)
                         .WithMany("Proofs")
                         .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Malabak.Modules.Booking.Domain.SquadPromoBookingRedemption", b =>
+                {
+                    b.HasOne("Malabak.Modules.Booking.Domain.Booking", null)
+                        .WithOne()
+                        .HasForeignKey("Malabak.Modules.Booking.Domain.SquadPromoBookingRedemption", "BookingId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

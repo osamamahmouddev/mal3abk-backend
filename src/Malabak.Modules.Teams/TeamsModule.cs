@@ -36,6 +36,13 @@ public static class TeamsModule
 
     public static IServiceCollection AddTeamsModule(this IServiceCollection services)
     {
+        services.AddScoped<Malabak.SharedKernel.Contracts.ISquadPromoCampaignService, Application.SquadPromo.SquadPromoCampaignService>();
+        services.AddScoped<Malabak.SharedKernel.Events.IDomainEventHandler<Malabak.SharedKernel.Events.SquadPromoAccountRegisteredDomainEvent>, Application.SquadPromo.SquadPromoCampaignService>();
+        services.AddScoped<Application.SquadPromo.ISquadPromoQualificationService, Application.SquadPromo.SquadPromoQualificationService>();
+        services.AddScoped<Malabak.SharedKernel.Events.IDomainEventHandler<Domain.Events.TeamMemberJoinedDomainEvent>, Application.SquadPromo.SquadPromoQualificationService>();
+        services.AddScoped<Malabak.SharedKernel.Contracts.ISquadPromoRewardService, Application.SquadPromo.SquadPromoRewardService>();
+        services.AddScoped<Malabak.SharedKernel.Events.IDomainEventHandler<Domain.Events.SquadPromoQualifiedDomainEvent>, Application.SquadPromo.SquadPromoRewardIssuer>();
+        services.AddScoped<Malabak.SharedKernel.Events.IDomainEventHandler<Malabak.SharedKernel.Events.SquadPromoBookingRewardConsumedDomainEvent>, Application.SquadPromoRewardRedemptionHandler>();
         // Domain services / generators
         services.AddScoped<ITeamSlugGenerator, TeamSlugGenerator>();
         services.AddScoped<Malabak.SharedKernel.Contracts.ITrashProvider, Application.Trash.TeamTrashProvider>();

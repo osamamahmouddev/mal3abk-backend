@@ -38,7 +38,9 @@ public sealed record PriceQuoteSnapshot(
     decimal NetPitchPrice = 0m,
     decimal PlatformCommission = 0m,
     decimal OnlineDepositAmount = 0m,
-    decimal VenuePayAmount = 0m)
+    decimal VenuePayAmount = 0m,
+    Guid? SquadPromoTeamId = null,
+    decimal SquadPromoDiscount = 0m)
 {
     public decimal NetPitchPrice { get; init; } = NetPitchPrice != 0m ? NetPitchPrice : Subtotal - Discount;
     public decimal PlatformCommission { get; init; } = PlatformCommission;

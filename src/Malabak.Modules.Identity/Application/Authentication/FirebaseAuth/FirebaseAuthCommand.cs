@@ -6,4 +6,5 @@ namespace Malabak.Modules.Identity.Application.Authentication.FirebaseAuth;
 public sealed record FirebaseAuthCommand(
     string IdToken,
     string? FullName = null,
-    bool RestoreAccount = false) : ICommand<Result<VerifyOtpResponse>>;
+    bool RestoreAccount = false,
+    string? SquadPromoCode = null) : ICommand<Result<VerifyOtpResponse>>;

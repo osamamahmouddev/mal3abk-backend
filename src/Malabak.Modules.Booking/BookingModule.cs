@@ -28,6 +28,7 @@ public static class BookingModule
     {
         // The use cases depend on this abstraction, never on the concrete context (architecture rule)
         services.AddScoped<IBookingDbContext>(sp => sp.GetRequiredService<BookingDbContext>());
+        services.AddScoped<Malabak.SharedKernel.Contracts.ISquadPromoBookingRedemptionReader, Application.SquadPromoBookingRedemptionReader>();
 
         // Reference Generator
         services.AddScoped<IBookingReferenceGenerator, BookingReferenceGenerator>();

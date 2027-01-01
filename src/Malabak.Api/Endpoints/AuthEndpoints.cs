@@ -65,7 +65,7 @@ public static class AuthEndpoints
             ICommandHandler<VerifyOtpCommand, Result<VerifyOtpResponse>> handler,
             CancellationToken cancellationToken) =>
         {
-            var command = new VerifyOtpCommand(request.PhoneNumber, request.Code, request.FullName, request.RestoreAccount);
+            var command = new VerifyOtpCommand(request.PhoneNumber, request.Code, request.FullName, request.RestoreAccount, request.SquadPromoCode);
 
             var result = await handler.HandleAsync(command, cancellationToken);
             if (result.IsFailure)
@@ -88,7 +88,7 @@ public static class AuthEndpoints
             ICommandHandler<FirebaseAuthCommand, Result<VerifyOtpResponse>> handler,
             CancellationToken cancellationToken) =>
         {
-            var command = new FirebaseAuthCommand(request.IdToken, request.FullName, request.RestoreAccount);
+            var command = new FirebaseAuthCommand(request.IdToken, request.FullName, request.RestoreAccount, request.SquadPromoCode);
 
             var result = await handler.HandleAsync(command, cancellationToken);
             if (result.IsFailure)
@@ -172,8 +172,17 @@ public static class AuthEndpoints
     }
 
     public sealed record SendOtpRequest(string PhoneNumber, string TurnstileToken);
-    public sealed record VerifyOtpRequest(string PhoneNumber, string Code, string? FullName = null, bool RestoreAccount = false);
-    public sealed record FirebaseAuthRequest(string IdToken, string? FullName = null, bool RestoreAccount = false);
+    public sealed record VerifyOtpRequest(
+        string PhoneNumber,
+        string Code,
+        string? FullName = null,
+        bool RestoreAccount = false,
+        string? SquadPromoCode = null);
+    public sealed record FirebaseAuthRequest(
+        string IdToken,
+        string? FullName = null,
+        bool RestoreAccount = false,
+        string? SquadPromoCode = null);
     public sealed record RefreshTokenRequest(string RefreshToken);
     public sealed record LogoutRequest(string RefreshToken);
 }

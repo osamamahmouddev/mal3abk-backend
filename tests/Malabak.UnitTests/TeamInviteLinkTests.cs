@@ -109,6 +109,18 @@ public sealed class TeamInviteLinkTests
         html.Should().NotContain("<script", "the page runs no script");
     }
 
+    [Fact]
+    public void SquadPromoLandingPage_HandsOffOpaqueTokenWithoutRunningScript()
+    {
+        var code = Malabak.Modules.Teams.Application.SquadPromo.SquadPromoInviteCode.Generate();
+
+        var html = SquadPromoEndpoints.Page(code, "malabak-staging");
+
+        html.Should().Contain($"malabak-staging://app/squad-promo/{code}");
+        html.Should().Contain("الخصم");
+        html.Should().NotContain("<script");
+    }
+
     private PreviewTeamInvitationHandler Preview(TeamsDbContext db) => new(db, _clock);
 
     private static TeamsDbContext Db() =>

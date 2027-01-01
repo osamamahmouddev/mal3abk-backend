@@ -11,6 +11,7 @@ public static class BookingPersistenceErrors
 
     /// <summary>The partial unique index that stops one receipt (by content hash) being active on two bookings.</summary>
     public const string ProofHashIndex = "IX_payment_proofs_Sha256Hash";
+    public const string SquadPromoTeamIndex = "UX_squad_promo_booking_redemptions_team";
 
     private const string _uniqueViolation = "23505";
     private const string _exclusionViolation = "23P01";
@@ -27,4 +28,7 @@ public static class BookingPersistenceErrors
     /// <summary>A generated reference already exists on another booking: retry with a new one.</summary>
     public static bool IsReferenceCollision(DbUpdateException exception) =>
         exception.InnerException is PostgresException { SqlState: _uniqueViolation, ConstraintName: BookingReferenceIndex };
+
+    public static bool IsSquadPromoAlreadyRedeemed(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: _uniqueViolation, ConstraintName: SquadPromoTeamIndex };
 }

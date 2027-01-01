@@ -153,7 +153,8 @@ public sealed class VerifyOtpHandler : ICommandHandler<VerifyOtpCommand, Result<
                 id: Guid.NewGuid(),
                 phoneNumber: normalizedPhone,
                 fullName: fullName,
-                createdAtUtc: nowUtc);
+                createdAtUtc: nowUtc,
+                squadPromoCode: command.SquadPromoCode);
 
             _dbContext.Users.Add(user);
             await _dbContext.SaveChangesAsync(cancellationToken);

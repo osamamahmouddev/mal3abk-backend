@@ -1,4 +1,5 @@
 using Malabak.SharedKernel;
+using Malabak.SharedKernel.Events;
 
 namespace Malabak.Modules.Identity.Domain;
 
@@ -59,7 +60,8 @@ public sealed class User : Entity<Guid>
         Guid id,
         string phoneNumber,
         string fullName,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        string? squadPromoCode = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
         ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
@@ -75,6 +77,10 @@ public sealed class User : Entity<Guid>
         };
 
         user._roles.Add(UserRole.Player);
+        if (!string.IsNullOrWhiteSpace(squadPromoCode))
+        {
+            user.RaiseDomainEvent(new SquadPromoAccountRegisteredDomainEvent(id, squadPromoCode.Trim()));
+        }
         return user;
     }
 

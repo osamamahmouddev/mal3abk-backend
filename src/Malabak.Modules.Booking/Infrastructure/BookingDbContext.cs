@@ -17,6 +17,7 @@ public sealed class BookingDbContext : BaseDbContext, IBookingDbContext
     public DbSet<BookingStatusHistory> StatusHistories => Set<BookingStatusHistory>();
     public DbSet<PaymentProof> PaymentProofs => Set<PaymentProof>();
     public DbSet<BookingRefund> BookingRefunds => Set<BookingRefund>();
+    public DbSet<SquadPromoBookingRedemption> SquadPromoBookingRedemptions => Set<SquadPromoBookingRedemption>();
     public DbSet<VenueCustomerNote> CustomerNotes => Set<VenueCustomerNote>();
     public DbSet<PaymentDispute> PaymentDisputes => Set<PaymentDispute>();
     public DbSet<DisputeEvidence> DisputeEvidence => Set<DisputeEvidence>();
@@ -71,6 +72,12 @@ public sealed class BookingDbContext : BaseDbContext, IBookingDbContext
             {
                 money.Property(m => m.Amount).HasPrecision(18, 2).HasColumnName("platform_commission_amount").IsRequired();
                 money.Property(m => m.Currency).HasMaxLength(3).HasColumnName("platform_commission_currency").IsRequired();
+            });
+
+            builder.OwnsOne(b => b.PlatformPromoSubsidy, money =>
+            {
+                money.Property(m => m.Amount).HasPrecision(18, 2).HasColumnName("platform_promo_subsidy_amount").IsRequired();
+                money.Property(m => m.Currency).HasMaxLength(3).HasColumnName("platform_promo_subsidy_currency").IsRequired();
             });
 
             builder.OwnsOne(b => b.VenueNetAmount, money =>
@@ -221,5 +228,7 @@ public sealed class BookingDbContext : BaseDbContext, IBookingDbContext
             builder.Property(e => e.Note).HasMaxLength(PaymentDispute.MaxTextLength);
             builder.HasIndex(e => new { e.DisputeId, e.CreatedAtUtc });
         });
+
+        modelBuilder.ApplyConfiguration(new Configurations.SquadPromoBookingRedemptionConfiguration());
     }
 }

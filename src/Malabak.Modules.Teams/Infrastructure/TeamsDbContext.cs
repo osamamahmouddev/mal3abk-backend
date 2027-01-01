@@ -17,6 +17,10 @@ public sealed class TeamsDbContext : BaseDbContext, ITeamsDbContext
     public DbSet<TeamFairPlayReport> FairPlayReports => Set<TeamFairPlayReport>();
     public DbSet<CaptaincyOffer> CaptaincyOffers => Set<CaptaincyOffer>();
     public DbSet<TeamInvitation> TeamInvitations => Set<TeamInvitation>();
+    public DbSet<SquadPromoInvite> SquadPromoInvites => Set<SquadPromoInvite>();
+    public DbSet<SquadPromoReferral> SquadPromoReferrals => Set<SquadPromoReferral>();
+    public DbSet<SquadPromoQualification> SquadPromoQualifications => Set<SquadPromoQualification>();
+    public DbSet<SquadPromoReward> SquadPromoRewards => Set<SquadPromoReward>();
 
     public TeamsDbContext(
         DbContextOptions<TeamsDbContext> options,

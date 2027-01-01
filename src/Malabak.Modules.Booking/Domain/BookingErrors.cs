@@ -21,6 +21,8 @@ public static class BookingErrors
     public static readonly Error MaxPendingBookingsExceeded = Error.Conflict("Booking.MaxPendingBookingsExceeded", "You already have the maximum allowed number (2) of pending booking holds.");
     public static readonly Error AccountLockedForHoarding = Error.Conflict("Booking.AccountLockedForHoarding", "Too many unpaid holds expired recently, so new bookings are paused for 6 hours. Please try again later.");
     public static readonly Error DuplicateProof = Error.Conflict("Booking.DuplicateProof", "This payment receipt has already been submitted for another booking.");
+    public static readonly Error SquadPromoUnavailable = Error.Conflict("Booking.SquadPromoUnavailable", "The squad reward is no longer available. Request a new quote.");
+    public static readonly Error SquadPromoAlreadyRedeemed = Error.Conflict("Booking.SquadPromoAlreadyRedeemed", "This team's one-time squad reward has already been used.");
     public static readonly Error PitchNotFound = Error.NotFound("Booking.PitchNotFound", "The pitch was not found at this venue.");
     public static readonly Error ProofNotFound = Error.NotFound("Booking.ProofNotFound", "The payment proof was not found.");
     public static readonly Error ProofRequired = Error.Conflict("Booking.ProofRequired", "The player must upload a payment proof before the deposit can be confirmed.");
