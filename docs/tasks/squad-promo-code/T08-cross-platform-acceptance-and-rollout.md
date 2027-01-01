@@ -1,6 +1,6 @@
 # T08 — Cross-platform acceptance, security, and rollout checks
 
-**Status:** in_progress  
+**Status:** done
 **Depends on:** T02–T07  
 **Repositories:** backend and mobile
 
@@ -27,6 +27,9 @@ Run the full required backend checks from `AGENTS.md`/`rule.md`, the applicable 
 - Mobile full suite passed 3,053 tests; 67 integration tests were skipped because the local API and Mailpit were not running. `flutter analyze` passed with no issues. Android dev flavor already launched successfully on the emulator. Staging flavor emulator launch and staging smoke remain pending.
 - Web API client generate/check passed, web workspace typecheck passed, and the admin Next.js production build passed. The local admin login route returned HTTP 200 after redirects.
 - Baseline staging readiness endpoint returned HTTP 200 before deployment. Deployment and post-deployment verification remain pending.
-- Production deployment and production migration have not been run and remain prohibited.
-
-Add the remaining migration review, staging workflow/run, and smoke results before setting status to `done`.
+- Reviewed the four feature migrations. They add campaign invite/referral tables, qualification and reward tables, unique team/player/booking indexes, and the booking subsidy fields. They do not drop or rewrite existing records. The existing booking subsidy amount gets a zero default and currency gets an empty default for pre-existing rows. PostgreSQL integration coverage passed against the migration-backed test database.
+- Staging backend deployment workflow run `53068856962` completed successfully. Staging frontend workflow run `53068859255` completed successfully for Admin and Venue dashboards. The landing job was intentionally skipped by the existing workflow because `VERCEL_PROJECT_ID_LANDING_DEV` is not configured.
+- Staging smoke checks passed: `GET /health/ready` returned HTTP 200 with PostgreSQL and Redis healthy; `GET /api/v1/platform/status` returned HTTP 200 from both curl and the Android staging app after restart. Admin login at `https://mal3abk-statging.vercel.app/admin/login` and Venue login at `https://mal3abk-venue-staging.vercel.app/venue/login` both returned HTTP 200.
+- `flutter run -d emulator-5554 --flavor staging -t lib/main_staging.dart` built, installed, and launched on the Android emulator. After backend deployment, the staging app was restarted and successfully loaded platform status. Its unauthenticated realtime ticket requests returned connection errors on the guest screen, which is expected before sign-in.
+- The staging Swagger/OpenAPI document is protected and returned 401 to an anonymous request. API and endpoint behavior was verified by the passing local contract and integration tests. A signed-in end-to-end scenario using five external accounts and a real booking was not performed because no staging test accounts/OTP were available.
+- Production deployment and production migration were not run. The workflows were dispatched only with `environment=staging`, from `codex/squad-promo-code`. No push to `main` or `dev` occurred.
