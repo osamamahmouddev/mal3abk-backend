@@ -547,12 +547,16 @@ public static class TeamEndpoints
         teams.MapGet("/leaderboard", async (
             [FromQuery] string? city,
             [FromQuery] string? governorate,
-            [FromQuery] int page,
-            [FromQuery] int pageSize,
             IQueryHandler<Malabak.Modules.Teams.Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardQuery, Result<PagedList<TeamLeaderboardEntryDto>>> handler,
-            CancellationToken ct) =>
+            CancellationToken ct,
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageSize = null) =>
         {
-            var query = new Malabak.Modules.Teams.Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardQuery(city, governorate, page, pageSize);
+            var query = new Malabak.Modules.Teams.Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardQuery(
+                city,
+                governorate,
+                page ?? 1,
+                pageSize ?? 20);
             var result = await handler.HandleAsync(query, ct);
             return ToResult(result);
         })
