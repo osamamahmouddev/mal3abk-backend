@@ -26,6 +26,7 @@ Add an entry at the end of the Profile experience and a localized Squad Promo Co
 
 - Added the localized Profile entry, server-driven team progress/eligibility, separate campaign invite creation and sharing, and external link capture for supported app and campaign-web links. Authentication forwards the pending campaign code to Firebase and OTP registration. Normal in-app team invitations remain separate.
 - Added visible failure feedback when native sharing fails. Arabic/English labels and guidance distinguish external campaign invitations from ordinary team invites.
+- Android native filters now accept the campaign path for both the production App Link host and flavor-specific custom schemes. iOS URL types now register the production, dev, and staging custom schemes used by public landing pages.
 - `dart run easy_localization:generate -S assets/translations -O lib/core/localization/generated -o codegen_loader.g.dart` and formatting the generated loader — completed after adding the final localized copy; both locale loader parity tests now pass.
 - `flutter analyze` — passed with no issues after final feature and generated-code changes.
 - `flutter test --reporter failures-only` — full suite passed, 3,053 passed and 67 skipped. The skips are existing integration tests that require a running local API or Mailpit, which were unavailable.
