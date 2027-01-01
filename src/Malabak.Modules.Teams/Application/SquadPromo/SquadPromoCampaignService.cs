@@ -44,6 +44,18 @@ public sealed class SquadPromoCampaignService : ISquadPromoCampaignService, IDom
             return Result.Failure<SquadPromoInviteCreated>(SquadPromoErrors.NotActiveMember);
         }
 
+        // A member shares one link: asking again returns it, so the link they already sent keeps working.
+        var active = await _dbContext.SquadPromoInvites
+            .AsNoTracking()
+            .Where(candidate => candidate.TeamId == teamId && candidate.CreatedByPlayerId == playerId && candidate.RevokedAtUtc == null)
+            .OrderBy(candidate => candidate.CreatedAtUtc)
+            .Select(candidate => new SquadPromoInviteCreated(candidate.Id, candidate.InviteCode))
+            .FirstOrDefaultAsync(cancellationToken);
+        if (active is not null)
+        {
+            return Result.Success(active);
+        }
+
         var code = SquadPromoInviteCode.Generate();
         var invite = SquadPromoInvite.Create(teamId, playerId, code, _clock.UtcNow);
         _dbContext.SquadPromoInvites.Add(invite);
@@ -150,6 +162,13 @@ public sealed class SquadPromoCampaignService : ISquadPromoCampaignService, IDom
             return Result.Failure(SquadPromoErrors.Disabled);
         }
 
+        return await FindTeamAsync(publicCode, cancellationToken) is null
+            ? Result.Failure(SquadPromoErrors.InviteNotFound)
+            : Result.Success();
+    }
+
+    public async Task<Guid?> FindTeamAsync(string? publicCode, CancellationToken cancellationToken = default)
+    {
         string normalizedCode;
         try
         {
@@ -157,12 +176,20 @@ public sealed class SquadPromoCampaignService : ISquadPromoCampaignService, IDom
         }
         catch (ArgumentException)
         {
-            return Result.Failure(SquadPromoErrors.InviteNotFound);
+            return null;
         }
 
-        var isActive = await _dbContext.SquadPromoInvites
+        if (!await _featureFlags.IsEnabledAsync(FeatureFlagKeys.Referrals, cancellationToken))
+        {
+            return null;
+        }
+
+        return await _dbContext.SquadPromoInvites
             .AsNoTracking()
-            .AnyAsync(invite => invite.InviteCode == normalizedCode && invite.RevokedAtUtc == null, cancellationToken);
-        return isActive ? Result.Success() : Result.Failure(SquadPromoErrors.InviteNotFound);
+            .Where(invite => invite.InviteCode == normalizedCode && invite.RevokedAtUtc == null)
+            .Where(invite => _dbContext.TeamMembers.Any(member =>
+                member.TeamId == invite.TeamId && member.PlayerId == invite.CreatedByPlayerId && member.IsActive))
+            .Select(invite => (Guid?)invite.TeamId)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

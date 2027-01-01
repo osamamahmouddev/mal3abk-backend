@@ -119,6 +119,19 @@ public sealed class TeamInviteLinkTests
         html.Should().Contain($"malabak-staging://app/squad-promo/{code}");
         html.Should().Contain("الخصم");
         html.Should().NotContain("<script");
+        html.Should().NotContain("play.google.com", "the stores have no staging app");
+    }
+
+    [Fact]
+    public void SquadPromoLandingPage_LinksToBothStoresInProduction()
+    {
+        var code = Malabak.Modules.Teams.Application.SquadPromo.SquadPromoInviteCode.Generate();
+
+        var html = SquadPromoEndpoints.Page(code);
+
+        html.Should().Contain("https://play.google.com/store/apps/details?id=com.malabak.app");
+        html.Should().Contain("https://apps.apple.com/app/id6835570535");
+        html.Should().Contain($"malabak://app/squad-promo/{code}");
     }
 
     private PreviewTeamInvitationHandler Preview(TeamsDbContext db) => new(db, _clock);

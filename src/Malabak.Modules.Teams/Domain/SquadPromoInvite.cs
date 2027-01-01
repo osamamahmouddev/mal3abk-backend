@@ -2,7 +2,7 @@ using Malabak.SharedKernel;
 
 namespace Malabak.Modules.Teams.Domain;
 
-/// <summary>A revocable external campaign link for a team. Its public code grants no team access or reward by itself.</summary>
+/// <summary>A revocable external campaign link for a team. A signed-in player can join the team with it; the reward depends only on attribution.</summary>
 public sealed class SquadPromoInvite : Entity<Guid>
 {
     public Guid TeamId { get; private set; }

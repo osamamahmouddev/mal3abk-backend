@@ -2,12 +2,14 @@ using System.Security.Cryptography;
 
 namespace Malabak.Modules.Teams.Application.SquadPromo;
 
-/// <summary>Creates and validates public campaign codes that grant no team access or reward by themselves.</summary>
+/// <summary>Creates and validates public campaign codes. A code shows its team and lets a signed-in player join it, never the reward itself.</summary>
 public static partial class SquadPromoInviteCode
 {
+    public const int Length = 32;
+
     public static string Generate()
     {
-        return Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        return Convert.ToHexString(RandomNumberGenerator.GetBytes(Length / 2));
     }
 
     public static string Normalize(string? code)
