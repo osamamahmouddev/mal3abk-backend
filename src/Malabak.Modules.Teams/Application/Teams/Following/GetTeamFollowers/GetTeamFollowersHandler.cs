@@ -10,7 +10,7 @@ namespace Malabak.Modules.Teams.Application.Teams.Following.GetTeamFollowers;
 public sealed class GetTeamFollowersHandler :
     IQueryHandler<GetTeamFollowersQuery, Result<PagedList<TeamFollowedDto>>>
 {
-    private const int MaxPageSize = 50;
+    private const int _maxPageSize = 50;
     private readonly ITeamsDbContext _dbContext;
     private readonly ITeamHeadToHeadProvider _headToHeadProvider;
 
@@ -49,7 +49,7 @@ public sealed class GetTeamFollowersHandler :
         }
 
         var page = Math.Max(1, query.Page);
-        var pageSize = Math.Clamp(query.PageSize, 1, MaxPageSize);
+        var pageSize = Math.Clamp(query.PageSize, 1, _maxPageSize);
         var followerTeamsQuery =
             (from follow in _dbContext.TeamFollows.AsNoTracking()
              join team in _dbContext.Teams.AsNoTracking() on follow.SourceTeamId equals team.Id

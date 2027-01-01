@@ -7,7 +7,7 @@ namespace Malabak.Modules.Teams.Application.Teams.Following.GetMyFollowedTeams;
 
 public sealed class GetMyFollowedTeamsHandler : IQueryHandler<GetMyFollowedTeamsQuery, Result<PagedList<TeamFollowedDto>>>
 {
-    private const int MaxPageSize = 50;
+    private const int _maxPageSize = 50;
     private readonly ITeamsDbContext _dbContext;
     private readonly ITeamHeadToHeadProvider _headToHeadProvider;
 
@@ -27,11 +27,11 @@ public sealed class GetMyFollowedTeamsHandler : IQueryHandler<GetMyFollowedTeams
             .ToArrayAsync(cancellationToken);
         if (sourceTeamIds.Length == 0)
         {
-            return Result.Success(new PagedList<TeamFollowedDto>([], 0, 1, Math.Clamp(query.PageSize, 1, MaxPageSize)));
+            return Result.Success(new PagedList<TeamFollowedDto>([], 0, 1, Math.Clamp(query.PageSize, 1, _maxPageSize)));
         }
 
         var page = Math.Max(1, query.Page);
-        var pageSize = Math.Clamp(query.PageSize, 1, MaxPageSize);
+        var pageSize = Math.Clamp(query.PageSize, 1, _maxPageSize);
         var followedTeamsQuery = (from follow in _dbContext.TeamFollows.AsNoTracking()
                                   join team in _dbContext.Teams.AsNoTracking() on follow.TargetTeamId equals team.Id
                                   where sourceTeamIds.Contains(follow.SourceTeamId) && team.IsPublic && !team.IsDeleted

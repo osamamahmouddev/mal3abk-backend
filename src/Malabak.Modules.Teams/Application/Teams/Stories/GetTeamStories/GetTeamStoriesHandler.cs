@@ -7,7 +7,7 @@ namespace Malabak.Modules.Teams.Application.Teams.Stories.GetTeamStories;
 
 public sealed class GetTeamStoriesHandler : IQueryHandler<GetTeamStoriesQuery, Result<PagedList<TeamStoryDto>>>
 {
-    private const int MaxPageSize = 50;
+    private const int _maxPageSize = 50;
     private readonly ITeamsDbContext _dbContext;
     private readonly IClock _clock;
 
@@ -20,7 +20,7 @@ public sealed class GetTeamStoriesHandler : IQueryHandler<GetTeamStoriesQuery, R
     public async Task<Result<PagedList<TeamStoryDto>>> HandleAsync(GetTeamStoriesQuery query, CancellationToken cancellationToken = default)
     {
         var page = Math.Max(1, query.Page);
-        var pageSize = Math.Clamp(query.PageSize, 1, MaxPageSize);
+        var pageSize = Math.Clamp(query.PageSize, 1, _maxPageSize);
         var nowUtc = _clock.UtcNow;
         var storiesQuery = from story in _dbContext.TeamStories.AsNoTracking()
                            join team in _dbContext.Teams.AsNoTracking() on story.TeamId equals team.Id
