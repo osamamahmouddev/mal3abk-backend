@@ -8190,6 +8190,10 @@ export interface components {
             venuePayAmount: number;
             /** Format: int32 */
             holdDurationMinutes: number;
+            /** Format: double */
+            squadPromoDiscount: number;
+            /** Format: uuid */
+            squadPromoTeamId?: string | null;
         };
         CreateCaptaincyOfferApiRequest: {
             /** Format: uuid */
@@ -9771,6 +9775,10 @@ export interface components {
             lines: components["schemas"]["PriceLineSnapshot"][];
             /** Format: date-time */
             quotedAtUtc: string;
+            /** Format: uuid */
+            squadPromoTeamId?: string | null;
+            /** Format: double */
+            squadPromoDiscount: number;
             /** Format: double */
             netPitchPrice: number;
             /** Format: double */
@@ -9918,6 +9926,8 @@ export interface components {
             startUtc: string;
             /** Format: date-time */
             endUtc: string;
+            /** Format: uuid */
+            squadPromoTeamId?: string | null;
         };
         RecordManualRefundApiRequest: {
             /** Format: double */
@@ -11316,6 +11326,8 @@ export interface components {
             /** Format: date-time */
             lastPayoutAtUtc?: string | null;
             currency: string;
+            /** Format: double */
+            platformPromoSubsidy: number;
         };
         VenuePayoutBookingLine: {
             /** Format: uuid */
@@ -11334,6 +11346,8 @@ export interface components {
             refunded: number;
             /** Format: double */
             venueShare: number;
+            /** Format: double */
+            platformPromoSubsidy: number;
         };
         VenuePayoutItem: {
             /** Format: uuid */
