@@ -364,6 +364,7 @@ public sealed class TeamTests
         // 7. Verify MyTeams for Player 2 and Player 3
         var myTeamsPlayer2 = await getMyTeamsHandler.HandleAsync(new GetMyTeamsQuery(player2Id));
         myTeamsPlayer2.Value.Should().ContainSingle(t => t.Id == teamId);
+        myTeamsPlayer2.Value.Single(t => t.Id == teamId).District.Should().Be("Zamalek");
 
         var myTeamsPlayer3 = await getMyTeamsHandler.HandleAsync(new GetMyTeamsQuery(player3Id));
         myTeamsPlayer3.Value.Should().BeEmpty();

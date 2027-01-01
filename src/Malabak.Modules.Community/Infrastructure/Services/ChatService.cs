@@ -54,6 +54,12 @@ public sealed class ChatService
         return await ReadMessagesAsync(room.Id, playerId, beforeUtc, beforeId, pageSize, cancellationToken);
     }
 
+    public async Task<GlobalChatPermissionsDto> GetGlobalPermissionsAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var verifiedIds = await _accounts.GetVerifiedMalabakMemberIdsAsync([playerId], cancellationToken);
+        return new GlobalChatPermissionsDto(verifiedIds.Contains(playerId));
+    }
+
     public async Task<Result<ChatMessagePageDto>> GetTeamMessagesAsync(
         Guid teamId,
         Guid playerId,
@@ -756,10 +762,13 @@ public sealed class ChatService
         var senderNames = await _accounts.GetFullNamesAsync(
             items.Select(item => item.SenderUserId).Distinct().ToArray(),
             cancellationToken);
+        var verifiedSenderIds = await _accounts.GetVerifiedMalabakMemberIdsAsync(
+            items.Select(item => item.SenderUserId).Distinct().ToArray(), cancellationToken);
         items = items.Select(item => item with
         {
             SenderName = senderNames.GetValueOrDefault(item.SenderUserId),
-            IsMine = item.SenderUserId == playerId
+            IsMine = item.SenderUserId == playerId,
+            SenderIsMalabakMemberVerified = verifiedSenderIds.Contains(item.SenderUserId)
         }).ToList();
 
         var reactionRows = await _dbContext.ChatMessageReactions.AsNoTracking()
@@ -884,6 +893,17 @@ public sealed class ChatService
             return Result.Failure<ChatMessageDto>(normalized.Error);
         }
 
+        if (ChatLinkDetector.ContainsLink(normalized.Value))
+        {
+            var isVerifiedMember = room.Type == ChatRoomType.Global
+                && (await _accounts.GetVerifiedMalabakMemberIdsAsync([playerId], cancellationToken)).Contains(playerId);
+            var linkPolicyError = ChatLinkPolicy.Validate(room.Type == ChatRoomType.Global, isVerifiedMember, normalized.Value);
+            if (linkPolicyError is not null)
+            {
+                return Result.Failure<ChatMessageDto>(linkPolicyError);
+            }
+        }
+
         if (request.ReplyToMessageId.HasValue && !await _dbContext.ChatMessages.AnyAsync(x => x.Id == request.ReplyToMessageId && x.RoomId == room.Id && x.Status == ChatMessageStatus.Active, cancellationToken))
         {
             return Result.Failure<ChatMessageDto>(ChatErrors.MessageNotFound);
@@ -929,6 +949,8 @@ public sealed class ChatService
 
         var senderName = (await _accounts.GetFullNamesAsync([message.SenderUserId], cancellationToken))
             .GetValueOrDefault(message.SenderUserId);
+        var senderIsVerified = (await _accounts.GetVerifiedMalabakMemberIdsAsync([message.SenderUserId], cancellationToken))
+            .Contains(message.SenderUserId);
 
         await _realtime.BroadcastMessageCreatedAsync(new ChatRealtimeMessage(
             message.Id,
@@ -943,12 +965,14 @@ public sealed class ChatService
             message.ReplyToMessageId,
             userIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.User)))
                 .Concat(teamIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.Team))))
-                .ToArray()), cancellationToken);
+                .ToArray(),
+            senderIsVerified), cancellationToken);
 
         return Result.Success(new ChatMessageDto(message.Id, message.RoomId, message.SenderUserId, message.Body, message.CreatedAtUtc, false, message.ReplyToMessageId,
             userIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.User))).Concat(teamIds.Select(id => new ChatMentionDto(id, nameof(ChatMentionType.Team))).ToArray()).ToArray(),
             SenderName: senderName,
-            IsMine: true));
+            IsMine: true,
+            SenderIsMalabakMemberVerified: senderIsVerified));
     }
 
     private async Task PublishChatNotificationsAsync(ChatRoom room, ChatMessage message, IReadOnlyCollection<Guid> userIds, IReadOnlyCollection<Guid> teamIds, CancellationToken cancellationToken)

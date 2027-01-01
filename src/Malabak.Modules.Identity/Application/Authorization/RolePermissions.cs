@@ -40,6 +40,7 @@ public static class RolePermissions
                 Permissions.ProfileManage,
                 Permissions.AdminUsersView,
                 Permissions.AdminUsersManage,
+                Permissions.AdminMalabakMemberVerificationManage,
                 Permissions.AdminAccountsManage,
                 Permissions.AdminImpersonate,
                 Permissions.AdminVenuesApprove,

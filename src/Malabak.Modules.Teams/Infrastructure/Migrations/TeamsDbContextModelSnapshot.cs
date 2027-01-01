@@ -558,6 +558,46 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                     b.ToTable("fair_play_reports", "teams");
                 });
 
+            modelBuilder.Entity("Malabak.Modules.Teams.Domain.TeamFollow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("SourceTeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetTeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceTeamId", "TargetTeamId")
+                        .IsUnique();
+
+                    b.HasIndex("TargetTeamId", "CreatedAtUtc");
+
+                    b.ToTable("team_follows", "teams");
+                });
+
             modelBuilder.Entity("Malabak.Modules.Teams.Domain.TeamInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -735,6 +775,52 @@ namespace Malabak.Modules.Teams.Infrastructure.Migrations
                     b.HasIndex("TeamId", "PlayerId");
 
                     b.ToTable("team_members", "teams");
+                });
+
+            modelBuilder.Entity("Malabak.Modules.Teams.Domain.TeamStory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByPlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("MediaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MediaId")
+                        .IsUnique();
+
+                    b.HasIndex("TeamId", "ExpiresAtUtc");
+
+                    b.ToTable("team_stories", "teams");
                 });
 
             modelBuilder.Entity("Malabak.SharedKernel.Persistence.IdempotencyRecord", b =>

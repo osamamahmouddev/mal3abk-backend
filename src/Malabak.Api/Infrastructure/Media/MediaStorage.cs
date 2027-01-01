@@ -40,7 +40,19 @@ public sealed class LocalObjectStorage : IObjectStorage
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
-        File.Delete(Resolve(key));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var path = Resolve(key);
+        try
+        {
+            File.Delete(path);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Object deletion is intentionally idempotent. A missing parent directory
+            // means the object was already removed, just like a missing file does.
+        }
+
         return Task.CompletedTask;
     }
 

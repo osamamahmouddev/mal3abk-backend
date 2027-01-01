@@ -23,7 +23,8 @@ public sealed record ChatMessageCreatedNotification(
     bool IsGlobal,
     Guid? TeamId,
     Guid? ReplyToMessageId,
-    IReadOnlyList<ChatMentionDto> Mentions);
+    IReadOnlyList<ChatMentionDto> Mentions,
+    bool SenderIsMalabakMemberVerified = false);
 
 public sealed record ChatMessageDeletedNotification(
     Guid RoomId,

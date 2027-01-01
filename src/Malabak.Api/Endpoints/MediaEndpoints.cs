@@ -54,9 +54,17 @@ public static class MediaEndpoints
             }
 
             var result = await service.UploadAsync(id, user.GetUserId()!.Value, token, buffer.ToArray(), ct);
-            return result.Success
-                ? Results.Ok(new { result.MediaId, result.Urls })
-                : Results.Problem(title: "Media.Rejected", detail: result.Error, statusCode: StatusCodes.Status400BadRequest);
+            if (result.Success)
+            {
+                return Results.Ok(new { result.MediaId, result.Urls });
+            }
+
+            if (result.Error == "invalid_or_expired_upload")
+            {
+                return Results.Problem(title: "Media.UploadExpired", statusCode: StatusCodes.Status409Conflict);
+            }
+
+            return Results.Problem(title: "Media.Rejected", detail: result.Error, statusCode: StatusCodes.Status400BadRequest);
         })
         .RequireAuthorization(MalabakAuthorization.AnySessionPolicy)
         .RequireRateLimiting(UploadRateLimitPolicy)

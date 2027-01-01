@@ -101,11 +101,48 @@ public sealed class CommunityChatTests
     }
 
     [Theory]
-    [InlineData("http://example.com")]
     [InlineData("س ك س")]
     [InlineData("fuck")]
     public void ChatModeration_ShouldRejectLinksAndProhibitedContent(string body)
     {
         ChatModerationService.ValidateAndNormalize(body).Error.Code.Should().Be("Chat.MessageRejected");
+    }
+
+    [Fact]
+    public void ChatModeration_ShouldAllowLinksForTheGlobalChatLinkPolicyToAuthorize()
+    {
+        ChatModerationService.ValidateAndNormalize("https://example.com").IsSuccess.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("ابعتوا اللينك https://malabak.app/register")]
+    [InlineData("www.malabak.app/register")]
+    [InlineData("example.com")]
+    [InlineData("https://maps.google.com/?q=Alexandria")]
+    public void GlobalChatLinkPolicy_ShouldIdentifyLinks(string body)
+    {
+        ChatLinkDetector.ContainsLink(body).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("محتاج ملعب قريب من سموحة")]
+    [InlineData("تواصلوا على osama@example.com من فضلكم")]
+    [InlineData("مباراة 5-3 الساعة 7:00")]
+    public void GlobalChatLinkPolicy_ShouldNotIdentifyOrdinaryTextOrEmail(string body)
+    {
+        ChatLinkDetector.ContainsLink(body).Should().BeFalse();
+    }
+
+    [Fact]
+    public void GlobalChatLinkPolicy_AllowsLinksOnlyForVerifiedMembersInGlobalRoom()
+    {
+        ChatLinkPolicy.Validate(isGlobalRoom: true, isVerifiedMember: false, "https://malabak.app")
+            .Should().Be(ChatErrors.LinksRequireVerifiedMember);
+        ChatLinkPolicy.Validate(isGlobalRoom: true, isVerifiedMember: true, "https://malabak.app")
+            .Should().BeNull();
+        ChatLinkPolicy.Validate(isGlobalRoom: false, isVerifiedMember: true, "https://malabak.app")
+            .Should().Be(ChatErrors.MessageRejected);
+        ChatLinkPolicy.Validate(isGlobalRoom: false, isVerifiedMember: false, "رسالة عادية")
+            .Should().BeNull();
     }
 }

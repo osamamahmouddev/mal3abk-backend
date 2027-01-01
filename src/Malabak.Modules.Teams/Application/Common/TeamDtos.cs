@@ -27,7 +27,9 @@ public sealed record TeamSummaryDto(
     bool IsRecruiting,
     bool IsOpenForChallenges,
     TeamRole? MyRole = null,
-    string? TeamColor = null);
+    string? TeamColor = null,
+    bool IsPublic = false,
+    string? District = null);
 
 public sealed record TeamNameAvailabilityDto(
     bool IsAvailable,
@@ -162,7 +164,9 @@ public sealed record TeamProfileDto(
     IReadOnlyList<MatchSummaryDto> UpcomingMatches,
     TeamTacticsDto? Tactics = null,
     string? PendingInviteCode = null,
-    string? TeamColor = null);
+    string? TeamColor = null,
+    bool IsFollowedByCallerTeams = false,
+    int FollowerTeamCount = 0);
 
 public sealed record PagedList<T>(
     IReadOnlyList<T> Items,

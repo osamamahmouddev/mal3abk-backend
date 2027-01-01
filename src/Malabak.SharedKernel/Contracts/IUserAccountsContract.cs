@@ -12,6 +12,10 @@ public interface IUserAccountsContract
     /// <summary>Display names for the given users (deleted or unknown users are left out), e.g. for a venue's staff list.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetFullNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
 
+    /// <summary>Returns only active accounts explicitly verified by platform administrators as Mal3abk members.</summary>
+    Task<IReadOnlySet<Guid>> GetVerifiedMalabakMemberIdsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
+
     /// <summary>Basic account summaries (name, phone, email) for the given users.</summary>
     Task<IReadOnlyDictionary<Guid, UserAccountSummary>> GetSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, UserAccountSummary>>(new Dictionary<Guid, UserAccountSummary>());

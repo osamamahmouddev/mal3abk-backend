@@ -346,6 +346,14 @@ public sealed class EndToEndBackendTests : IClassFixture<BookingApiFactory>
         // 11. Check Leaderboard
         var leaderboardRes = await player1Client.GetAsync("/api/v1/teams/leaderboard?page=1&pageSize=20");
         leaderboardRes.StatusCode.Should().Be(HttpStatusCode.OK, await leaderboardRes.Content.ReadAsStringAsync());
+
+        using var publicClient = _factory.CreateClient();
+        var defaultLeaderboardRes = await publicClient.GetAsync("/api/v1/teams/leaderboard");
+        var defaultLeaderboardBody = await defaultLeaderboardRes.Content.ReadAsStringAsync();
+        defaultLeaderboardRes.StatusCode.Should().Be(HttpStatusCode.OK, defaultLeaderboardBody);
+        using var defaultLeaderboard = JsonDocument.Parse(defaultLeaderboardBody);
+        defaultLeaderboard.RootElement.GetProperty("page").GetInt32().Should().Be(1);
+        defaultLeaderboard.RootElement.GetProperty("pageSize").GetInt32().Should().Be(20);
     }
 
     [Fact]

@@ -109,6 +109,39 @@ public sealed class AdminUserTests
     }
 
     [Fact]
+    public async Task VerifyMalabakMember_RequiresReason_AndAuditsAdminDecisionAsync()
+    {
+        await using var db = NewDb();
+        var player = Player(db, "Ahmed", "+201012345678");
+        await db.SaveChangesAsync();
+        var admin = Guid.NewGuid();
+        var service = Users(db);
+
+        (await service.SetMalabakMemberVerificationAsync(player.Id, true, " ", admin)).Error
+            .Should().Be(AdminUserErrors.ReasonRequired);
+
+        var detail = (await service.SetMalabakMemberVerificationAsync(player.Id, true, "Official team member", admin)).Value;
+
+        detail.IsMalabakMemberVerified.Should().BeTrue();
+        _audit.Entries.Should().ContainSingle(entry =>
+            entry.Action == "admin.user.malabak_member_verification_changed"
+            && entry.ActorId == admin
+            && entry.Reason == "Official team member");
+
+        (await service.SetMalabakMemberVerificationAsync(player.Id, false, "No longer with Mal3abk", admin)).Value
+            .IsMalabakMemberVerified.Should().BeFalse();
+    }
+
+    [Fact]
+    public void OnlySuperAdmin_CanGrantMalabakMemberVerificationPermission()
+    {
+        RolePermissions.For([UserRole.SuperAdmin])
+            .Should().Contain(Permissions.AdminMalabakMemberVerificationManage);
+        RolePermissions.For([UserRole.Admin])
+            .Should().NotContain(Permissions.AdminMalabakMemberVerificationManage);
+    }
+
+    [Fact]
     public async Task CreatingStaff_GivesNoUsablePassword_SendsAResetLink_AndRejectsNonStaffRolesAsync()
     {
         await using var db = NewDb();

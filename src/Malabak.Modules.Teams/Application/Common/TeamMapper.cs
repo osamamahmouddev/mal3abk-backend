@@ -37,7 +37,9 @@ public static class TeamMapper
             team.IsRecruiting,
             team.IsOpenForChallenges,
             myRole,
-            team.TeamColor);
+            team.TeamColor,
+            team.IsPublic,
+            team.District);
     }
 
     public static TeamStatsDto ToStatsDto(Team team, int rank)

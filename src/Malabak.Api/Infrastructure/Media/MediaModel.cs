@@ -9,7 +9,8 @@ public enum MediaPurpose
     Avatar = 2,
     PaymentProof = 3,
     PromotionBanner = 4,
-    TeamLogo = 5
+    TeamLogo = 5,
+    TeamStory = 6
 }
 
 public enum MediaVisibility
@@ -62,20 +63,34 @@ public sealed class MediaAsset
     public string? RejectionReason { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? CompletedAtUtc { get; private set; }
+    public DateTime? ExpiresAtUtc { get; private set; }
 
     public static MediaAsset Create(Guid ownerUserId, MediaPurpose purpose, string uploadTokenHash, DateTime nowUtc) => new()
     {
         Id = Guid.CreateVersion7(),
         OwnerUserId = ownerUserId,
         Purpose = purpose,
-        Visibility = purpose == MediaPurpose.PaymentProof ? MediaVisibility.Private : MediaVisibility.Public,
+        Visibility = purpose is MediaPurpose.PaymentProof or MediaPurpose.TeamStory
+            ? MediaVisibility.Private
+            : MediaVisibility.Public,
         Status = MediaStatus.AwaitingUpload,
         UploadTokenHash = uploadTokenHash,
         UploadExpiresAtUtc = nowUtc + UploadWindow,
+        ExpiresAtUtc = purpose == MediaPurpose.TeamStory ? nowUtc + TimeSpan.FromDays(2) : null,
         CreatedAtUtc = nowUtc
     };
 
     public bool CanUpload(DateTime nowUtc) => Status == MediaStatus.AwaitingUpload && UploadExpiresAtUtc > nowUtc;
+
+    public void SetExpiration(DateTime expiresAtUtc)
+    {
+        if (Purpose != MediaPurpose.TeamStory)
+        {
+            throw new InvalidOperationException("Only team story media can have an expiration time.");
+        }
+
+        ExpiresAtUtc = expiresAtUtc;
+    }
 
     public void MarkReady(int width, int height, long sizeBytes, string contentSha256, DateTime nowUtc, string contentType = ImageProcessor.WebPContentType)
     {
@@ -123,6 +138,7 @@ public sealed class MediaDbContext : DbContext
             b.Property(a => a.ContentType).HasMaxLength(30).HasDefaultValue(ImageProcessor.WebPContentType);
             b.Property(a => a.ContentSha256).HasMaxLength(64);
             b.Property(a => a.RejectionReason).HasMaxLength(60);
+            b.HasIndex(a => new { a.Purpose, a.ExpiresAtUtc });
             b.HasIndex(a => new { a.OwnerUserId, a.CreatedAtUtc });
         });
     }

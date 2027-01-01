@@ -11,7 +11,8 @@ public sealed record ChatRealtimeMessage(
     DateTime CreatedAtUtc,
     Guid? TeamId,
     Guid? ReplyToMessageId,
-    IReadOnlyList<ChatMentionDto> Mentions);
+    IReadOnlyList<ChatMentionDto> Mentions,
+    bool SenderIsMalabakMemberVerified = false);
 
 public sealed record ChatRealtimeReaction(Guid MessageId, Guid RoomId, bool IsGlobal, Guid UserId, string? Reaction, IReadOnlyList<ChatReactionCountDto> Items, Guid? TeamId);
 public sealed record ChatRealtimeTyping(Guid RoomId, bool IsGlobal, Guid? TeamId, Guid UserId, string DisplayName, bool IsTyping);

@@ -30,7 +30,8 @@ public sealed record AdminUserSearch(string? Query, string? Role, string? Status
 
 /// <summary>List row. The phone is masked: full contact details are only on the detail view, which is audited.</summary>
 public sealed record AdminUserListItem(
-    Guid Id, string FullName, string MaskedPhone, string? Email, IReadOnlyList<string> Roles, string Status, DateTime CreatedAtUtc);
+    Guid Id, string FullName, string MaskedPhone, string? Email, IReadOnlyList<string> Roles, string Status, DateTime CreatedAtUtc,
+    bool IsMalabakMemberVerified);
 
 public sealed record AdminUserPage(IReadOnlyList<AdminUserListItem> Items, int Page, int PageSize, int Total);
 
@@ -52,7 +53,8 @@ public sealed record AdminUserDetail(
     bool IsEmailConfirmed,
     int ActiveSessions,
     DateTime? LastActivityAtUtc,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    bool IsMalabakMemberVerified);
 
 public static class AdminUserErrors
 {
@@ -124,7 +126,8 @@ public sealed class AdminUserService
             .ToListAsync(cancellationToken);
 
         var items = rows.Select(u => new AdminUserListItem(
-            u.Id, u.FullName, PhoneNumberMasker.Mask(u.PhoneNumber), u.Email, u.Roles.ToList(), AdminUserStatus.Of(u), u.CreatedAtUtc)).ToList();
+            u.Id, u.FullName, PhoneNumberMasker.Mask(u.PhoneNumber), u.Email, u.Roles.ToList(), AdminUserStatus.Of(u), u.CreatedAtUtc,
+            u.IsMalabakMemberVerified)).ToList();
         return Result.Success(new AdminUserPage(items, search.Page, search.PageSize, total));
     }
 
@@ -145,7 +148,8 @@ public sealed class AdminUserService
         return Result.Success(new AdminUserDetail(
             user.Id, user.FullName, user.PhoneNumber, user.Email, user.Roles.ToList(), AdminUserStatus.Of(user), user.SuspensionReason,
             user.SuspendedAtUtc, user.DeletionRequestedAtUtc, user.City, user.Area, user.Language, user.TwoFactorEnabled,
-            user.IsPhoneNumberConfirmed, user.IsEmailConfirmed, sessions.Count, sessions.Count == 0 ? null : sessions.Max(), user.CreatedAtUtc));
+            user.IsPhoneNumberConfirmed, user.IsEmailConfirmed, sessions.Count, sessions.Count == 0 ? null : sessions.Max(), user.CreatedAtUtc,
+            user.IsMalabakMemberVerified));
     }
 
     public async Task<Result<AdminUserDetail>> SuspendAsync(Guid userId, string? reason, Guid adminId, CancellationToken cancellationToken = default)
@@ -210,6 +214,34 @@ public sealed class AdminUserService
         await _audit.RecordAsync(new AuditEntry("admin.user.sessions_revoked", "User", user.Id.ToString("D"), adminId, AuditActorType.Admin,
             After: new { RevokedSessions = revoked }, Reason: reason), cancellationToken);
         return Result.Success(revoked);
+    }
+
+    public async Task<Result<AdminUserDetail>> SetMalabakMemberVerificationAsync(
+        Guid userId, bool isVerified, string? reason, Guid adminId, CancellationToken cancellationToken = default)
+    {
+        var (user, error) = await LoadForChangeAsync(userId, reason, adminId, cancellationToken);
+        if (error is not null)
+        {
+            return Result.Failure<AdminUserDetail>(error);
+        }
+
+        if (user!.IsMalabakMemberVerified != isVerified)
+        {
+            var previousValue = user.IsMalabakMemberVerified;
+            user.SetMalabakMemberVerification(isVerified, _clock.UtcNow);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await _audit.RecordAsync(new AuditEntry(
+                "admin.user.malabak_member_verification_changed",
+                "User",
+                user.Id.ToString("D"),
+                adminId,
+                AuditActorType.Admin,
+                Before: new { IsMalabakMemberVerified = previousValue },
+                After: new { IsMalabakMemberVerified = isVerified },
+                Reason: reason!.Trim()), cancellationToken);
+        }
+
+        return await GetAsync(user.Id, adminId, cancellationToken);
     }
 
     private async Task<(User? User, Error? Error)> LoadForChangeAsync(Guid userId, string? reason, Guid adminId, CancellationToken cancellationToken)

@@ -28,6 +28,14 @@ using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamStats;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamSettings;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Tactics.SaveTeamTactics;
+using Malabak.Modules.Teams.Application.Teams.Following.FollowTeam;
+using Malabak.Modules.Teams.Application.Teams.Following.UnfollowTeam;
+using Malabak.Modules.Teams.Application.Teams.Following.GetMyFollowedTeams;
+using Malabak.Modules.Teams.Application.Teams.Following.GetTeamFollowers;
+using Malabak.Modules.Teams.Application.Teams.Stories;
+using Malabak.Modules.Teams.Application.Teams.Stories.CreateTeamStory;
+using Malabak.Modules.Teams.Application.Teams.Stories.GetTeamStories;
+using Malabak.Modules.Teams.Application.Teams.Stories.RemoveTeamStory;
 using Malabak.Modules.Teams.Domain;
 using Malabak.SharedKernel;
 using Malabak.SharedKernel.Authorization;
@@ -365,6 +373,133 @@ public static class TeamEndpoints
         .WithName("GetTeamProfile")
         .WithSummary("Get full team profile including stats projection and roster");
 
+        teams.MapPost("/{id:guid}/follow", async (
+            Guid id,
+            ClaimsPrincipal user,
+            ICommandHandler<FollowTeamCommand, Result> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new FollowTeamCommand(id, user.GetUserId()!.Value), ct);
+            return ToResult(result, StatusCodes.Status204NoContent);
+        })
+        .WithName("FollowTeam")
+        .WithSummary("Follow a public team on behalf of all teams the player actively belongs to");
+
+        teams.MapDelete("/{id:guid}/follow", async (
+            Guid id,
+            ClaimsPrincipal user,
+            ICommandHandler<UnfollowTeamCommand, Result> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new UnfollowTeamCommand(id, user.GetUserId()!.Value), ct);
+            return ToResult(result, StatusCodes.Status204NoContent);
+        })
+        .WithName("UnfollowTeam")
+        .WithSummary("Stop all of the player's teams from following a team");
+
+        teams.MapGet("/{id:guid}/followers", async (
+            Guid id,
+            ClaimsPrincipal user,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            IQueryHandler<GetTeamFollowersQuery, Result<PagedList<TeamFollowedDto>>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(
+                new GetTeamFollowersQuery(id, user.GetUserId()!.Value, page ?? 1, pageSize ?? 20), ct);
+            return ToResult(result);
+        })
+        .WithName("GetTeamFollowers")
+        .WithSummary("List public teams following this team");
+
+        teams.MapGet("/stories/active", async (
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            MediaService media,
+            IQueryHandler<GetTeamStoriesQuery, Result<PagedList<TeamStoryDto>>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new GetTeamStoriesQuery(null, page ?? 1, pageSize ?? 20), ct);
+            return ToResult(result.Map(list => list with
+            {
+                Items = list.Items.Select(story => story with
+                {
+                    MediaUrl = media.StoryUrl(story.MediaId, story.ExpiresAtUtc)
+                }).ToArray()
+            }));
+        })
+        .WithName("GetActiveTeamStories")
+        .WithSummary("List active stories from public teams");
+
+        teams.MapGet("/{id:guid}/stories", async (
+            Guid id,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            MediaService media,
+            IQueryHandler<GetTeamStoriesQuery, Result<PagedList<TeamStoryDto>>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new GetTeamStoriesQuery(id, page ?? 1, pageSize ?? 20), ct);
+            return ToResult(result.Map(list => list with
+            {
+                Items = list.Items.Select(story => story with
+                {
+                    MediaUrl = media.StoryUrl(story.MediaId, story.ExpiresAtUtc)
+                }).ToArray()
+            }));
+        })
+        .WithName("GetTeamStories")
+        .WithSummary("List active stories for a public team");
+
+        teams.MapPost("/{id:guid}/stories", async (
+            Guid id,
+            ClaimsPrincipal user,
+            [FromBody] CreateTeamStoryApiRequest request,
+            MediaService media,
+            ICommandHandler<CreateTeamStoryCommand, Result<TeamStoryDto>> handler,
+            CancellationToken ct) =>
+        {
+            var playerId = user.GetUserId()!.Value;
+            if (await media.FindOwnedReadyAsync(request.MediaId, playerId, MediaPurpose.TeamStory, ct) is null)
+            {
+                return Results.Problem(title: "Media.UploadNotReady", statusCode: StatusCodes.Status409Conflict);
+            }
+
+            var result = await handler.HandleAsync(new CreateTeamStoryCommand(id, request.MediaId, playerId), ct);
+            if (result.IsFailure)
+            {
+                return ToResult(result);
+            }
+
+            await media.SetStoryExpirationAsync(request.MediaId, playerId, result.Value.ExpiresAtUtc, ct);
+            return Results.Created($"/api/v1/teams/{id:D}/stories", result.Value with
+            {
+                MediaUrl = media.StoryUrl(result.Value.MediaId, result.Value.ExpiresAtUtc)
+            });
+        })
+        .WithName("CreateTeamStory")
+        .WithSummary("Publish an image story for a team; stories expire after 24 hours");
+
+        teams.MapDelete("/{id:guid}/stories/{storyId:guid}", async (
+            Guid id,
+            Guid storyId,
+            ClaimsPrincipal user,
+            MediaService media,
+            ICommandHandler<RemoveTeamStoryCommand, Result<Guid>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new RemoveTeamStoryCommand(id, storyId, user.GetUserId()!.Value), ct);
+            if (result.IsFailure)
+            {
+                return ToResult(result);
+            }
+
+            await media.DeleteAsync(result.Value, ct);
+            return Results.NoContent();
+        })
+        .WithName("RemoveTeamStory")
+        .WithSummary("Remove an active team story and its uploaded media");
+
         // 6b. Save the shared team formation. Any active team member may update it; the profile controls visibility.
         teams.MapPut("/{id:guid}/tactics", async (
             Guid id,
@@ -547,12 +682,16 @@ public static class TeamEndpoints
         teams.MapGet("/leaderboard", async (
             [FromQuery] string? city,
             [FromQuery] string? governorate,
-            [FromQuery] int page,
-            [FromQuery] int pageSize,
             IQueryHandler<Malabak.Modules.Teams.Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardQuery, Result<PagedList<TeamLeaderboardEntryDto>>> handler,
-            CancellationToken ct) =>
+            CancellationToken ct,
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageSize = null) =>
         {
-            var query = new Malabak.Modules.Teams.Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardQuery(city, governorate, page, pageSize);
+            var query = new Malabak.Modules.Teams.Application.Teams.Queries.GetTeamLeaderboard.GetTeamLeaderboardQuery(
+                city,
+                governorate,
+                page ?? 1,
+                pageSize ?? 20);
             var result = await handler.HandleAsync(query, ct);
             return ToResult(result);
         })
@@ -691,6 +830,20 @@ public static class TeamEndpoints
         })
         .WithName("GetMyTeams")
         .WithSummary("List all teams where authenticated player is an active member");
+
+        me.MapGet("/teams/following", async (
+            ClaimsPrincipal user,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
+            IQueryHandler<GetMyFollowedTeamsQuery, Result<PagedList<TeamFollowedDto>>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(
+                new GetMyFollowedTeamsQuery(user.GetUserId()!.Value, page ?? 1, pageSize ?? 20), ct);
+            return ToResult(result);
+        })
+        .WithName("GetMyFollowedTeams")
+        .WithSummary("List teams followed by any of the player's active teams with confirmed match counts");
     }
 
     private static IResult ToResult(Result result, int successStatus = StatusCodes.Status200OK)
@@ -752,6 +905,8 @@ public static class TeamEndpoints
         string? TeamColor = null);
 
     public sealed record CreateInvitationApiRequest(int? ValidityDays, Guid? InvitedPlayerId = null);
+
+    public sealed record CreateTeamStoryApiRequest(Guid MediaId);
 
     public sealed record UpdateTeamProfileApiRequest(
         string Name,

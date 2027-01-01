@@ -35,6 +35,7 @@ public static class Permissions
     // Platform administration
     public const string AdminUsersView = "admin.users.view";
     public const string AdminUsersManage = "admin.users.manage";
+    public const string AdminMalabakMemberVerificationManage = "admin.users.malabak-member-verification.manage";
     public const string AdminAccountsManage = "admin.accounts.manage";
     public const string AdminImpersonate = "admin.impersonate";
     public const string AdminVenuesApprove = "admin.venues.approve";
@@ -77,6 +78,7 @@ public static class Permissions
         VenuesManage,
         AdminUsersView,
         AdminUsersManage,
+        AdminMalabakMemberVerificationManage,
         AdminAccountsManage,
         AdminImpersonate,
         AdminVenuesApprove,

@@ -443,6 +443,11 @@ namespace Malabak.Modules.Identity.Infrastructure.Migrations
                     b.Property<bool>("IsEmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsMalabakMemberVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsPhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
