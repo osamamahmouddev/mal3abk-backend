@@ -1,6 +1,6 @@
 # Malabak Landing Page (`@malabak/landing`)
 
-The public marketing page for **ملعبك**: one Arabic (RTL) page for players and venue owners, built from the `Landing` / `LandingMobile` artboards in the design file.
+The public bilingual marketing site for **ملعبك / Mal3abk**. Arabic is served at `/` and English at `/en`.
 
 - **URL in development:** http://localhost:3002
 - **Stack:** Next.js 15 (App Router), React 19, TypeScript, plain CSS (no Tailwind — keeps the page light)
@@ -28,32 +28,25 @@ No pnpm? From the repo root: `npm --prefix web/apps/landing run dev`.
 
 | Section | Anchor | Notes |
 |---|---|---|
-| Hero + app mockup | — | App Store / Google Play buttons open the live app listings |
-| How it works | `#how` | 3 steps |
-| Before / after, features | — | |
-| Teams & challenges | `#teams` | Ranking and challenge mockups |
-| For venue owners + plans | `#venues` | Dashboard mockup, monthly / yearly toggle, plan cards |
-| FAQ | `#faq` | Also emitted as `FAQPage` structured data for search engines |
-| Download + venue signup | `#join` | Live app download buttons and direct venue dashboard signup |
+| App download | Hero | Real app screenshot and supplied store badges linking to both stores |
+| Booking steps | `#how` | Short explanation of finding and booking a pitch |
+| Teams and challenges | `#teams` | Team-versus visual, local standings, tournament/prize messaging and the existing squad discount |
+| Venue owners | `#venues` | Links to venue registration and pitch recommendation |
+| Request a call | `#contact` | Saves the contact phone to the existing venue waitlist and CRM import flow |
 
 ## Files
 
 ```
 src/
 ├─ app/
-│  ├─ layout.tsx        # <html lang="ar" dir="rtl">, font (next/font), SEO metadata
-│  ├─ page.tsx          # the whole page (server component) + phone mockup
-│  └─ globals.css       # design styles, incl. the mobile breakpoint (≤ 900px)
+│  ├─ layout.tsx        # shared local IBM Plex Arabic font, metadata and app shell
+│  ├─ page.tsx          # Arabic route and structured data
+│  ├─ en/page.tsx       # English route
+│  ├─ robots.ts         # crawler rules
+│  ├─ sitemap.ts        # public route sitemap
+│  └─ globals.css       # responsive design and reduced-motion styles
 └─ components/
-   ├─ LandingState.tsx  # shared client state: choosing a plan switches the join form to "venue"
-   ├─ Plans.tsx         # plan cards + monthly/yearly toggle (client)
-   ├─ Faq.tsx           # accordion (client)
-   ├─ faqItems.ts       # FAQ content — used by the accordion and the structured data
-   └─ JoinForm.tsx      # legacy waitlist form (client)
+   └─ LandingPage.tsx   # shared Arabic/English landing experience and callback form
 ```
 
-## Not done yet
-
-- **The legacy waitlist form is no longer mounted on the landing page.** The live page sends players to the app stores and venue owners to the dashboard.
-- **Prices** are `[السعر]` placeholders, as in the design.
-- **The app is live.** Store links open the published App Store and Google Play listings; venue owners can register through the dashboard.
+The callback form currently stores a mobile number through the existing public venue waitlist API. The backend waitlist contract does not currently accept a contact name.
