@@ -38259,11 +38259,11 @@ export interface operations {
     };
     GetTeamLeaderboard: {
         parameters: {
-            query: {
+            query?: {
                 city?: string;
                 governorate?: string;
-                page: number;
-                pageSize: number;
+                page?: number;
+                pageSize?: number;
             };
             header?: never;
             path?: never;
