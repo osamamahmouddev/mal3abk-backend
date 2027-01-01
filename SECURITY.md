@@ -894,7 +894,7 @@ modelBuilder.Entity<Booking>().HasQueryFilter(b => b.VenueId == _tenant.VenueId 
 ```
 - الصلاحيات الحساسة تتفحص من الداتابيز (مش من التوكن) ومعاها كاش قصير.
 - **Fallback policy**: كل endpoint يطلب Authenticated إلا اللي معلّم `[AllowAnonymous]` صراحة.
-  - الاستثناء العام المراجع `GET /squad-promo/{code}` يعرض صفحة دعوة ثابتة بعد التحقق من كود حملة عشوائي. لا يعرض بيانات شخصية أو حالة المكافأة، ولا يسجل إسناد الدعوة. تسجيل الإسناد لا يحدث إلا من مسار المصادقة للحساب الجديد. الصفحة تستخدم CSP صارم و`no-store` و`no-referrer` و`noindex`.
+  - الاستثناء العام المراجع `GET /squad-promo/{code}` يعرض صفحة دعوة ثابتة بعد التحقق من كود حملة عشوائي. لا يعرض بيانات شخصية أو حالة المكافأة، ولا يسجل إسناد الدعوة. تسجيل الإسناد لا يحدث إلا من مسار المصادقة للحساب الجديد. الصفحة تستخدم CSP صارم و`no-store` و`no-referrer` و`noindex`. نفس الكود بيشتغل في `GET /teams/invitations/{code}` و`POST /teams/invitations/accept` زي كود الفريق المشترك: لازم لاعب مسجل دخول يشوف الفريق ويأكد الانضمام بنفسه، وبنفس حدود عدد الأعضاء والفرق ومنع اللاعب المتشال. الكود بيقف لو اتلغى أو صاحبه ساب الفريق أو ميزة الإحالات اتقفلت، والانضمام بيه ما بيحسبش لاعب قديم في الخصم.
 ```csharp
 builder.Services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 ```

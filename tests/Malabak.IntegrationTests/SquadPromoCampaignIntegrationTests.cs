@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Malabak.IntegrationTests.Infrastructure;
 using Malabak.Modules.Teams.Application.SquadPromo;
+using Malabak.Modules.Teams.Application.Teams.Invitations.AcceptTeamInvitation;
+using Malabak.Modules.Teams.Application.Teams.Invitations.PreviewTeamInvitation;
 using Malabak.Modules.Teams.Domain;
 using Malabak.Modules.Teams.Domain.Events;
 using Malabak.Modules.Teams.Infrastructure;
@@ -56,6 +58,47 @@ public sealed class SquadPromoCampaignIntegrationTests
         results.Count(result => result.IsSuccess && result.Value).Should().Be(1);
         await using var verify = new TeamsDbContext(Options());
         (await verify.SquadPromoReferrals.CountAsync(referral => referral.ReferredPlayerId == referredPlayerId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CampaignCodeShowsTheTeamAndJoinsAPlayerOnceUnderConcurrentRequestsAsync()
+    {
+        await using (var migrate = new TeamsDbContext(Options()))
+        {
+            await migrate.Database.MigrateAsync();
+        }
+
+        var captainId = Guid.NewGuid();
+        var team = Team.Create(Guid.NewGuid(), "Promo join integration", $"promo-join-it-{Guid.NewGuid():N}", "Cairo", "Cairo",
+            captainId, "JNTL23", _nowUtc, inviteCodeExpiresAtUtc: _nowUtc.AddDays(-1)).Value;
+        await using (var seed = new TeamsDbContext(Options(), new FakeClock(_nowUtc)))
+        {
+            seed.Teams.Add(team);
+            await seed.SaveChangesAsync();
+        }
+
+        var playerId = Guid.NewGuid();
+        string code;
+        await using (var db = new TeamsDbContext(Options(), new FakeClock(_nowUtc)))
+        {
+            code = (await Service(db).CreateInviteAsync(team.Id, captainId)).Value.Code;
+            (await Service(db).CreateInviteAsync(team.Id, captainId)).Value.Code.Should().Be(code);
+            var preview = await new PreviewTeamInvitationHandler(db, new FakeClock(_nowUtc), Service(db))
+                .HandleAsync(new PreviewTeamInvitationQuery(code, playerId));
+            preview.Value.TeamId.Should().Be(team.Id);
+        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(async _ =>
+        {
+            await using var db = new TeamsDbContext(Options(), new FakeClock(_nowUtc));
+            return await new AcceptTeamInvitationHandler(db, new FakeClock(_nowUtc), campaigns: Service(db))
+                .HandleAsync(new AcceptTeamInvitationCommand(code, playerId));
+        }));
+
+        results.Count(result => result.IsSuccess).Should().Be(1);
+        results.Where(result => !result.IsSuccess).Should().OnlyContain(result => result.Error == TeamErrors.PlayerAlreadyInTeam);
+        await using var verify = new TeamsDbContext(Options());
+        (await verify.TeamMembers.CountAsync(member => member.TeamId == team.Id && member.PlayerId == playerId)).Should().Be(1);
     }
 
     [Fact]

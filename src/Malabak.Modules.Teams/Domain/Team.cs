@@ -159,6 +159,29 @@ public sealed class Team : Entity<Guid>
             return Result.Failure<TeamMember>(TeamErrors.InviteCodeExpired);
         }
 
+        return Join(playerId, nowUtc, activeTeamsCount, rejoinBlocked);
+    }
+
+    /// <summary>
+    /// Joins through a squad campaign link. The caller has already checked that the link is active and leads to this team;
+    /// every other joining rule is the same as for the shared invite code.
+    /// </summary>
+    /// <param name="activeTeamsCount">How many teams the player is an active member of right now (read under the player lock).</param>
+    /// <param name="rejoinBlocked">A leader removed this player and has not invited them again since.</param>
+    public Result<TeamMember> JoinFromCampaign(Guid playerId, DateTime nowUtc, int activeTeamsCount, bool rejoinBlocked)
+    {
+        if (playerId == Guid.Empty)
+        {
+            return Result.Failure<TeamMember>(TeamErrors.PlayerNotInTeam);
+        }
+
+        return IsSuspended
+            ? Result.Failure<TeamMember>(TeamErrors.Suspended)
+            : Join(playerId, nowUtc, activeTeamsCount, rejoinBlocked);
+    }
+
+    private Result<TeamMember> Join(Guid playerId, DateTime nowUtc, int activeTeamsCount, bool rejoinBlocked)
+    {
         var existingMember = _members.FirstOrDefault(m => m.PlayerId == playerId);
         if (existingMember is not null && existingMember.IsActive)
         {
