@@ -81,6 +81,23 @@ public static class AdminUserEndpoints
             .RequireAuthorization(Permissions.AdminUsersManage)
             .Produces<int>().ProducesProblem(StatusCodes.Status400BadRequest)
             .WithName("AdminRevokeUserSessions").WithSummary("Support action: sign the user out of every device (returns the number of sessions revoked)");
+
+        users.MapPut("/{userId:guid}/malabak-member-verification", async (
+            Guid userId,
+            [FromBody] SetMalabakMemberVerificationApiRequest request,
+            ClaimsPrincipal user,
+            AdminUserService service,
+            CancellationToken ct) =>
+                AdminResults.From(await service.SetMalabakMemberVerificationAsync(
+                    userId, request.IsVerified, request.Reason, user.GetUserId()!.Value, ct)))
+            .RequireAuthorization(Permissions.AdminMalabakMemberVerificationManage)
+            .RequireStepUp(StepUpScopes.AdminDestructive)
+            .Produces<AdminUserDetail>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("AdminSetMalabakMemberVerification")
+            .WithSummary("Grant or revoke the verified Mal3abk member badge; reason and step-up are required");
     }
 
     private static void MapAccounts(IEndpointRouteBuilder app, ApiVersionSet apiVersionSet)
@@ -175,3 +192,5 @@ public sealed record AdminReasonApiRequest(string? Reason);
 public sealed record CreateAdminAccountApiRequest(string? FullName, string? Email, string? PhoneNumber, IReadOnlyList<string>? Roles);
 
 public sealed record ReplaceRolesApiRequest(IReadOnlyList<string>? Roles, string? Reason);
+
+public sealed record SetMalabakMemberVerificationApiRequest(bool IsVerified, string? Reason);

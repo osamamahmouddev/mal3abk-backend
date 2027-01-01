@@ -61,6 +61,21 @@ public sealed class UserAccountsContract : IUserAccountsContract
             .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
     }
 
+    public async Task<IReadOnlySet<Guid>> GetVerifiedMalabakMemberIdsAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var verifiedIds = await _dbContext.Users.AsNoTracking()
+            .Where(user => userIds.Contains(user.Id) && !user.IsDeleted && user.IsMalabakMemberVerified)
+            .Select(user => user.Id)
+            .ToListAsync(cancellationToken);
+        return verifiedIds.ToHashSet();
+    }
+
     public async Task<IReadOnlyDictionary<Guid, UserAccountSummary>> GetSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
     {
         if (userIds.Count == 0)

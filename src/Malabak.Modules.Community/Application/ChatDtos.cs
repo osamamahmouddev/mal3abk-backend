@@ -12,7 +12,8 @@ public sealed record ChatMessageDto(
     IReadOnlyList<ChatReactionCountDto>? Reactions = null,
     string? SenderName = null,
     bool IsMine = false,
-    int SeenCount = 0);
+    int SeenCount = 0,
+    bool SenderIsMalabakMemberVerified = false);
 
 public sealed record ChatMessageReaderDto(Guid UserId, string DisplayName, DateTime SeenAtUtc);
 
@@ -32,6 +33,7 @@ public sealed record SendChatMessageRequest(
     IReadOnlyList<Guid>? MentionedTeamIds = null);
 
 public sealed record ChatMuteDto(bool IsMuted, DateTime? MutedUntilUtc);
+public sealed record GlobalChatPermissionsDto(bool CanSendLinks);
 public sealed record SetChatMuteRequest(DateTime? MutedUntilUtc);
 
 public sealed record SetChatReactionRequest(string Reaction);

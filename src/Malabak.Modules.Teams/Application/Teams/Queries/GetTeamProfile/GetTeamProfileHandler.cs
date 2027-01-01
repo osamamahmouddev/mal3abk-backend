@@ -54,11 +54,35 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
             .CountAsync(t => t.Rating > team.Rating && !t.IsDeleted, cancellationToken);
 
         var profile = TeamMapper.ToProfileDto(team, rank, query.RequestingPlayerId);
+        var followerTeamCount = await (
+            from follow in _dbContext.TeamFollows.AsNoTracking()
+            join followerTeam in _dbContext.Teams.AsNoTracking()
+                on follow.SourceTeamId equals followerTeam.Id
+            where follow.TargetTeamId == team.Id && followerTeam.IsPublic && !followerTeam.IsDeleted
+            select follow.SourceTeamId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+        var isFollowedByCallerTeams = false;
+        if (query.RequestingPlayerId.HasValue)
+        {
+            var callerTeamIds = await _dbContext.TeamMembers
+                .AsNoTracking()
+                .Where(member => member.PlayerId == query.RequestingPlayerId.Value && member.IsActive)
+                .Select(member => member.TeamId)
+                .Distinct()
+                .ToArrayAsync(cancellationToken);
+
+            isFollowedByCallerTeams = await _dbContext.TeamFollows
+                .AsNoTracking()
+                .AnyAsync(follow => callerTeamIds.Contains(follow.SourceTeamId) && follow.TargetTeamId == team.Id, cancellationToken);
+        }
 
         return Result.Success(profile with
         {
             Roster = await profile.Roster.WithPublicProfilesAsync(_accounts, cancellationToken),
-            PendingInviteCode = pendingInviteCode
+            PendingInviteCode = pendingInviteCode,
+            IsFollowedByCallerTeams = isFollowedByCallerTeams,
+            FollowerTeamCount = followerTeamCount
         });
     }
 }

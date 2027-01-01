@@ -18,6 +18,7 @@ public sealed class User : Entity<Guid>
     public string SecurityStamp { get; private set; } = string.Empty;
     public bool IsPhoneNumberConfirmed { get; private set; }
     public bool IsEmailConfirmed { get; private set; }
+    public bool IsMalabakMemberVerified { get; private set; }
     public bool TwoFactorEnabled { get; private set; }
     public DateTime? LastPhoneChangeAtUtc { get; private set; }
     // Profile: city/area only (never precise location), optional football info, language. Minimum data by design.
@@ -193,6 +194,17 @@ public sealed class User : Entity<Guid>
         }
 
         Language = language;
+        UpdatedAtUtc = nowUtc;
+    }
+
+    public void SetMalabakMemberVerification(bool isVerified, DateTime nowUtc)
+    {
+        if (IsMalabakMemberVerified == isVerified)
+        {
+            return;
+        }
+
+        IsMalabakMemberVerified = isVerified;
         UpdatedAtUtc = nowUtc;
     }
 

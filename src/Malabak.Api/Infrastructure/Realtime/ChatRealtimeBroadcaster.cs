@@ -34,7 +34,8 @@ public sealed class ChatRealtimeBroadcaster : IChatRealtimeBroadcaster
                 message.IsGlobal,
                 message.TeamId,
                 message.ReplyToMessageId,
-                message.Mentions));
+                message.Mentions,
+                message.SenderIsMalabakMemberVerified));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

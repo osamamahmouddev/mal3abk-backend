@@ -21,6 +21,8 @@ public sealed class TeamsDbContext : BaseDbContext, ITeamsDbContext
     public DbSet<SquadPromoReferral> SquadPromoReferrals => Set<SquadPromoReferral>();
     public DbSet<SquadPromoQualification> SquadPromoQualifications => Set<SquadPromoQualification>();
     public DbSet<SquadPromoReward> SquadPromoRewards => Set<SquadPromoReward>();
+    public DbSet<TeamFollow> TeamFollows => Set<TeamFollow>();
+    public DbSet<TeamStory> TeamStories => Set<TeamStory>();
 
     public TeamsDbContext(
         DbContextOptions<TeamsDbContext> options,

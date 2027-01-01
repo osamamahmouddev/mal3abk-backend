@@ -30,6 +30,7 @@ public static class MatchesModule
     public static IServiceCollection AddMatchesModule(this IServiceCollection services)
     {
         services.AddScoped<Malabak.SharedKernel.Contracts.ITeamRecentFormProvider, Malabak.Modules.Matches.Application.Common.TeamRecentFormProvider>();
+        services.AddScoped<Malabak.SharedKernel.Contracts.ITeamHeadToHeadProvider, Malabak.Modules.Matches.Application.Common.TeamHeadToHeadProvider>();
         services.AddScoped<Malabak.SharedKernel.Contracts.ITeamChallengeParticipationReader, Malabak.Modules.Matches.Application.Common.TeamChallengeParticipationReader>();
 
         services.AddScoped<Application.InternalGames.InternalGameService>();

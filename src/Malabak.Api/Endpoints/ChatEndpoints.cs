@@ -31,6 +31,13 @@ public static class ChatEndpoints
             .WithName("GetGlobalChatMessages")
             .WithSummary("Get retained messages from the global chat");
 
+        v1.MapGet("/chat/global/permissions", async (
+            ClaimsPrincipal user,
+            ChatService service,
+            CancellationToken ct) => Results.Ok(await service.GetGlobalPermissionsAsync(user.GetUserId()!.Value, ct)))
+            .WithName("GetGlobalChatPermissions")
+            .WithSummary("Get the current user's global chat link-sharing permission");
+
         v1.MapPost("/chat/global/messages", async (
             ClaimsPrincipal user,
             [FromBody] SendChatMessageRequest request,

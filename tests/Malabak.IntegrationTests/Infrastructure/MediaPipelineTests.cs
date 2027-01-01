@@ -134,6 +134,63 @@ public sealed class MediaPipelineTests : IDisposable
     }
 
     [Fact]
+    public async Task TeamStory_UsesDedicatedObjectPrefixAndCanReadLegacyObjectsAsync()
+    {
+        await using var db = NewDb();
+        var service = Service(db);
+        var ticket = await service.CreateUploadAsync(_userId, MediaPurpose.TeamStory);
+        var upload = await service.UploadAsync(
+            ticket.MediaId,
+            _userId,
+            TokenFrom(ticket.UploadUrl),
+            Image(900, 600));
+
+        upload.Success.Should().BeTrue();
+        var asset = await db.Assets.SingleAsync(item => item.Id == ticket.MediaId);
+        var objectKey = $"team-stories/{asset.Id:N}/large.webp";
+        objectKey.Should().StartWith("team-stories/");
+        File.Exists(Path.Combine(_root, objectKey.Replace('/', Path.DirectorySeparatorChar)))
+            .Should().BeTrue("story image bytes belong in object storage, outside relational data");
+
+        var storyExpiry = _clock.UtcNow.AddHours(24);
+        var signedUrl = new Uri("http://test" + service.StoryUrl(ticket.MediaId, storyExpiry));
+        var query = System.Web.HttpUtility.ParseQueryString(signedUrl.Query);
+        var legacyKey = $"private/{asset.Id:N}/large.webp";
+        var legacyPath = Path.Combine(_root, legacyKey.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(legacyPath)!);
+        File.Move(Path.Combine(_root, objectKey.Replace('/', Path.DirectorySeparatorChar)), legacyPath);
+
+        var legacyContent = await service.GetVariantAsync(
+            ticket.MediaId,
+            "large",
+            query["exp"],
+            query["sig"]);
+        legacyContent.Should().NotBeNull("stories uploaded before the dedicated prefix remain available");
+
+        await service.DeleteAsync(ticket.MediaId);
+        File.Exists(legacyPath).Should().BeFalse("deleting a story removes its object too");
+        (await db.Assets.AnyAsync(item => item.Id == ticket.MediaId)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task LocalObjectStorage_DeleteIsIdempotentForMissingObjectAsync()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Media:LocalRoot"] = _root })
+            .Build();
+        var environment = new TestEnv { ContentRootPath = _root };
+        var storage = new LocalObjectStorage(config, environment);
+
+        await storage.DeleteAsync("team-stories/missing/large.webp");
+
+        var existingObject = "team-stories/existing/large.webp";
+        await storage.PutAsync(existingObject, [1, 2, 3], "image/webp");
+        await storage.DeleteAsync(existingObject);
+        await storage.DeleteAsync(existingObject);
+        (await storage.GetAsync(existingObject)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task FindOwnedReady_OnlyReturnsCallersReadyAssetOfThatPurposeAsync()
     {
         await using var db = NewDb();

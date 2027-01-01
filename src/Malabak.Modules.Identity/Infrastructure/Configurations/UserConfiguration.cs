@@ -45,6 +45,10 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.IsEmailConfirmed)
             .IsRequired();
 
+        builder.Property(u => u.IsMalabakMemberVerified)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         builder.Property(u => u.TwoFactorEnabled)
             .IsRequired();
 

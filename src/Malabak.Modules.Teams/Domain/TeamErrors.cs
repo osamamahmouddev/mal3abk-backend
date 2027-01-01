@@ -42,4 +42,7 @@ public static class TeamErrors
     public static readonly Error InvitationNotFound = Error.NotFound("Team.InvitationNotFound", "The invitation was not found.");
     public static readonly Error InvalidTactics = Error.Validation("Team.InvalidTactics", "The team formation is invalid.");
     public static readonly Error TacticsPlayerNotMember = Error.Validation("Team.TacticsPlayerNotMember", "Every player in the formation must be an active team member.");
+    public static readonly Error CannotFollowSelf = Error.Validation("Team.CannotFollowSelf", "A team cannot follow itself.");
+    public static readonly Error TeamStoryNotFound = Error.NotFound("Team.StoryNotFound", "The team story was not found or has expired.");
+    public static readonly Error TeamStoryMediaAlreadyUsed = Error.Conflict("Team.StoryMediaAlreadyUsed", "This media is already attached to an active story.");
 }

@@ -23,6 +23,14 @@ using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamStats;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamSettings;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Tactics.SaveTeamTactics;
+using Malabak.Modules.Teams.Application.Teams.Following.FollowTeam;
+using Malabak.Modules.Teams.Application.Teams.Following.UnfollowTeam;
+using Malabak.Modules.Teams.Application.Teams.Following.GetMyFollowedTeams;
+using Malabak.Modules.Teams.Application.Teams.Following.GetTeamFollowers;
+using Malabak.Modules.Teams.Application.Teams.Stories.CreateTeamStory;
+using Malabak.Modules.Teams.Application.Teams.Stories.GetTeamStories;
+using Malabak.Modules.Teams.Application.Teams.Stories.RemoveTeamStory;
+using Malabak.Modules.Teams.Application.Teams.Stories;
 using Malabak.Modules.Teams.Domain;
 using Malabak.Modules.Teams.Infrastructure.Services;
 using Malabak.SharedKernel;
@@ -61,6 +69,13 @@ public static class TeamsModule
 
         // Commands
         services.AddScoped<ICommandHandler<CreateTeamCommand, Result<TeamDetailDto>>, CreateTeamHandler>();
+        services.AddScoped<ICommandHandler<FollowTeamCommand, Result>, FollowTeamHandler>();
+        services.AddScoped<ICommandHandler<UnfollowTeamCommand, Result>, UnfollowTeamHandler>();
+        services.AddScoped<IQueryHandler<GetMyFollowedTeamsQuery, Result<PagedList<TeamFollowedDto>>>, GetMyFollowedTeamsHandler>();
+        services.AddScoped<IQueryHandler<GetTeamFollowersQuery, Result<PagedList<TeamFollowedDto>>>, GetTeamFollowersHandler>();
+        services.AddScoped<ICommandHandler<CreateTeamStoryCommand, Result<TeamStoryDto>>, CreateTeamStoryHandler>();
+        services.AddScoped<IQueryHandler<GetTeamStoriesQuery, Result<PagedList<TeamStoryDto>>>, GetTeamStoriesHandler>();
+        services.AddScoped<ICommandHandler<RemoveTeamStoryCommand, Result<Guid>>, RemoveTeamStoryHandler>();
         services.AddScoped<IQueryHandler<CheckTeamNameAvailabilityQuery, Result<TeamNameAvailabilityDto>>, CheckTeamNameAvailabilityHandler>();
         services.AddScoped<ICommandHandler<CreateTeamInvitationCommand, Result<TeamInvitationDto>>, CreateTeamInvitationHandler>();
         services.AddScoped<ICommandHandler<AcceptTeamInvitationCommand, Result<TeamDetailDto>>, AcceptTeamInvitationHandler>();
