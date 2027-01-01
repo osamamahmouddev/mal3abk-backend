@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
@@ -39,6 +40,27 @@ public sealed class DeepLinkEndpointsTests : IClassFixture<WebApplicationFactory
         body.Should().Contain("com.malabak.app");
         body.Should().Contain("/join/*");
         body.Should().Contain("/squad-promo/*");
+    }
+
+    [Fact]
+    public async Task StagingHost_DoesNotAssociateProductionAppLinksAsync()
+    {
+        var client = _factory.CreateClient();
+        using var assetLinksRequest = new HttpRequestMessage(HttpMethod.Get, "/.well-known/assetlinks.json");
+        assetLinksRequest.Headers.Host = "mal3abk-staging.runasp.net";
+        using var appleAssociationRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            "/.well-known/apple-app-site-association");
+        appleAssociationRequest.Headers.Host = "mal3abk-staging.runasp.net";
+
+        using var assetLinksResponse = await client.SendAsync(assetLinksRequest);
+        using var appleAssociationResponse = await client.SendAsync(appleAssociationRequest);
+
+        assetLinksResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await assetLinksResponse.Content.ReadFromJsonAsync<string[]>()).Should().BeEmpty();
+        appleAssociationResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var appleAssociation = await appleAssociationResponse.Content.ReadFromJsonAsync<JsonDocument>();
+        appleAssociation!.RootElement.GetProperty("applinks").GetProperty("details").GetArrayLength().Should().Be(0);
     }
 
     [Fact]
