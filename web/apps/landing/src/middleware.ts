@@ -10,9 +10,18 @@ export function middleware(request: NextRequest) {
   const destinationHost = LEGACY_HOST_REDIRECTS[hostname];
   if (!destinationHost) return NextResponse.next();
 
+  // The old combined app domain hosted venue registration as well as the
+  // landing page. Keep those deep links useful after the apps moved to their
+  // own production domains.
+  const targetHost =
+    request.nextUrl.pathname === "/register" ||
+    request.nextUrl.pathname.startsWith("/register/")
+      ? "venue.mal3apk.com"
+      : destinationHost;
+
   const destination = new URL(
     `${request.nextUrl.pathname}${request.nextUrl.search}`,
-    `https://${destinationHost}`,
+    `https://${targetHost}`,
   );
   return NextResponse.redirect(destination, 308);
 }
