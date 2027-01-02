@@ -575,7 +575,7 @@ function Grid({
               ref={isToday ? todayRef : undefined}
               aria-current={isToday ? "date" : undefined}
               className={`sticky top-0 border-b px-2 py-2.5 text-center text-[13px] font-bold flex flex-col items-center gap-1 ${
-                isToday ? "bg-[#FFF1EF] border-b-brand-red border-t-[3px] border-t-brand-red text-brand-red" : "bg-white border-[#EDF0F5]"
+                isToday ? "bg-[#FFF1EF] border-b-brand-red border-t-[3px] border-t-brand-red text-[#C83228]" : "bg-white border-[#EDF0F5]"
               }`}
             >
               {c.label}
