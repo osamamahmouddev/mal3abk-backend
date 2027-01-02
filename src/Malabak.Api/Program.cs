@@ -373,6 +373,7 @@ else
 
 builder.Services.AddNotificationsModule(fcmOptions);
 builder.Services.AddHostedService<NotificationDispatchService>();
+builder.Services.AddHostedService<NotificationCampaignService>();
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.MatchBookingWatchService>();
 builder.Services.AddHostedService<Malabak.Api.Infrastructure.InternalGameReminderService>();
 
@@ -610,6 +611,7 @@ app.MapAdminAuthEndpoints(apiVersionSet);
 app.MapStepUpEndpoints(apiVersionSet);
 app.MapStaffEndpoints(apiVersionSet);
 app.MapNotificationEndpoints(apiVersionSet);
+app.MapNotificationCampaignEndpoints(apiVersionSet);
 app.MapSmsWebhookEndpoints(apiVersionSet);
 app.MapProfileEndpoints(apiVersionSet);
 app.MapReferenceDataEndpoints(apiVersionSet);
@@ -652,6 +654,7 @@ app.MapChallengeEndpoints(apiVersionSet);
 app.MapMatchEndpoints(apiVersionSet);
 app.MapInternalGameEndpoints(apiVersionSet);
 app.MapWaitlistEndpoints(apiVersionSet);
+app.MapVenueRecommendationEndpoints(apiVersionSet);
 
 // WebSockets only (SECURITY.md): long polling and server-sent events would validate the single-use ticket on every request.
 app.MapHub<BookingHub>("/hubs/booking", options => options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);

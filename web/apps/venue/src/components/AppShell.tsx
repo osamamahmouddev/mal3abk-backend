@@ -2,16 +2,19 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import type { SessionUser } from "@malabak/bff/server";
 import { Sidebar } from "./Sidebar";
 import { SessionGate } from "./SessionGate";
 import { useVenue } from "./Providers";
-import { Toast } from "./ui";
+import { Toast, toArabicDigits } from "./ui";
+import { api, unwrap } from "@/lib/api";
 import { RealtimeProvider, useVenueRealtime } from "@/lib/realtime";
 import { logout } from "@/app/auth-actions";
 import { TopProgressBar } from "./TopProgressBar";
-import { Menu } from "lucide-react";
+import { CalendarDays, ChartColumn, ClipboardList, LayoutDashboard, Menu, Users } from "lucide-react";
 import { BASE_PATH, withBase } from "@/lib/base-path";
 
 export interface AppShellProps {
@@ -38,6 +41,47 @@ const ShellFallback: React.FC = () => (
     <div className="h-64 w-full skeleton-shimmer rounded-2xl" />
   </div>
 );
+
+const VenueWorkspaceRail: React.FC<{ pathname: string }> = ({ pathname }) => {
+  const { venueId } = useVenue();
+  const dashboard = useQuery({
+    // The overview page uses this same key; sharing it avoids a second dashboard request.
+    queryKey: ["dashboard", venueId],
+    enabled: !!venueId,
+    queryFn: () => unwrap(api.GET("/api/v1/venue-manager/venues/{venueId}/dashboard", { params: { path: { venueId: venueId! } } })),
+    staleTime: 60_000,
+  });
+  const data: any = dashboard.data;
+  const sections = [
+    { href: "/overview", label: "نظرة عامة", icon: LayoutDashboard, count: data?.today?.todayBookings },
+    { href: "/calendar", label: "التقويم", icon: CalendarDays, count: data?.today?.todayBookings },
+    { href: "/reservations", label: "الحجوزات", icon: ClipboardList, count: data?.today?.confirmed },
+    { href: "/customers", label: "العملاء", icon: Users, count: data?.customers?.totalCount },
+    { href: "/reports", label: "التقارير", icon: ChartColumn, count: undefined },
+  ] as const;
+  const active = (href: string) => href === "/overview"
+    ? pathname === "/" || pathname === "/overview"
+    : pathname.startsWith(href);
+  return (
+    <nav aria-label="المساحات الرئيسية" className="workspace-rail workspace-rail--venue">
+      <div className="workspace-rail__inner">
+        <span className="workspace-rail__label">مساحات العمل</span>
+        <div aria-label="التنقل السريع" className="workspace-rail__tabs">
+          {sections.map(({ href, label, icon: Icon, count }) => {
+            const isActive = active(href);
+            return (
+              <Link key={href} href={href} aria-current={isActive ? "page" : undefined} className={`workspace-rail__tab ${isActive ? "is-active" : ""}`}>
+                <Icon className="size-4" strokeWidth={isActive ? 2.4 : 1.8} />
+                <span>{label}</span>
+                {typeof count === "number" && <span className="workspace-rail__count">{toArabicDigits(count)}</span>}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
+  );
+};
 
 export const AppShell: React.FC<AppShellProps> = ({ children, user }) => {
   const pathname = usePathname();
@@ -136,6 +180,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, user }) => {
 
         <div className="flex-1 flex flex-col min-w-0">
           {user.impersonatedBy && <ImpersonationBanner endsAt={user.impersonationEndsAt} />}
+          <VenueWorkspaceRail pathname={pathname ?? "/"} />
           <Suspense fallback={<ShellFallback />}>{children}</Suspense>
         </div>
       </div>

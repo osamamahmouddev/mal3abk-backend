@@ -35,6 +35,13 @@ public interface IUserAccountsContract
     Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
 
+    /// <summary>Bounded active-account page with the latest marketing decision; null means never recorded.</summary>
+    Task<IReadOnlyList<NotificationAudienceMember>> GetNotificationAudiencePageAsync(Guid? after, int limit, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<NotificationAudienceMember>>([]);
+
+    /// <summary>Latest explicit marketing decision; a withdrawal overrides channel preferences.</summary>
+    Task<bool?> GetMarketingConsentAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult<bool?>(null);
+
     Task GrantRoleAsync(Guid userId, string role, CancellationToken cancellationToken = default);
 
     /// <summary>Sends the staff invitation link (email when given, otherwise SMS). The raw token is never logged.</summary>
@@ -61,3 +68,5 @@ public sealed record UserAccountSummary(Guid Id, string FullName, string? Masked
 public sealed record PublicUserProfileSummary(Guid Id, string FullName, string? AvatarUrl);
 
 public sealed record PublicPlayerSearchResult(Guid Id, string FullName, string? AvatarUrl, string? City);
+
+public sealed record NotificationAudienceMember(Guid UserId, bool IsPlayer, bool? MarketingConsent);

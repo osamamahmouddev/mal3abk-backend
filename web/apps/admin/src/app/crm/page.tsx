@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
-import { CalendarClock, Download, MapPin, MessageCircle, NotebookPen, Phone, PhoneCall, Plus, UserPlus, Users } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarClock, Download, MapPin, MessageCircle, NotebookPen, Phone, PhoneCall, Plus, UserPlus, Users } from "lucide-react";
 import { Page, PageHeader, Pill, ReasonModal, type ReasonRequest, SearchBox, btnOutline, btnPrimary, btnSmall, card, muted, toArabicDigits } from "@/components/ui";
 import { Drawer, Field, QueryState, Section, TextInput, fmtDate, fmtDateTime, useNotice } from "@/components/admin";
 import { api, unwrap } from "@/lib/api";
@@ -86,6 +86,7 @@ export default function CrmPage() {
   const [region, setRegion] = useState<string | null>(null);
   const [newRegions, setNewRegions] = useState<string[]>([]);
   const [namingRegion, setNamingRegion] = useState(false);
+  const [activityMetric, setActivityMetric] = useState<"calls" | "contactsAdded">("calls");
 
   useEffect(() => {
     const t = setTimeout(() => setQ(search.trim()), 300);
@@ -188,14 +189,24 @@ export default function CrmPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+      <ActivityPanel summary={s} metric={activityMetric} onMetricChange={setActivityMetric} />
+
+      <div className="flex items-center gap-2 pt-1">
+        <div className="h-px flex-1 bg-[#E4E7EC]" />
+        <span className="text-xs font-bold text-slate-500">توزيع العملاء حسب المرحلة</span>
+        <div className="h-px flex-1 bg-[#E4E7EC]" />
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
         {STAGES.map((st) => (
-          <div key={st.key} className={`${card} rounded-2xl px-3 py-2.5 flex flex-col gap-0.5`}>
+          <div key={st.key} className={`${card} group rounded-2xl px-3.5 py-3 flex flex-col gap-1.5 hover:-translate-y-0.5 hover:shadow-md`}>
             <span className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
               <span className={`size-2 rounded-full ${st.dot}`} aria-hidden />
               {st.label}
             </span>
-            <strong className="text-[22px] font-extrabold text-slate-900">{toArabicDigits(s?.byStage?.[st.key] ?? 0)}</strong>
+            <div className="flex items-end justify-between gap-2">
+              <strong className="text-[25px] leading-none font-extrabold tracking-tight text-slate-900">{toArabicDigits(s?.byStage?.[st.key] ?? 0)}</strong>
+              <span className={`text-[11px] font-medium ${muted}`}>عميل</span>
+            </div>
           </div>
         ))}
       </div>
@@ -258,7 +269,7 @@ export default function CrmPage() {
           }}
         />
       )}
-      <ContactDrawer contactId={selected} regions={regionNames} onClose={() => setSelected(null)} />
+      <ContactDrawer key={selected ?? "closed"} contactId={selected} regions={regionNames} onClose={() => setSelected(null)} />
       <ExternalVenuesDrawer
         open={showExternal}
         onClose={() => setShowExternal(false)}
@@ -278,6 +289,81 @@ export default function CrmPage() {
         />
       )}
     </Page>
+  );
+}
+
+function ActivityPanel({
+  summary,
+  metric,
+  onMetricChange,
+}: {
+  summary?: Schemas["CrmSummary"];
+  metric: "calls" | "contactsAdded";
+  onMetricChange: (metric: "calls" | "contactsAdded") => void;
+}) {
+  const activity = summary?.activity ?? [];
+  const values = activity.map((point) => point[metric]);
+  const max = Math.max(1, ...values);
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const today = values.at(-1) ?? 0;
+  const width = 640;
+  const height = 132;
+  const baseline = height - 14;
+  const coords = values.map((value, index) => ({
+    x: values.length <= 1 ? width / 2 : 16 + (index * (width - 32)) / (values.length - 1),
+    y: baseline - Math.max(8, (value / max) * (height - 36)),
+  }));
+  const wave = coords.length
+    ? `M 0 ${baseline} L ${coords[0].x} ${coords[0].y} ${coords.slice(1).map((point, index) => {
+        const previous = coords[index];
+        const midX = (previous.x + point.x) / 2;
+        return `C ${midX} ${previous.y}, ${midX} ${point.y}, ${point.x} ${point.y}`;
+      }).join(" ")} L ${width} ${baseline} Z`
+    : `M 0 ${baseline} L ${width} ${baseline} Z`;
+
+  return (
+    <section className="relative overflow-hidden rounded-[24px] border border-[#DCE4F0] bg-[linear-gradient(115deg,#fff_0%,#fff_56%,#F2F6FF_100%)] p-4 sm:p-5 shadow-[0_12px_34px_-26px_rgba(15,27,61,0.55)]">
+      <div className="pointer-events-none absolute -left-10 -top-20 size-56 rounded-full bg-blue-100/50 blur-3xl" />
+      <div className="relative flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="mb-1 flex items-center gap-2 text-[12px] font-bold text-slate-500">
+            <span className="grid size-7 place-items-center rounded-lg bg-navy-900 text-white"><Activity className="size-3.5" /></span>
+            نبض الـCRM <span className="text-slate-300">/</span> آخر ٧ أيام
+          </div>
+          <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+            <strong className="text-[30px] leading-none tracking-tight text-slate-950">{toArabicDigits(today)}</strong>
+            <span className="pb-0.5 text-sm font-semibold text-slate-600">{metric === "calls" ? "مكالمة النهارده" : "عميل جديد النهارده"}</span>
+            <span className="mb-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700">
+              <ArrowUpRight className="size-3" /> {toArabicDigits(total)} خلال الأسبوع
+            </span>
+          </div>
+        </div>
+        <div className="flex rounded-xl border border-slate-200 bg-white/85 p-1 shadow-sm" role="group" aria-label="اختيار النشاط المعروض">
+          <button type="button" aria-pressed={metric === "calls"} onClick={() => onMetricChange("calls")} className={`rounded-lg px-3 py-2 text-xs font-bold transition-all ${metric === "calls" ? "bg-navy-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}>
+            <span className="inline-flex items-center gap-1.5"><PhoneCall className="size-3.5" /> المكالمات</span>
+          </button>
+          <button type="button" aria-pressed={metric === "contactsAdded"} onClick={() => onMetricChange("contactsAdded")} className={`rounded-lg px-3 py-2 text-xs font-bold transition-all ${metric === "contactsAdded" ? "bg-navy-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}>
+            <span className="inline-flex items-center gap-1.5"><UserPlus className="size-3.5" /> العملاء الجدد</span>
+          </button>
+        </div>
+      </div>
+      <div className="relative mt-4 h-[124px] w-full overflow-hidden rounded-xl bg-white/60" aria-label={`النشاط اليومي: ${values.map(toArabicDigits).join("، ")}`} role="img">
+        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+          <defs>
+            <linearGradient id="crm-wave-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={metric === "calls" ? "#6679DD" : "#26A37A"} stopOpacity=".42" />
+              <stop offset="100%" stopColor={metric === "calls" ? "#6679DD" : "#26A37A"} stopOpacity=".025" />
+            </linearGradient>
+          </defs>
+          {[0.34, 0.68].map((ratio) => <line key={ratio} x1="0" x2={width} y1={baseline * ratio} y2={baseline * ratio} stroke="#D9E1ED" strokeDasharray="3 7" />)}
+          <path d={wave} fill="url(#crm-wave-fill)" className="transition-all duration-500" />
+          {coords.map((point, index) => <circle key={activity[index]?.date ?? index} cx={point.x} cy={point.y} r="3.8" fill={metric === "calls" ? "#5266CF" : "#17865F"} stroke="white" strokeWidth="2" />)}
+        </svg>
+      </div>
+      <div className="mt-2 grid grid-cols-7 text-center text-[10px] font-medium text-slate-500">
+        {activity.map((point) => <span key={point.date}>{new Date(`${point.date}T12:00:00`).toLocaleDateString("ar-EG", { weekday: "short" })}</span>)}
+      </div>
+    </section>
   );
 }
 
@@ -536,6 +622,15 @@ function ContactDrawer({ contactId, regions, onClose }: { contactId: string | nu
   const [note, setNote] = useState("");
   const [form, setForm] = useState({ name: "", phone: "", venueName: "", area: "", region: "", followUp: "" });
 
+  useEffect(() => {
+    if (!contactId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [contactId, onClose]);
+
   const detail = useQuery({
     queryKey: ["crm-contact", contactId],
     enabled: !!contactId,
@@ -605,13 +700,26 @@ function ContactDrawer({ contactId, regions, onClose }: { contactId: string | nu
   const c = detail.data?.contact;
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
+  if (!contactId) return null;
+
   return (
-    <Drawer title={c?.name || "العميل"} open={!!contactId} onClose={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 animate-fade-in" role="dialog" aria-modal="true" aria-label={c?.name || "تفاصيل العميل"}>
+      <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute inset-0 cursor-pointer bg-[rgba(10,19,48,0.58)] backdrop-blur-sm" />
+      <div className="relative flex max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-[24px] border border-white/70 bg-[#F7F9FC] shadow-[0_30px_90px_-28px_rgba(4,12,35,0.55)] animate-modal-in" dir="rtl">
+        <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-navy-900 text-white"><Users className="size-5" /></div>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-lg font-extrabold text-slate-950">{c?.name || "تفاصيل العميل"}</h2>
+            <p className="text-xs text-slate-500">بيانات التواصل، المرحلة، وسجل المتابعة في مكان واحد</p>
+          </div>
+          <button type="button" onClick={onClose} className={btnOutline}>إغلاق</button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
       {notice.node}
       <QueryState query={detail}>
         {(d) => (
           <>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={`${card} mb-4 flex flex-wrap items-center gap-2 rounded-2xl p-3.5`}>
               <a href={`tel:${d.contact.phone}`} className={`${btnSmall} border border-slate-200`}>
                 <Phone className="size-3.5" />
                 اتصال
@@ -620,13 +728,11 @@ function ContactDrawer({ contactId, regions, onClose }: { contactId: string | nu
                 <MessageCircle className="size-3.5" />
                 واتساب
               </a>
-              <span className={`text-[12px] ${muted}`}>
-                {SOURCE[d.contact.source] ?? d.contact.source} · اتضاف {fmtDate(d.contact.createdAtUtc)}
-              </span>
+              <span className={`text-[12px] ${muted}`}>{SOURCE[d.contact.source] ?? d.contact.source} · اتضاف {fmtDate(d.contact.createdAtUtc)}</span>
               <TrashButton kind="crm" id={d.contact.id} name={d.contact.name} onDeleted={onClose} className="ms-auto !min-h-[32px] !px-2.5 !text-xs" />
             </div>
 
-            <Section title="المرحلة">
+            <Section title="المرحلة الحالية">
               <div className="flex flex-wrap gap-1.5">
                 {STAGES.map((st) => {
                   const on = d.contact.stage === st.key;
@@ -659,7 +765,9 @@ function ContactDrawer({ contactId, regions, onClose }: { contactId: string | nu
               {d.contact.stage === "Lost" && d.contact.lostReason && <p className={`text-[12px] ${muted}`}>السبب: {d.contact.lostReason}</p>}
             </Section>
 
-            <Section title="البيانات">
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
+            <section className={`${card} rounded-2xl p-4 sm:p-5`}>
+            <Section title="بيانات العميل">
               <form
                 className="flex flex-col gap-2.5"
                 onSubmit={(e) => {
@@ -687,12 +795,14 @@ function ContactDrawer({ contactId, regions, onClose }: { contactId: string | nu
                 <Field label="نكلمه تاني يوم">
                   <TextInput type="date" value={form.followUp} onChange={set("followUp")} />
                 </Field>
-                <button type="submit" className={`${btnSmall} self-start border border-slate-200`} disabled={save.isPending || !form.name.trim()}>
+                <button type="submit" className={`${btnPrimary} self-start !min-h-[40px] !bg-navy-900 !shadow-none hover:!bg-navy-800`} disabled={save.isPending || !form.name.trim()}>
                   {save.isPending ? "جاري الحفظ…" : "حفظ"}
                 </button>
               </form>
             </Section>
+            </section>
 
+            <section className={`${card} rounded-2xl p-4 sm:p-5`}>
             <Section title="الملاحظات والمكالمات">
               <div className="flex flex-col gap-2">
                 <textarea
@@ -733,11 +843,15 @@ function ContactDrawer({ contactId, regions, onClose }: { contactId: string | nu
                 </ol>
               )}
             </Section>
+            </section>
+            </div>
           </>
         )}
       </QueryState>
+        </div>
+      </div>
       <ReasonModal request={reason} onClose={() => setReason(null)} />
-    </Drawer>
+    </div>
   );
 }
 

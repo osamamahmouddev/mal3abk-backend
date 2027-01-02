@@ -34,6 +34,9 @@ public static class NotificationCatalog
 {
     private static readonly IReadOnlyDictionary<string, NotificationTemplate> _templates = new Dictionary<string, NotificationTemplate>(StringComparer.Ordinal)
     {
+        [NotificationTypes.MarketingCampaign] = new(NotificationCategory.Marketing,
+            "{titleAr}", "{bodyAr}", "{titleEn}", "{bodyEn}",
+            d => d.GetValueOrDefault("destination") switch { "1" => "malabak://explore", "2" => "malabak://teams", _ => "malabak://home" }),
         [NotificationTypes.InternalGameChanged] = new(NotificationCategory.Teams,
             "تحديث تقسيمة داخلية", "{title}: {actionAr}",
             "Internal game update", "{title}: {actionEn}",

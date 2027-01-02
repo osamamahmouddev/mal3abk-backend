@@ -83,6 +83,8 @@ public sealed class DenyByDefaultSecurityTests : IClassFixture<WebApplicationFac
         "/api/v{version:apiVersion}/venues/explore",
         "/api/v{version:apiVersion}/venues/featured",
         "/api/v{version:apiVersion}/venues/map",
+        // Public venue lead form: rate limited, validated, and stores contact fields encrypted.
+        "/api/v{version:apiVersion}/venue-recommendations",
 
         // Webhooks (Authenticated via signature verification)
         "/api/v{version:apiVersion}/webhooks/email/bounce",

@@ -40,7 +40,10 @@ test("an approved venue can be suspended with a reason and step-up", async ({ pa
   api.on("POST", /\/suspend$/, () => ({ ...detail, approvalStatus: "Suspended", isPublished: false }));
 
   await page.goto("/admin/venues");
-  await openItem(page, "ملعب النجوم");
+  await page.getByRole("button", { name: "جدول" }).click();
+  await page.getByRole("button", { name: "معاينة" }).click();
+  await expect(page).toHaveURL(new RegExp(`/venues/${VENUE_ID}$`), { timeout: 20_000 });
+  await page.getByRole("button", { name: "الملاعب الفرعية" }).click();
   await expect(page.getByText("نجيل صناعي").first()).toBeVisible();
   await page.getByRole("button", { name: "إيقاف الملعب" }).click();
   await page.getByLabel("السبب (بيتسجل في سجل التدقيق)").fill("شكاوى متكررة");

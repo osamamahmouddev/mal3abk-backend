@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
-import { KpiCard, Page, PageHeader, Segmented, card, money, muted, type KpiTone } from "@/components/ui";
+import { KpiCard, Page, Segmented, card, money, muted, type KpiTone } from "@/components/ui";
 import { AlertTriangle, CalendarCheck, CalendarPlus, Clock, Coins, Headphones, LayoutGrid, MapPin, TrendingUp, UserPlus, Users } from "lucide-react";
 import { QueryState, num } from "@/components/admin";
 import { api, unwrap } from "@/lib/api";
@@ -51,9 +51,28 @@ export default function OverviewPage() {
 
   return (
     <Page>
-      <PageHeader title="نظرة عامة" sub="الأرقام بتوقيت القاهرة. الأرقام اللي عليها «دلوقتي» مش بتتأثر بالفترة.">
-        <Segmented label="الفترة" items={PERIODS} value={days} onChange={setDays} />
-      </PageHeader>
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-[#0F1B3D] px-5 py-6 text-white shadow-[0_22px_48px_-28px_rgba(15,27,61,0.75)] sm:px-8 sm:py-8">
+        <div aria-hidden="true" className="absolute -left-12 -top-24 -z-10 size-72 rounded-full bg-[#D63B2F]/25 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-28 right-[28%] -z-10 size-64 rounded-full bg-[#536CA7]/30 blur-3xl" />
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-xs font-semibold text-white/80">
+              <span className="size-1.5 rounded-full bg-[#65D68A] shadow-[0_0_0_4px_rgba(101,214,138,0.13)]" /> لوحة متابعة ملعبك
+            </span>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-[38px]">نظرة عامة</h1>
+            <p className="mt-2 max-w-xl text-sm leading-7 text-white/70">صورة واضحة لحركة المنصة، أداء الحجوزات، وما يحتاج متابعة من فريقك.</p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <span className="text-xs font-medium text-white/60 sm:ml-2">الفترة الزمنية</span>
+            <div className="w-fit rounded-2xl border border-white/15 bg-white/[0.08] p-1">
+              <Segmented label="الفترة" items={PERIODS} value={days} onChange={setDays} />
+            </div>
+          </div>
+        </div>
+        <div className="mt-6 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-white/60">
+          <span className="size-1.5 rounded-full bg-[#65D68A]" /> الأرقام بتوقيت القاهرة · المقاييس الحالية لا تتأثر بالفترة المحددة
+        </div>
+      </section>
       <QueryState query={dashboard}>{(data) => <DashboardView data={data} />}</QueryState>
     </Page>
   );
@@ -61,10 +80,18 @@ export default function OverviewPage() {
 
 function DashboardView({ data }: { data: Dashboard }) {
   const tiles = TILES.filter((t) => t.key in data.figures);
+  const headlineKeys = new Set(["users.total", "venues.active", "bookings.confirmed", "revenue.collected"]);
+  const headlines = tiles.filter((t) => headlineKeys.has(t.key));
+  const operations = tiles.filter((t) => !headlineKeys.has(t.key));
   return (
     <>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 animate-fade-in-up">
-        {tiles.map((t) => (
+      <section aria-label="المؤشرات الرئيسية" className="animate-fade-in-up">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div><h2 className="text-lg font-bold text-[#0F1B3D]">مؤشرات المنصة</h2><p className={`mt-1 text-xs ${muted}`}>أهم الأرقام في لمحة سريعة</p></div>
+          <span className="hidden rounded-full border border-[#DCE3EE] bg-white px-3 py-1 text-xs font-semibold text-[#5B6475] sm:inline-flex">ملخص الأداء</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {headlines.map((t) => (
           <KpiCard
             key={t.key}
             label={t.label}
@@ -75,9 +102,23 @@ function DashboardView({ data }: { data: Dashboard }) {
             href={t.href}
           />
         ))}
-      </div>
+        </div>
+      </section>
 
-      <div className="grid md:grid-cols-2 gap-3 animate-fade-in-up">
+      {operations.length > 0 && <section aria-label="متابعة التشغيل" className="animate-fade-in-up">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div><h2 className="text-lg font-bold text-[#0F1B3D]">متابعة التشغيل</h2><p className={`mt-1 text-xs ${muted}`}>طلبات ومؤشرات تحتاج انتباه الفريق</p></div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+        {operations.map((t) => (
+          <KpiCard key={t.key} label={t.label} value={t.money ? money(data.figures[t.key]) : num(data.figures[t.key])} hint={t.hint} icon={<t.icon className="size-4" aria-hidden />} tone={t.tone} href={t.href} />
+        ))}
+        </div>
+      </section>}
+
+      <section aria-label="تحليل الحركة" className="animate-fade-in-up">
+        <div className="mb-3"><h2 className="text-lg font-bold text-[#0F1B3D]">تحليل الحركة</h2><p className={`mt-1 text-xs ${muted}`}>توزيع يومي يساعدك تلاحظ التغيّر والاتجاه</p></div>
+      <div className="grid gap-3 md:grid-cols-2">
         {SERIES.filter((s) => data.series[s.key]).map((s) => (
           <Bars key={s.key} title={s.label} points={data.series[s.key]} asMoney={s.money} accent={s.accent} />
         ))}
@@ -85,6 +126,7 @@ function DashboardView({ data }: { data: Dashboard }) {
           <Distribution key={key} title={DISTRIBUTION_TITLES[key] ?? key} values={values} />
         ))}
       </div>
+      </section>
     </>
   );
 }

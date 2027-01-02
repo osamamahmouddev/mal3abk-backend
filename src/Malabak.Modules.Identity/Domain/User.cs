@@ -351,6 +351,24 @@ public sealed class User : Entity<Guid>
         Email = email.Trim().ToLowerInvariant();
     }
 
+    public void RemoveEmail(DateTime nowUtc)
+    {
+        Email = null;
+        IsEmailConfirmed = false;
+        UpdatedAtUtc = nowUtc;
+        UpdateSecurityStamp(nowUtc);
+    }
+
+    /// <summary>Admin-assisted replacement is completed by a one-time setup link sent to the new number.</summary>
+    public void ReplacePhoneNumberByAdmin(string newPhoneNumber, DateTime nowUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newPhoneNumber);
+        PhoneNumber = newPhoneNumber.Trim();
+        IsPhoneNumberConfirmed = false;
+        LastPhoneChangeAtUtc = nowUtc;
+        UpdateSecurityStamp(nowUtc);
+    }
+
     public void AddRole(string role)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(role);

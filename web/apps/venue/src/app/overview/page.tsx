@@ -138,15 +138,32 @@ export default function OverviewPage() {
         </>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex-[1_1_280px] flex flex-col gap-0.5">
-          <h1 className="text-[26px] font-bold">نظرة عامة</h1>
-          <span className={`text-sm ${muted}`}>
-            {today} · {toArabicDigits(activePitches)} ملاعب نشطة
-          </span>
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-[#0F1B3D] px-5 py-6 text-white shadow-[0_22px_48px_-28px_rgba(15,27,61,0.72)] sm:px-8 sm:py-8">
+        <div aria-hidden="true" className="absolute -left-16 -top-24 -z-10 size-72 rounded-full bg-[#D63B2F]/25 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-32 right-[30%] -z-10 size-64 rounded-full bg-[#536CA7]/30 blur-3xl" />
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-xs font-semibold text-white/80">
+                <span className="size-1.5 rounded-full bg-[#65D68A] shadow-[0_0_0_4px_rgba(101,214,138,0.13)]" /> لوحة تشغيل الملعب
+              </span>
+              <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/65">{today}</span>
+            </div>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-[38px]">نظرة عامة</h1>
+            <p className="mt-2 text-sm leading-7 text-white/70">تابع حجوزات اليوم، راجع المدفوعات، وخد إجراءك التالي من مكان واحد.</p>
+          </div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between xl:justify-end">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-3 sm:min-w-40">
+              <span className="block text-xs text-white/60">الملاعب النشطة</span>
+              <span className="mt-1 block text-2xl font-bold tabular-nums">{toArabicDigits(activePitches)}</span>
+            </div>
+            <QuickActions />
+          </div>
         </div>
-        <QuickActions />
-      </div>
+        <div className="mt-6 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-white/60">
+          <span className="size-1.5 rounded-full bg-[#65D68A]" /> البيانات تتحدث تلقائيًا كل دقيقة
+        </div>
+      </section>
 
       {!venueLoading && !venueId && <EmptyVenue />}
       {dashboard.isLoading && <SkeletonGrid />}
