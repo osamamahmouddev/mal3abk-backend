@@ -523,6 +523,7 @@ function parseJsonSafe(val?: string | null): Record<string, unknown> | null {
 const FIELD_LABELS: Record<string, string> = {
   FullName: "الاسم الكامل",
   PhoneNumber: "رقم الهاتف",
+  Phone: "رقم الهاتف",
   PhoneChanged: "تغيير رقم الهاتف",
   Email: "البريد الإلكتروني",
   Roles: "الأدوار والصلاحيات",
