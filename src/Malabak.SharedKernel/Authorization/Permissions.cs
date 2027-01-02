@@ -43,6 +43,9 @@ public static class Permissions
     public const string AdminDisputesResolve = "admin.disputes.resolve";
     public const string AdminChatModerate = "admin.chat.moderate";
     public const string AdminSettingsManage = "admin.settings.manage";
+    public const string AdminMarketingView = "admin.marketing.view";
+    public const string AdminMarketingManage = "admin.marketing.manage";
+    public const string AdminDepositsReview = "admin.deposits.review";
 
     /// <summary>Money held by the platform (commission model): confirming deposits, refunding players, paying venues.</summary>
     public const string AdminPaymentsManage = "admin.payments.manage";
@@ -86,6 +89,9 @@ public static class Permissions
         AdminDisputesResolve,
         AdminChatModerate,
         AdminSettingsManage,
+        AdminMarketingView,
+        AdminMarketingManage,
+        AdminDepositsReview,
         AdminPaymentsManage,
         AuditLogView,
         SupportTicketsManage,

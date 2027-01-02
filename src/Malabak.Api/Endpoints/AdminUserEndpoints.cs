@@ -112,7 +112,7 @@ public static class AdminUserEndpoints
                 AdminResults.NoStore(http);
                 return Results.Ok(await service.ListAsync(ct));
             })
-            .Produces<IReadOnlyList<AdminAccountDto>>().WithName("AdminListAccounts").WithSummary("Platform staff accounts (Admin, SupportAgent, Finance)");
+            .Produces<IReadOnlyList<AdminAccountDto>>().WithName("AdminListAccounts").WithSummary("Platform staff accounts and assigned roles");
 
         accounts.MapPost("", async ([FromBody] CreateAdminAccountApiRequest request, ClaimsPrincipal user, AdminAccountService service, CancellationToken ct) =>
             {
@@ -128,6 +128,24 @@ public static class AdminUserEndpoints
             .RequireStepUp(StepUpScopes.AdminDestructive)
             .Produces<AdminAccountDto>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("AdminReplaceAccountRoles").WithSummary("Replace a staff member's roles (the last active Admin cannot be removed)");
+
+        accounts.MapPut("/{accountId:guid}", async (Guid accountId, [FromBody] UpdateAdminAccountApiRequest request, ClaimsPrincipal user, AdminAccountService service, CancellationToken ct) =>
+                AdminResults.From(await service.UpdateProfileAsync(accountId, new UpdateAdminAccountInput(request.FullName, request.PhoneNumber, request.Reason), user.GetUserId()!.Value, ct)))
+            .RequireStepUp(StepUpScopes.AdminDestructive)
+            .Produces<AdminAccountDto>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("AdminUpdateAccountProfile").WithSummary("Edit a staff member's name and phone; phone changes revoke sessions and send a setup verification link to the new number");
+
+        accounts.MapDelete("/{accountId:guid}/email", async (Guid accountId, [FromBody] AdminReasonApiRequest request, ClaimsPrincipal user, AdminAccountService service, CancellationToken ct) =>
+                AdminResults.From(await service.RemoveEmailAsync(accountId, request.Reason, user.GetUserId()!.Value, ct)))
+            .RequireStepUp(StepUpScopes.AdminDestructive)
+            .Produces<AdminAccountDto>().ProducesProblem(StatusCodes.Status400BadRequest)
+            .WithName("AdminRemoveAccountEmail").WithSummary("Remove the email address from a staff account and revoke its sessions");
+
+        accounts.MapDelete("/{accountId:guid}", async (Guid accountId, [FromBody] AdminReasonApiRequest request, ClaimsPrincipal user, AdminAccountService service, CancellationToken ct) =>
+                AdminResults.From(await service.DeleteAsync(accountId, request.Reason, user.GetUserId()!.Value, ct)))
+            .RequireStepUp(StepUpScopes.AdminDestructive)
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("AdminDeleteAccount").WithSummary("Remove a staff account, anonymize its personal data and revoke all sessions");
 
         accounts.MapPost("/{accountId:guid}/disable", async (Guid accountId, [FromBody] AdminReasonApiRequest request, ClaimsPrincipal user, AdminAccountService service, CancellationToken ct) =>
                 AdminResults.From(await service.DisableAsync(accountId, request.Reason, user.GetUserId()!.Value, ct)))
@@ -167,16 +185,18 @@ public static class AdminNavigation
         new("venues", "/venues", Permissions.AdminVenuesApprove),
         new("approvals", "/approvals", Permissions.AdminVenuesApprove),
         new("crm", "/crm", Permissions.AdminVenuesApprove),
+        new("venue-recommendations", "/venue-recommendations", Permissions.AdminVenuesApprove),
         new("bookings", "/bookings", Permissions.AdminBookingsView),
         new("disputes", "/disputes", Permissions.AdminDisputesResolve),
         new("moderation", "/moderation", Permissions.AdminDisputesResolve),
         new("support", "/support", Permissions.SupportTicketsManage),
-        new("deposits", "/deposits", Permissions.AdminPaymentsManage),
+        new("deposits", "/deposits", Permissions.AdminDepositsReview),
         new("payouts", "/payouts", Permissions.AdminPaymentsManage),
         new("invoices", "/invoices", Permissions.InvoicesView),
         new("featured", "/featured", Permissions.AdminSettingsManage),
-        new("meta", "/meta", Permissions.AdminSettingsManage),
-        new("analytics", "/landing-analytics", Permissions.AdminSettingsManage),
+        new("notification-campaigns", "/notification-campaigns", Permissions.AdminMarketingManage),
+        new("meta", "/meta", Permissions.AdminMarketingManage),
+        new("analytics", "/landing-analytics", Permissions.AdminMarketingView),
         new("settings", "/settings", Permissions.AdminSettingsManage),
         new("accounts", "/accounts", Permissions.AdminAccountsManage),
         new("audit", "/audit", Permissions.AuditLogView),
@@ -190,6 +210,8 @@ public static class AdminNavigation
 public sealed record AdminReasonApiRequest(string? Reason);
 
 public sealed record CreateAdminAccountApiRequest(string? FullName, string? Email, string? PhoneNumber, IReadOnlyList<string>? Roles);
+
+public sealed record UpdateAdminAccountApiRequest(string? FullName, string? PhoneNumber, string? Reason);
 
 public sealed record ReplaceRolesApiRequest(IReadOnlyList<string>? Roles, string? Reason);
 

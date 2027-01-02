@@ -194,6 +194,13 @@ public sealed class PasswordAccountHandlers :
     public async Task<Result> HandleAsync(ResetPasswordCommand command, CancellationToken cancellationToken = default)
     {
         var (token, user) = await ConsumeTokenAsync(command.Token, UserActionTokenPurpose.PasswordReset, cancellationToken);
+        var isAdminPhoneSetup = false;
+        if (token is null || user is null)
+        {
+            (token, user) = await ConsumeTokenAsync(command.Token, UserActionTokenPurpose.AdminPhoneSetup, cancellationToken);
+            isAdminPhoneSetup = token is not null && user is not null;
+        }
+
         if (token is null || user is null)
         {
             return Result.Failure(PasswordAuthErrors.InvalidToken);
@@ -206,7 +213,7 @@ public sealed class PasswordAccountHandlers :
         }
 
         // Phone-first staff accounts receive this setup link by WhatsApp. Opening it proves control of their phone.
-        if (user.Email is null && !user.IsPhoneNumberConfirmed)
+        if ((isAdminPhoneSetup || user.Email is null) && !user.IsPhoneNumberConfirmed)
         {
             user.ConfirmPhoneNumber(_clock.UtcNow);
         }

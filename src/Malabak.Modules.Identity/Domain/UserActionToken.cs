@@ -6,7 +6,10 @@ public enum UserActionTokenPurpose
     PasswordReset = 1,
 
     /// <summary>A code sent to the new address before an account's email changes; carries that address.</summary>
-    EmailChange = 2
+    EmailChange = 2,
+
+    /// <summary>Admin-assisted phone replacement; opening the setup link proves access to the new number.</summary>
+    AdminPhoneSetup = 3
 }
 
 /// <summary>
@@ -42,7 +45,9 @@ public sealed class UserActionToken
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
 
-        var lifetime = purpose == UserActionTokenPurpose.PasswordReset ? PasswordResetLifetime : EmailVerificationLifetime;
+        var lifetime = purpose is UserActionTokenPurpose.PasswordReset or UserActionTokenPurpose.AdminPhoneSetup
+            ? PasswordResetLifetime
+            : EmailVerificationLifetime;
         return new UserActionToken
         {
             Id = Guid.CreateVersion7(),

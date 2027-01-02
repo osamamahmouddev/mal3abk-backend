@@ -26,8 +26,9 @@ module.exports = {
         },
       },
       fontFamily: {
-        arabic: ["var(--font-arabic)", "IBM Plex Sans Arabic", "sans-serif"],
-        sans: ["var(--font-inter)", "Inter", "sans-serif"],
+        arabic: ["MalabakMobile", "sans-serif"],
+        inter: ["MalabakMobile", "sans-serif"],
+        sans: ["MalabakMobile", "sans-serif"],
       },
       keyframes: {
         fadeIn: {

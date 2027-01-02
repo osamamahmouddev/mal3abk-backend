@@ -100,6 +100,23 @@ public sealed class CrmTests
     }
 
     [Fact]
+    public async Task Notes_AreScopedToTheContactTheyWereAddedToAsync()
+    {
+        await using var db = NewDb();
+        var service = Service(db);
+        var firstId = (await service.CreateAsync(Input("أحمد", "01012345678"), _admin)).Value.Contact.Id;
+        var secondId = (await service.CreateAsync(Input("محمود", "01087654321"), _admin)).Value.Contact.Id;
+
+        await service.AddNoteAsync(firstId, CrmNoteKind.Note, "ملاحظة ملعب النصر", _admin);
+        await service.AddNoteAsync(secondId, CrmNoteKind.Note, "ملاحظة ملعب الأبطال", _admin);
+
+        var first = await service.GetAsync(firstId);
+        var second = await service.GetAsync(secondId);
+        first.Value.Notes.Select(n => n.Text).Should().Equal("ملاحظة ملعب النصر");
+        second.Value.Notes.Select(n => n.Text).Should().Equal("ملاحظة ملعب الأبطال");
+    }
+
+    [Fact]
     public async Task ImportingTheWaitlist_AddsVenueOwnersOnce_AndSkipsPlayersAndKnownNumbersAsync()
     {
         await using var db = NewDb();

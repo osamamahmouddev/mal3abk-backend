@@ -33,6 +33,7 @@ public sealed class NotificationsPersonalData : IPersonalDataContributor
 
     public async Task EraseAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        _dbContext.CampaignReservations.RemoveRange(await _dbContext.CampaignReservations.Where(r => r.UserId == userId).ToListAsync(cancellationToken));
         _dbContext.DeviceTokens.RemoveRange(await _dbContext.DeviceTokens.Where(d => d.UserId == userId).ToListAsync(cancellationToken));
         _dbContext.Notifications.RemoveRange(await _dbContext.Notifications.Where(n => n.UserId == userId).ToListAsync(cancellationToken));
         _dbContext.Preferences.RemoveRange(await _dbContext.Preferences.Where(p => p.UserId == userId).ToListAsync(cancellationToken));

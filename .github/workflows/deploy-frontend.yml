@@ -11,6 +11,17 @@ on:
         options:
           - staging
           - production
+      target_app:
+        description: 'Frontend to publish'
+        required: true
+        default: all
+        type: choice
+        options: [all, admin, venue, landing]
+      notify_slack:
+        description: 'Send a deployment notification to Slack'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [ main, dev ]
     paths:
@@ -23,6 +34,7 @@ concurrency:
 
 jobs:
   deploy-landing:
+    if: github.event_name != 'workflow_dispatch' || inputs.target_app == 'all' || inputs.target_app == 'landing'
     name: Deploy Landing to Vercel
     runs-on: ubuntu-latest
     steps:
@@ -123,6 +135,7 @@ jobs:
           fi
 
   deploy-venue:
+    if: github.event_name != 'workflow_dispatch' || inputs.target_app == 'all' || inputs.target_app == 'venue'
     name: Deploy Venue Dashboard to Vercel
     runs-on: ubuntu-latest
     steps:
@@ -223,6 +236,7 @@ jobs:
           fi
 
   deploy-admin:
+    if: github.event_name != 'workflow_dispatch' || inputs.target_app == 'all' || inputs.target_app == 'admin'
     name: Deploy Admin Dashboard to Vercel
     runs-on: ubuntu-latest
     steps:
@@ -255,8 +269,8 @@ jobs:
           fi
 
           if [ -z "$PROJECT_ID" ]; then
-            echo "SHOULD_DEPLOY=false" >> $GITHUB_OUTPUT
-            echo "Skipping admin deployment: No project ID configured for $SELECTED_ENV."
+            echo "::error::Admin project ID is not configured for $SELECTED_ENV."
+            exit 1
           else
             echo "SHOULD_DEPLOY=true" >> $GITHUB_OUTPUT
             echo "TOKEN=$TOKEN" >> $GITHUB_OUTPUT
@@ -315,8 +329,8 @@ jobs:
           echo "$DEPLOY_OUTPUT"
           if [ $EXIT_CODE -ne 0 ]; then
             if echo "$DEPLOY_OUTPUT" | grep -q "api-deployments-free-per-day"; then
-              echo "::warning title=Vercel Free Tier Rate Limit::Vercel free tier daily limit reached."
-              exit 0
+              echo "::error::Vercel daily deployment quota reached; admin was not published."
+              exit "$EXIT_CODE"
             else
               exit $EXIT_CODE
             fi
@@ -326,7 +340,7 @@ jobs:
   notify-slack:
     name: Notify Slack of Frontend Deployments
     needs: [ deploy-landing, deploy-venue, deploy-admin ]
-    if: always()
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.notify_slack == true)
     runs-on: ubuntu-latest
     steps:
       - name: Send Slack Notification

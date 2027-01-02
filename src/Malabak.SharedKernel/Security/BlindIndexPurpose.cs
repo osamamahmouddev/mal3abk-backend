@@ -17,4 +17,5 @@ public static class BlindIndexPurpose
 
     /// <summary>Phone numbers of the platform team's CRM contacts (venue owners and leads).</summary>
     public const string CrmPhone = "crm-phone";
+
 }

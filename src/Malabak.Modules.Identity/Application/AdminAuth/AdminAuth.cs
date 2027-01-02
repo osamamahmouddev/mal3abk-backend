@@ -78,7 +78,9 @@ public sealed class AdminAuthHandlers :
         UserRole.Admin,
         UserRole.SuperAdmin,
         UserRole.SupportAgent,
-        UserRole.Finance
+        UserRole.Finance,
+        UserRole.VenueSales,
+        UserRole.Marketing
     };
 
     private static readonly Lazy<string> _dummyHash = new(() => new Infrastructure.Services.Pbkdf2PasswordHasher().Hash("dummy-password-for-timing"));

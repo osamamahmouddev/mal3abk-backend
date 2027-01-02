@@ -37,6 +37,8 @@ public sealed class Notification : Entity<Guid>
     }
 
     public Guid UserId { get; private set; }
+    public Guid? CampaignRunId { get; private set; }
+    public bool InAppVisible { get; private set; } = true;
     public string Type { get; private set; } = string.Empty;
     public NotificationCategory Category { get; private set; }
     public string DataJson { get; private set; } = "{}";
@@ -45,7 +47,7 @@ public sealed class Notification : Entity<Guid>
     public DateTime? ReadAtUtc { get; private set; }
 
     public static Notification Create(
-        Guid userId, string type, NotificationCategory category, IReadOnlyDictionary<string, string> data, string? deepLink, string dedupeKey, DateTime nowUtc)
+        Guid userId, string type, NotificationCategory category, IReadOnlyDictionary<string, string> data, string? deepLink, string dedupeKey, DateTime nowUtc, Guid? campaignRunId = null, bool inAppVisible = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(dedupeKey);
@@ -53,6 +55,8 @@ public sealed class Notification : Entity<Guid>
         {
             Id = Guid.CreateVersion7(),
             UserId = userId,
+            CampaignRunId = campaignRunId,
+            InAppVisible = inAppVisible,
             Type = type,
             Category = category,
             DataJson = JsonSerializer.Serialize(data),
@@ -115,6 +119,7 @@ public sealed class NotificationOutboxMessage
 
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
+    public Guid? CampaignRunId { get; private set; }
     public string Type { get; private set; } = string.Empty;
     public string DataJson { get; private set; } = "{}";
     public string DedupeKey { get; private set; } = string.Empty;
@@ -123,7 +128,7 @@ public sealed class NotificationOutboxMessage
     public int Attempts { get; private set; }
     public string? Error { get; private set; }
 
-    public static NotificationOutboxMessage Create(Guid userId, string type, IReadOnlyDictionary<string, string> data, string dedupeKey, DateTime nowUtc)
+    public static NotificationOutboxMessage Create(Guid userId, string type, IReadOnlyDictionary<string, string> data, string dedupeKey, DateTime nowUtc, Guid? campaignRunId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(dedupeKey);
@@ -131,6 +136,7 @@ public sealed class NotificationOutboxMessage
         {
             Id = Guid.CreateVersion7(),
             UserId = userId,
+            CampaignRunId = campaignRunId,
             Type = type,
             DataJson = JsonSerializer.Serialize(data),
             DedupeKey = dedupeKey.Length <= 200 ? dedupeKey : dedupeKey[..200],
