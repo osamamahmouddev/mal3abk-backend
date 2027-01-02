@@ -49,7 +49,7 @@ public sealed class VenueRecommendationService(
     IAuditLog audit,
     ILogger<VenueRecommendationService> _logger)
 {
-    private const string TableName = "venue_recommendations";
+    private const string _tableName = "venue_recommendations";
 
     public async Task<Result<VenueRecommendationItem>> CreateAsync(VenueRecommendationInput input, CancellationToken cancellationToken = default)
     {
@@ -159,7 +159,7 @@ public sealed class VenueRecommendationService(
         && uri.Scheme == Uri.UriSchemeHttps
         && !string.IsNullOrWhiteSpace(uri.Host);
 
-    private static FieldEncryptionContext Context(Guid id, string column) => new(TableName, column, id);
+    private static FieldEncryptionContext Context(Guid id, string column) => new(_tableName, column, id);
 
     private static VenueRecommendationItem ToItem(VenueRecommendation record, string phone, string? ownerName) =>
         new(record.Id, record.VenueName, ownerName, phone, record.LocationDescription, record.LocationUrl,

@@ -31,13 +31,13 @@ public partial class AddVenueRecommendations : Migration
                 table.PrimaryKey("PK_venue_recommendations", x => x.Id);
             });
 
-            migrationBuilder.CreateIndex(
+        migrationBuilder.CreateIndex(
             name: "IX_venue_recommendations_CreatedAtUtc",
             schema: "identity",
             table: "venue_recommendations",
             column: "CreatedAtUtc");
 
-            migrationBuilder.CreateIndex(
+        migrationBuilder.CreateIndex(
             name: "IX_venue_recommendations_Status",
             schema: "identity",
             table: "venue_recommendations",
