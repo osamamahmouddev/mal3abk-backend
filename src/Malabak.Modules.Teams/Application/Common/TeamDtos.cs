@@ -166,7 +166,8 @@ public sealed record TeamProfileDto(
     string? PendingInviteCode = null,
     string? TeamColor = null,
     bool IsFollowedByCallerTeams = false,
-    int FollowerTeamCount = 0);
+    int FollowerTeamCount = 0,
+    bool IsFollowingCallerTeams = false);
 
 public sealed record PagedList<T>(
     IReadOnlyList<T> Items,

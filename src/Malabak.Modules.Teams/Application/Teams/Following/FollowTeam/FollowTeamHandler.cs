@@ -39,12 +39,22 @@ public sealed class FollowTeamHandler : ICommandHandler<FollowTeamCommand, Resul
             return Result.Failure(TeamErrors.CannotFollowSelf);
         }
 
-        var alreadyFollowing = await _dbContext.TeamFollows
+        // Unfollow is a soft-delete. Include those rows so a later follow can
+        // restore the existing relationship instead of violating the unique
+        // source/target index with a second row.
+        var existingFollows = await _dbContext.TeamFollows
+            .IgnoreQueryFilters()
             .Where(follow => eligibleSourceTeamIds.Contains(follow.SourceTeamId) && follow.TargetTeamId == command.TargetTeamId)
-            .Select(follow => follow.SourceTeamId)
-            .ToArrayAsync(cancellationToken);
-        var newSourceTeamIds = eligibleSourceTeamIds.Except(alreadyFollowing).ToArray();
-        if (newSourceTeamIds.Length == 0)
+            .ToListAsync(cancellationToken);
+        var existingSourceTeamIds = existingFollows.Select(follow => follow.SourceTeamId).ToHashSet();
+        var deletedFollows = existingFollows.Where(follow => follow.IsDeleted).ToArray();
+        foreach (var deletedFollow in deletedFollows)
+        {
+            deletedFollow.Restore();
+        }
+
+        var newSourceTeamIds = eligibleSourceTeamIds.Where(id => !existingSourceTeamIds.Contains(id)).ToArray();
+        if (newSourceTeamIds.Length == 0 && deletedFollows.Length == 0)
         {
             return Result.Success();
         }

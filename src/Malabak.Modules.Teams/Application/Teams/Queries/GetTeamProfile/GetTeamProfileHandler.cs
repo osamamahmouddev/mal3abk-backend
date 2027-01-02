@@ -63,6 +63,7 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
             .Distinct()
             .CountAsync(cancellationToken);
         var isFollowedByCallerTeams = false;
+        var isFollowingCallerTeams = false;
         if (query.RequestingPlayerId.HasValue)
         {
             var callerTeamIds = await _dbContext.TeamMembers
@@ -75,6 +76,10 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
             isFollowedByCallerTeams = await _dbContext.TeamFollows
                 .AsNoTracking()
                 .AnyAsync(follow => callerTeamIds.Contains(follow.SourceTeamId) && follow.TargetTeamId == team.Id, cancellationToken);
+
+            isFollowingCallerTeams = await _dbContext.TeamFollows
+                .AsNoTracking()
+                .AnyAsync(follow => follow.SourceTeamId == team.Id && callerTeamIds.Contains(follow.TargetTeamId), cancellationToken);
         }
 
         return Result.Success(profile with
@@ -82,7 +87,8 @@ public sealed class GetTeamProfileHandler : IQueryHandler<GetTeamProfileQuery, R
             Roster = await profile.Roster.WithPublicProfilesAsync(_accounts, cancellationToken),
             PendingInviteCode = pendingInviteCode,
             IsFollowedByCallerTeams = isFollowedByCallerTeams,
-            FollowerTeamCount = followerTeamCount
+            FollowerTeamCount = followerTeamCount,
+            IsFollowingCallerTeams = isFollowingCallerTeams
         });
     }
 }

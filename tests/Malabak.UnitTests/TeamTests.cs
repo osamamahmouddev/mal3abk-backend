@@ -527,6 +527,25 @@ public sealed class TeamTests
     }
 
     [Fact]
+    public async Task GetTeamProfile_ReportsWhenViewedTeamFollowsCallerTeamsAsync()
+    {
+        await using var db = CreateInMemoryDb();
+        var playerId = Guid.NewGuid();
+        var callerTeam = Team.Create(Guid.NewGuid(), "Caller FC", "caller-fc", "Cairo", "Cairo", playerId, "CALL01", _clock.UtcNow).Value;
+        var viewedTeam = Team.Create(Guid.NewGuid(), "Viewed FC", "viewed-fc", "Cairo", "Cairo", Guid.NewGuid(), "VIEW01", _clock.UtcNow).Value;
+        db.Teams.AddRange(callerTeam, viewedTeam);
+        db.TeamMembers.Add(TeamMember.Create(callerTeam.Id, playerId, TeamRole.Captain, _clock.UtcNow));
+        db.TeamFollows.Add(TeamFollow.Create(viewedTeam.Id, callerTeam.Id, _clock.UtcNow).Value);
+        await db.SaveChangesAsync();
+
+        var result = await new GetTeamProfileHandler(db).HandleAsync(new GetTeamProfileQuery(viewedTeam.Id, playerId));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.IsFollowedByCallerTeams.Should().BeFalse();
+        result.Value.IsFollowingCallerTeams.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task UpdateTeamProfile_UpdatesColorWithoutTranslatingComputedSuspensionPropertyAsync()
     {
         await using var db = CreateInMemoryDb();
