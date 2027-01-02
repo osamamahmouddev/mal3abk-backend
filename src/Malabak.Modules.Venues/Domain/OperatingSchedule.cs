@@ -39,7 +39,8 @@ public sealed class OperatingSchedule : Entity<Guid>
         TimeOnly openTime,
         TimeOnly closeTime,
         int slotDurationMinutes,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        bool isActive = true)
     {
         if (slotDurationMinutes <= 0)
         {
@@ -54,7 +55,7 @@ public sealed class OperatingSchedule : Entity<Guid>
             OpenTime = openTime,
             CloseTime = closeTime,
             SlotDurationMinutes = slotDurationMinutes,
-            IsActive = true,
+            IsActive = isActive,
             CreatedAtUtc = createdAtUtc
         };
     }

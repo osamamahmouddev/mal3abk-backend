@@ -9,11 +9,12 @@ using Malabak.Modules.Identity.Infrastructure;
 using Malabak.SharedKernel;
 using Malabak.SharedKernel.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Malabak.Modules.Identity.Application.Admin;
 
 public sealed record AdminAccountDto(
-    Guid Id, string FullName, string Email, IReadOnlyList<string> Roles, string Status, bool TwoFactorEnabled, DateTime CreatedAtUtc);
+    Guid Id, string FullName, string? Email, string PhoneNumber, IReadOnlyList<string> Roles, string Status, bool TwoFactorEnabled, DateTime CreatedAtUtc);
 
 public sealed record SystemRoleDto(string Role, bool IsStaffRole, IReadOnlyList<string> Permissions);
 
@@ -22,7 +23,7 @@ public sealed record CreateAdminAccountInput(string? FullName, string? Email, st
 public static class AdminAccountErrors
 {
     public static readonly Error NotFound = Error.NotFound("AdminAccounts.NotFound", "Admin account not found.");
-    public static readonly Error Invalid = Error.Validation("AdminAccounts.Invalid", "Enter a name, a valid email and at least one staff role.");
+    public static readonly Error Invalid = Error.Validation("AdminAccounts.Invalid", "Enter a name, a valid phone number and at least one staff role.");
     public static readonly Error InvalidRoles = Error.Validation("AdminAccounts.InvalidRoles", "Only Admin, SupportAgent and Finance roles can be given here.");
     public static readonly Error EmailInUse = Error.Conflict("AdminAccounts.EmailInUse", "Another account already uses this email.");
     public static readonly Error PhoneInUse = Error.Conflict("AdminAccounts.PhoneInUse", "Another account already uses this phone number.");
@@ -35,7 +36,7 @@ public static class AdminAccountErrors
 }
 
 /// <summary>
-/// Platform staff accounts and system roles (TASK-713). New staff get no usable password: they receive a reset link and
+/// Platform staff accounts and system roles (TASK-713). New staff get no usable password: they receive a phone setup link and
 /// must enrol TOTP on first sign-in. Disabling or changing roles revokes sessions so permissions apply immediately, and the
 /// last active Admin can never be removed.
 /// </summary>
@@ -44,27 +45,30 @@ public sealed class AdminAccountService
     private readonly IdentityDbContext _dbContext;
     private readonly IPasswordHasher _hasher;
     private readonly IPhoneNumberNormalizer _phones;
-    private readonly ICommandHandler<ForgotPasswordCommand, Result> _passwordReset;
+    private readonly ISmsAlertService _phoneAlerts;
     private readonly SessionService _sessions;
     private readonly IAuditLog _audit;
     private readonly IClock _clock;
+    private readonly string _dashboardUrl;
 
     public AdminAccountService(
         IdentityDbContext dbContext,
         IPasswordHasher hasher,
         IPhoneNumberNormalizer phones,
-        ICommandHandler<ForgotPasswordCommand, Result> passwordReset,
+        ISmsAlertService phoneAlerts,
         SessionService sessions,
         IAuditLog audit,
-        IClock clock)
+        IClock clock,
+        IConfiguration configuration)
     {
         _dbContext = dbContext;
         _hasher = hasher;
         _phones = phones;
-        _passwordReset = passwordReset;
+        _phoneAlerts = phoneAlerts;
         _sessions = sessions;
         _audit = audit;
         _clock = clock;
+        _dashboardUrl = (configuration["App:VenueDashboardUrl"] ?? "https://mal3abk-app-venue.vercel.app/venue").TrimEnd('/');
     }
 
     public static IReadOnlyList<SystemRoleDto> Roles() =>
@@ -81,10 +85,20 @@ public sealed class AdminAccountService
 
     public async Task<Result<AdminAccountDto>> CreateAsync(CreateAdminAccountInput input, Guid adminId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(input.FullName) || input.FullName.Trim().Length > User.MaxNameLength
-            || !PasswordAuthSupport.TryNormalizeEmail(input.Email, out var email))
+        if (string.IsNullOrWhiteSpace(input.FullName) || input.FullName.Trim().Length > User.MaxNameLength)
         {
             return Result.Failure<AdminAccountDto>(AdminAccountErrors.Invalid);
+        }
+
+        string? email = null;
+        if (!string.IsNullOrWhiteSpace(input.Email))
+        {
+            if (!PasswordAuthSupport.TryNormalizeEmail(input.Email, out var normalizedEmail))
+            {
+                return Result.Failure<AdminAccountDto>(AdminAccountErrors.Invalid);
+            }
+
+            email = normalizedEmail;
         }
 
         var roles = NormalizeRoles(input.Roles);
@@ -93,23 +107,14 @@ public sealed class AdminAccountService
             return Result.Failure<AdminAccountDto>(AdminAccountErrors.InvalidRoles);
         }
 
-        // Staff may sign up without a phone; the column is unique and required, so a unique non-phone placeholder is used.
-        var id = Guid.CreateVersion7();
-        string phone;
-        if (string.IsNullOrWhiteSpace(input.PhoneNumber))
-        {
-            phone = id.ToString("N");
-        }
-        else if (_phones.Normalize(input.PhoneNumber) is { IsSuccess: true } normalized)
-        {
-            phone = normalized.Value;
-        }
-        else
+        if (string.IsNullOrWhiteSpace(input.PhoneNumber)
+            || _phones.Normalize(input.PhoneNumber) is not { IsSuccess: true } normalizedPhone)
         {
             return Result.Failure<AdminAccountDto>(AdminAccountErrors.Invalid);
         }
+        var phone = normalizedPhone.Value;
 
-        if (await _dbContext.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email, cancellationToken))
+        if (email is not null && await _dbContext.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email, cancellationToken))
         {
             return Result.Failure<AdminAccountDto>(AdminAccountErrors.EmailInUse);
         }
@@ -119,8 +124,9 @@ public sealed class AdminAccountService
             return Result.Failure<AdminAccountDto>(AdminAccountErrors.PhoneInUse);
         }
 
-        // Nobody knows this password: the new admin sets their own through the reset link.
+        // Nobody knows this password. The one-time setup link goes to the staff member's phone.
         var unusablePassword = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var id = Guid.CreateVersion7();
         var user = User.CreateStaff(id, email, phone, _hasher.Hash(unusablePassword), input.FullName.Trim(), roles[0], _clock.UtcNow);
         foreach (var role in roles.Skip(1))
         {
@@ -128,11 +134,14 @@ public sealed class AdminAccountService
         }
 
         _dbContext.Users.Add(user);
+        var (rawToken, tokenHash) = PasswordAuthSupport.NewActionToken();
+        _dbContext.UserActionTokens.Add(UserActionToken.Create(user.Id, UserActionTokenPurpose.PasswordReset, tokenHash, _clock.UtcNow));
         await _dbContext.SaveChangesAsync(cancellationToken);
-        await _passwordReset.HandleAsync(new ForgotPasswordCommand(email), cancellationToken);
+        await _phoneAlerts.SendSecurityAlertAsync(phone,
+            SecurityAlert.AdminAccountSetup($"{_dashboardUrl}/reset-password?token={rawToken}"), cancellationToken);
 
         await _audit.RecordAsync(new AuditEntry("admin.account.created", "User", user.Id.ToString("D"), adminId, AuditActorType.Admin,
-            After: new { user.FullName, Email = email, Roles = roles }), cancellationToken);
+            After: new { user.FullName, PhoneNumber = PhoneNumberMasker.Mask(phone), HasEmail = email is not null, Roles = roles }), cancellationToken);
         return Result.Success(ToDto(user));
     }
 
@@ -267,8 +276,18 @@ public sealed class AdminAccountService
         return _dbContext.Users.Where(u => ids.Contains(u.Id));
     }
 
-    private Task<int> ActiveAdminCountAsync(CancellationToken cancellationToken) =>
-        _dbContext.Users.CountAsync(u => u.SuspendedAtUtc == null && !u.IsDeleted && (u.Roles.Contains(UserRole.Admin) || u.Roles.Contains(UserRole.SuperAdmin)), cancellationToken);
+    private async Task<int> ActiveAdminCountAsync(CancellationToken cancellationToken)
+    {
+        // Roles is stored as JSON through a value converter. Calling Contains on the converted collection
+        // cannot be translated by EF Core for relational providers and made account disable/role changes fail.
+        // Reuse the allow-listed SQL role query, then compose the active-account filter in SQL.
+        var admins = UserQueries.WithRole(_dbContext, UserRole.Admin).Select(u => u.Id);
+        var superAdmins = UserQueries.WithRole(_dbContext, UserRole.SuperAdmin).Select(u => u.Id);
+        var adminIds = admins.Union(superAdmins);
+        return await _dbContext.Users
+            .Where(u => adminIds.Contains(u.Id) && u.SuspendedAtUtc == null && !u.IsDeleted)
+            .CountAsync(cancellationToken);
+    }
 
     private static List<string>? NormalizeRoles(IReadOnlyList<string>? roles)
     {
@@ -296,5 +315,5 @@ public sealed class AdminAccountService
     }
 
     private static AdminAccountDto ToDto(User u) =>
-        new(u.Id, u.FullName, u.Email ?? string.Empty, u.Roles.ToList(), AdminUserStatus.Of(u), u.TwoFactorEnabled, u.CreatedAtUtc);
+        new(u.Id, u.FullName, u.Email, u.PhoneNumber, u.Roles.ToList(), AdminUserStatus.Of(u), u.TwoFactorEnabled, u.CreatedAtUtc);
 }

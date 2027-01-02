@@ -16,9 +16,12 @@ public sealed class Team : Entity<Guid>
     public string? Description { get; private set; }
     public string? LogoUrl { get; private set; }
     public string? CoverUrl { get; private set; }
+    public string? TeamColor { get; private set; }
     public string City { get; private set; } = string.Empty;
     public string Governorate { get; private set; } = string.Empty;
     public string? District { get; private set; }
+    public int? MinPreferredAge { get; private set; }
+    public int? MaxPreferredAge { get; private set; }
     public Guid CaptainId { get; private set; }
     public string InviteCode { get; private set; } = string.Empty;
     public DateTime? InviteCodeExpiresAtUtc { get; private set; }
@@ -63,10 +66,13 @@ public sealed class Team : Entity<Guid>
         string? district = null,
         string? logoUrl = null,
         string? coverUrl = null,
+        int? minPreferredAge = null,
+        int? maxPreferredAge = null,
         DateTime? inviteCodeExpiresAtUtc = null,
         bool isPublic = true,
         bool isRecruiting = true,
-        bool isOpenForChallenges = true)
+        bool isOpenForChallenges = true,
+        string? teamColor = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -76,6 +82,12 @@ public sealed class Team : Entity<Guid>
         if (string.IsNullOrWhiteSpace(city) || string.IsNullOrWhiteSpace(governorate))
         {
             return Result.Failure<Team>(TeamErrors.InvalidLocation);
+        }
+
+        if (minPreferredAge is < 5 or > 100 || maxPreferredAge is < 5 or > 100
+            || (minPreferredAge.HasValue && maxPreferredAge.HasValue && minPreferredAge > maxPreferredAge))
+        {
+            return Result.Failure<Team>(TeamErrors.InvalidAgeRange);
         }
 
         if (captainId == Guid.Empty)
@@ -97,8 +109,11 @@ public sealed class Team : Entity<Guid>
             City = city.Trim(),
             Governorate = governorate.Trim(),
             District = district?.Trim(),
+            MinPreferredAge = minPreferredAge,
+            MaxPreferredAge = maxPreferredAge,
             LogoUrl = logoUrl?.Trim(),
             CoverUrl = coverUrl?.Trim(),
+            TeamColor = teamColor?.Trim().ToUpperInvariant(),
             CaptainId = captainId,
             InviteCode = inviteCode.Trim().ToUpperInvariant(),
             InviteCodeExpiresAtUtc = inviteCodeExpiresAtUtc,
@@ -144,6 +159,29 @@ public sealed class Team : Entity<Guid>
             return Result.Failure<TeamMember>(TeamErrors.InviteCodeExpired);
         }
 
+        return Join(playerId, nowUtc, activeTeamsCount, rejoinBlocked);
+    }
+
+    /// <summary>
+    /// Joins through a squad campaign link. The caller has already checked that the link is active and leads to this team;
+    /// every other joining rule is the same as for the shared invite code.
+    /// </summary>
+    /// <param name="activeTeamsCount">How many teams the player is an active member of right now (read under the player lock).</param>
+    /// <param name="rejoinBlocked">A leader removed this player and has not invited them again since.</param>
+    public Result<TeamMember> JoinFromCampaign(Guid playerId, DateTime nowUtc, int activeTeamsCount, bool rejoinBlocked)
+    {
+        if (playerId == Guid.Empty)
+        {
+            return Result.Failure<TeamMember>(TeamErrors.PlayerNotInTeam);
+        }
+
+        return IsSuspended
+            ? Result.Failure<TeamMember>(TeamErrors.Suspended)
+            : Join(playerId, nowUtc, activeTeamsCount, rejoinBlocked);
+    }
+
+    private Result<TeamMember> Join(Guid playerId, DateTime nowUtc, int activeTeamsCount, bool rejoinBlocked)
+    {
         var existingMember = _members.FirstOrDefault(m => m.PlayerId == playerId);
         if (existingMember is not null && existingMember.IsActive)
         {
@@ -339,7 +377,11 @@ public sealed class Team : Entity<Guid>
         bool isOpenForChallenges,
         Guid requestedByPlayerId,
         DateTime nowUtc,
-        bool? isPublic = null)
+        bool? isPublic = null,
+        string? slug = null,
+        string? teamColor = null,
+        bool updateLogo = true,
+        bool updateCover = true)
     {
         var caller = _members.FirstOrDefault(m => m.PlayerId == requestedByPlayerId && m.IsActive);
         if (caller is null || (caller.Role != TeamRole.Captain && caller.Role != TeamRole.ViceCaptain))
@@ -358,12 +400,26 @@ public sealed class Team : Entity<Guid>
         }
 
         Name = name.Trim();
+        if (!string.IsNullOrWhiteSpace(slug))
+        {
+            Slug = slug.Trim().ToLowerInvariant();
+        }
         Description = description?.Trim();
         City = city.Trim();
         Governorate = governorate.Trim();
         District = district?.Trim();
-        LogoUrl = logoUrl?.Trim();
-        CoverUrl = coverUrl?.Trim();
+        if (updateLogo)
+        {
+            LogoUrl = logoUrl?.Trim();
+        }
+        if (updateCover)
+        {
+            CoverUrl = coverUrl?.Trim();
+        }
+        if (teamColor is not null)
+        {
+            TeamColor = teamColor.Trim().ToUpperInvariant();
+        }
         IsRecruiting = isRecruiting;
         IsOpenForChallenges = isOpenForChallenges;
         if (isPublic.HasValue)

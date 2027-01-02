@@ -148,6 +148,7 @@ public sealed record ExploreApiQuery(
     [FromQuery] decimal? MaxPrice,
     [FromQuery] string? PitchType,
     [FromQuery] string? Surface,
+    [FromQuery] bool? Covered,
     [FromQuery] string? Facilities,
     [FromQuery] ExploreSort? Sort,
     [FromQuery] int? Page,
@@ -156,5 +157,6 @@ public sealed record ExploreApiQuery(
     public ExploreQuery ToQuery() => new(
         Lat, Lng, RadiusKm, City, Area, Date, From, To, MaxPrice, PitchType, Surface,
         Facilities?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-        Sort ?? ExploreSort.Distance, Page ?? 1, PageSize ?? 20);
+        Sort ?? ExploreSort.Distance, Page ?? 1, PageSize ?? 20,
+        IsCovered: Covered);
 }

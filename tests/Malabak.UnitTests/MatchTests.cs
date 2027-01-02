@@ -11,6 +11,7 @@ using Malabak.Modules.Matches.Application.Matches.ScheduleMatch;
 using Malabak.Modules.Matches.Domain;
 using Malabak.Modules.Matches.Domain.Events;
 using Malabak.Modules.Matches.Infrastructure;
+using Malabak.SharedKernel;
 using Malabak.SharedKernel.Contracts;
 using Malabak.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
@@ -210,7 +211,7 @@ public sealed class MatchTests
         mockCaptaincy.RegisterTeam(teamA, "Red Devils", captainA);
         mockCaptaincy.RegisterTeam(teamB, "White Knights", captainB);
 
-        var handler = new ScheduleMatchHandler(db, mockCaptaincy, mockNotifications, _clock);
+        var handler = new ScheduleMatchHandler(db, mockCaptaincy, mockNotifications, _clock, new FakeBookingMatchLinkValidator());
 
         var cmd = new ScheduleMatchCommand(
             teamA,
@@ -261,7 +262,7 @@ public sealed class MatchTests
         db.Matches.Add(existingMatch);
         await db.SaveChangesAsync();
 
-        var handler = new ScheduleMatchHandler(db, mockCaptaincy, mockNotifications, _clock);
+        var handler = new ScheduleMatchHandler(db, mockCaptaincy, mockNotifications, _clock, new FakeBookingMatchLinkValidator());
 
         // Team A tries to schedule another match overlapping the same time window (with Team C)
         var cmd = new ScheduleMatchCommand(
@@ -451,5 +452,19 @@ public sealed class MatchTests
             Published.Add(request);
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class FakeBookingMatchLinkValidator : IBookingMatchLinkValidator
+    {
+        public Task<Result<BookingMatchLinkDetails>> ValidateForMatchAsync(
+            Guid bookingId,
+            Guid playerId,
+            Guid venueId,
+            Guid pitchId,
+            DateTime startUtc,
+            DateTime endUtc,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result.Success(new BookingMatchLinkDetails(
+                bookingId, playerId, venueId, pitchId, startUtc, endUtc, "Confirmed")));
     }
 }

@@ -12,7 +12,10 @@ public sealed class MatchesDbContext : BaseDbContext, IMatchesDbContext
     public override string ModuleSchema => Schema;
 
     public DbSet<TeamChallenge> TeamChallenges => Set<TeamChallenge>();
+    public DbSet<ChallengeEvent> ChallengeEvents => Set<ChallengeEvent>();
     public DbSet<Match> Matches => Set<Match>();
+    public DbSet<InternalGame> InternalGames => Set<InternalGame>();
+    public DbSet<MatchAttendance> MatchAttendance => Set<MatchAttendance>();
     public DbSet<MatchResultAuditRecord> MatchResultAuditRecords => Set<MatchResultAuditRecord>();
 
     public MatchesDbContext(

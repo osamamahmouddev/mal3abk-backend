@@ -15,6 +15,7 @@ using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamById;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamProfile;
 using Malabak.Modules.Teams.Application.Teams.Queries.GetTeamStats;
 using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamSettings;
+using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamProfile;
 using Malabak.Modules.Teams.Domain;
 using Malabak.Modules.Teams.Domain.Events;
 using Malabak.Modules.Teams.Infrastructure;
@@ -363,6 +364,7 @@ public sealed class TeamTests
         // 7. Verify MyTeams for Player 2 and Player 3
         var myTeamsPlayer2 = await getMyTeamsHandler.HandleAsync(new GetMyTeamsQuery(player2Id));
         myTeamsPlayer2.Value.Should().ContainSingle(t => t.Id == teamId);
+        myTeamsPlayer2.Value.Single(t => t.Id == teamId).District.Should().Be("Zamalek");
 
         var myTeamsPlayer3 = await getMyTeamsHandler.HandleAsync(new GetMyTeamsQuery(player3Id));
         myTeamsPlayer3.Value.Should().BeEmpty();
@@ -522,6 +524,43 @@ public sealed class TeamTests
         profile.Stats.WinPercentage.Should().Be(50.0);
         profile.Stats.Rating.Should().Be(1650.0);
         profile.Stats.Rank.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task UpdateTeamProfile_UpdatesColorWithoutTranslatingComputedSuspensionPropertyAsync()
+    {
+        await using var db = CreateInMemoryDb();
+        var captainId = Guid.NewGuid();
+        var team = Team.Create(
+            Guid.NewGuid(),
+            "Champions FC",
+            "champions-fc",
+            "Cairo",
+            "Cairo",
+            captainId,
+            "CMP001",
+            _clock.UtcNow).Value;
+        db.Teams.Add(team);
+        await db.SaveChangesAsync();
+
+        var handler = new UpdateTeamProfileHandler(db, _clock, _slugGenerator);
+        var result = await handler.HandleAsync(new UpdateTeamProfileCommand(
+            team.Id,
+            captainId,
+            team.Name,
+            team.Description,
+            team.City,
+            team.Governorate,
+            team.District,
+            null,
+            false,
+            "#1B6E3E",
+            team.IsPublic,
+            team.IsRecruiting,
+            team.IsOpenForChallenges));
+
+        result.IsSuccess.Should().BeTrue();
+        (await db.Teams.SingleAsync(item => item.Id == team.Id)).TeamColor.Should().Be("#1B6E3E");
     }
 
     [Fact]

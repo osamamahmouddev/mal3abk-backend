@@ -24,7 +24,10 @@ public static class MediaEndpoints
             Enum.IsDefined(request.Purpose)
                 ? Results.Ok(await service.CreateUploadAsync(user.GetUserId()!.Value, request.Purpose, ct))
                 : Results.Problem(title: "Media.InvalidPurpose", statusCode: StatusCodes.Status400BadRequest))
-        .RequireAuthorization()
+        // Media uploads are shared by player/venue flows and the admin banner flow.
+        // The admin dashboard uses an admin-audience token, so the generic default
+        // policy would reject it with 401 even after a successful admin login.
+        .RequireAuthorization(MalabakAuthorization.AnySessionPolicy)
         .RequireRateLimiting(UploadRateLimitPolicy)
         .Produces<UploadTicket>().WithName("CreateMediaUpload").WithSummary("Get a single-use upload URL valid for 5 minutes");
 
@@ -51,11 +54,19 @@ public static class MediaEndpoints
             }
 
             var result = await service.UploadAsync(id, user.GetUserId()!.Value, token, buffer.ToArray(), ct);
-            return result.Success
-                ? Results.Ok(new { result.MediaId, result.Urls })
-                : Results.Problem(title: "Media.Rejected", detail: result.Error, statusCode: StatusCodes.Status400BadRequest);
+            if (result.Success)
+            {
+                return Results.Ok(new { result.MediaId, result.Urls });
+            }
+
+            if (result.Error == "invalid_or_expired_upload")
+            {
+                return Results.Problem(title: "Media.UploadExpired", statusCode: StatusCodes.Status409Conflict);
+            }
+
+            return Results.Problem(title: "Media.Rejected", detail: result.Error, statusCode: StatusCodes.Status400BadRequest);
         })
-        .RequireAuthorization()
+        .RequireAuthorization(MalabakAuthorization.AnySessionPolicy)
         .RequireRateLimiting(UploadRateLimitPolicy)
         .DisableAntiforgery()
         .WithMetadata(new RequestSizeLimitAttribute(ImageProcessor.MaxBytes + 1024))

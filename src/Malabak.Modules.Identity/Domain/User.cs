@@ -1,4 +1,5 @@
 using Malabak.SharedKernel;
+using Malabak.SharedKernel.Events;
 
 namespace Malabak.Modules.Identity.Domain;
 
@@ -17,6 +18,7 @@ public sealed class User : Entity<Guid>
     public string SecurityStamp { get; private set; } = string.Empty;
     public bool IsPhoneNumberConfirmed { get; private set; }
     public bool IsEmailConfirmed { get; private set; }
+    public bool IsMalabakMemberVerified { get; private set; }
     public bool TwoFactorEnabled { get; private set; }
     public DateTime? LastPhoneChangeAtUtc { get; private set; }
     // Profile: city/area only (never precise location), optional football info, language. Minimum data by design.
@@ -59,7 +61,8 @@ public sealed class User : Entity<Guid>
         Guid id,
         string phoneNumber,
         string fullName,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        string? squadPromoCode = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
         ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
@@ -75,19 +78,22 @@ public sealed class User : Entity<Guid>
         };
 
         user._roles.Add(UserRole.Player);
+        if (!string.IsNullOrWhiteSpace(squadPromoCode))
+        {
+            user.RaiseDomainEvent(new SquadPromoAccountRegisteredDomainEvent(id, squadPromoCode.Trim()));
+        }
         return user;
     }
 
     public static User CreateStaff(
         Guid id,
-        string email,
+        string? email,
         string phoneNumber,
         string passwordHash,
         string fullName,
         string role,
         DateTime createdAtUtc)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(email);
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
         ArgumentException.ThrowIfNullOrWhiteSpace(fullName);
         ArgumentException.ThrowIfNullOrWhiteSpace(role);
@@ -95,12 +101,12 @@ public sealed class User : Entity<Guid>
         var user = new User
         {
             Id = id,
-            Email = email.Trim().ToLowerInvariant(),
+            Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant(),
             PhoneNumber = phoneNumber.Trim(),
             PasswordHash = passwordHash,
             FullName = fullName.Trim(),
             SecurityStamp = Guid.NewGuid().ToString("N"),
-            IsEmailConfirmed = true,
+            IsEmailConfirmed = !string.IsNullOrWhiteSpace(email),
             CreatedAtUtc = createdAtUtc
         };
 
@@ -188,6 +194,17 @@ public sealed class User : Entity<Guid>
         }
 
         Language = language;
+        UpdatedAtUtc = nowUtc;
+    }
+
+    public void SetMalabakMemberVerification(bool isVerified, DateTime nowUtc)
+    {
+        if (IsMalabakMemberVerified == isVerified)
+        {
+            return;
+        }
+
+        IsMalabakMemberVerified = isVerified;
         UpdatedAtUtc = nowUtc;
     }
 

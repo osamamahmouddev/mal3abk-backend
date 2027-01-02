@@ -46,16 +46,19 @@ public static class InviteLinkEndpoints
             headers.CacheControl = "no-store";
             headers["X-Robots-Tag"] = "noindex, nofollow";
             headers["Referrer-Policy"] = "no-referrer";
-            return Results.Content(Page(normalized), "text/html; charset=utf-8");
+            return Results.Content(
+                Page(normalized, AppSchemeForHost(http.Request.Host.Host)),
+                "text/html; charset=utf-8");
         })
         .AllowAnonymous()
         .ExcludeFromDescription();
     }
 
     /// <summary>The landing page for an already validated code (letters and digits only).</summary>
-    public static string Page(string code)
+    public static string Page(string code, string appScheme = AppScheme)
     {
         var safe = WebUtility.HtmlEncode(code);
+        var safeScheme = WebUtility.HtmlEncode(appScheme);
         return $$"""
             <!doctype html>
             <html lang="ar" dir="rtl">
@@ -71,11 +74,16 @@ public static class InviteLinkEndpoints
             <h1>اتعزمت على فريق في ملعبك</h1>
             <p>افتح التطبيق وشوف الفريق قبل ما تنضم.</p>
             <div class="code">{{safe}}</div>
-            <a href="{{AppScheme}}://{{AppHost}}/join/{{safe}}">افتح في تطبيق ملعبك</a>
+            <a href="{{safeScheme}}://{{AppHost}}/join/{{safe}}">افتح في تطبيق ملعبك</a>
             <small>لو التطبيق مش عندك، نزّله وادخل الكود من "انضم بكود" في صفحة فرقي.</small>
             </main>
             </body>
             </html>
             """;
     }
+
+    private static string AppSchemeForHost(string host) =>
+        host.StartsWith("mal3abk-staging.", StringComparison.OrdinalIgnoreCase)
+            ? "malabak-staging"
+            : AppScheme;
 }

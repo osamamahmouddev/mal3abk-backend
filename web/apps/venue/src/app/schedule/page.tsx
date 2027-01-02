@@ -224,12 +224,12 @@ function VenueWeek({
         api.PUT("/api/v1/venue-manager/venues/{venueId}/schedules", {
           params: { path: { venueId } },
           body: {
-            schedules: DAY_ORDER.filter((d) => week[d].on).map((d) => ({
+            schedules: DAY_ORDER.map((d) => ({
               dayOfWeek: d as Schemas["DayOfWeek"],
               openTime: toApiTime(week[d].open),
               closeTime: toApiTime(week[d].close),
               slotDurationMinutes: week[d].slot,
-              isActive: true,
+              isActive: week[d].on,
             })),
           },
         }),

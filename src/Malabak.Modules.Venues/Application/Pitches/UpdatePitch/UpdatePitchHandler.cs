@@ -52,7 +52,8 @@ public sealed class UpdatePitchHandler : ICommandHandler<UpdatePitchCommand, Res
             command.LengthMeters,
             command.WidthMeters,
             command.Photos,
-            _clock.UtcNow);
+            _clock.UtcNow,
+            command.IsCovered);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 

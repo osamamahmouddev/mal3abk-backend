@@ -98,7 +98,7 @@ public sealed class MediaService
 
         foreach (var variant in processed.Variants)
         {
-            await _storage.PutAsync(KeyFor(asset, variant.Name, variant.ContentType), variant.Bytes, variant.ContentType, cancellationToken);
+            await _storage.PutAsync(StorageKey(asset, variant.Name), variant.Bytes, variant.ContentType, cancellationToken);
         }
 
         var large = processed.Variants[0];
@@ -111,18 +111,41 @@ public sealed class MediaService
     /// <summary>A ready asset owned by the user with the expected purpose (used before attaching it to a gallery/profile).</summary>
     public Task<MediaAsset?> FindOwnedReadyAsync(Guid mediaId, Guid userId, MediaPurpose purpose, CancellationToken cancellationToken = default) =>
         _dbContext.Assets.AsNoTracking().FirstOrDefaultAsync(
-            a => a.Id == mediaId && a.OwnerUserId == userId && a.Purpose == purpose && a.Status == MediaStatus.Ready, cancellationToken);
+            a => a.Id == mediaId && a.OwnerUserId == userId && a.Purpose == purpose && a.Status == MediaStatus.Ready &&
+                 (a.ExpiresAtUtc == null || a.ExpiresAtUtc > _clock.UtcNow), cancellationToken);
+
+    public async Task<bool> SetStoryExpirationAsync(Guid mediaId, Guid userId, DateTime expiresAtUtc, CancellationToken cancellationToken = default)
+    {
+        var asset = await _dbContext.Assets.FirstOrDefaultAsync(
+            item => item.Id == mediaId && item.OwnerUserId == userId && item.Purpose == MediaPurpose.TeamStory && item.Status == MediaStatus.Ready,
+            cancellationToken);
+        if (asset is null)
+        {
+            return false;
+        }
+
+        asset.SetExpiration(expiresAtUtc);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 
     /// <summary>Public assets for anyone; private ones only with a valid, unexpired signature.</summary>
     public async Task<MediaContent?> GetVariantAsync(Guid mediaId, string variant, string? expires, string? signature, CancellationToken cancellationToken = default)
     {
         var asset = await _dbContext.Assets.AsNoTracking().FirstOrDefaultAsync(a => a.Id == mediaId && a.Status == MediaStatus.Ready, cancellationToken);
-        if (asset is null || !VariantNames(asset).Contains(variant) || (asset.Visibility == MediaVisibility.Private && !IsValidSignature(mediaId, variant, expires, signature)))
+        if (asset is null || (asset.ExpiresAtUtc is { } expiry && expiry <= _clock.UtcNow) ||
+            !VariantNames(asset).Contains(variant) || (asset.Visibility == MediaVisibility.Private && !IsValidSignature(mediaId, variant, expires, signature)))
         {
             return null;
         }
 
         var bytes = await _storage.GetAsync(StorageKey(asset, variant), cancellationToken);
+        // Team stories uploaded before the dedicated prefix was introduced remain readable until their TTL expires.
+        if (bytes is null && asset.Purpose == MediaPurpose.TeamStory)
+        {
+            bytes = await _storage.GetAsync(KeyFor(asset, variant, asset.ContentType), cancellationToken);
+        }
+
         return bytes is null ? null : new MediaContent(bytes, asset.Visibility == MediaVisibility.Public, asset.ContentType);
     }
 
@@ -131,15 +154,20 @@ public sealed class MediaService
             ? $"{BasePath}/{asset.Id:D}/{name}"
             : SignedUrl(asset.Id, name));
 
+    public string StoryUrl(Guid mediaId, DateTime expiresAtUtc) =>
+        SignedUrl(mediaId, "large", expiresAtUtc);
+
     /// <summary>An image has its three resized variants; a PDF only has the stored original under "large".</summary>
     private static IReadOnlyList<string> VariantNames(MediaAsset asset) =>
         asset.IsPdf ? ["large"] : ImageProcessor.Variants.Select(v => v.Name).ToList();
 
     public static string PublicUrl(Guid mediaId, string variant = "large") => $"{BasePath}/{mediaId:D}/{variant}";
 
-    internal string SignedUrl(Guid mediaId, string variant)
+    internal string SignedUrl(Guid mediaId, string variant, DateTime? expiresAtUtc = null)
     {
-        var expires = new DateTimeOffset(_clock.UtcNow + PrivateUrlLifetime).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        var expires = new DateTimeOffset(expiresAtUtc ?? _clock.UtcNow + PrivateUrlLifetime)
+            .ToUnixTimeSeconds()
+            .ToString(CultureInfo.InvariantCulture);
         return $"{BasePath}/{mediaId:D}/{variant}?exp={expires}&sig={Sign(mediaId, variant, expires)}";
     }
 
@@ -163,14 +191,43 @@ public sealed class MediaService
         foreach (var name in VariantNames(asset))
         {
             await _storage.DeleteAsync(StorageKey(asset, name), cancellationToken);
+            if (asset.Purpose == MediaPurpose.TeamStory)
+            {
+                await _storage.DeleteAsync(KeyFor(asset, name, asset.ContentType), cancellationToken);
+            }
         }
 
         _dbContext.Assets.Remove(asset);
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteAsync(Guid mediaId, CancellationToken cancellationToken = default)
+    {
+        var asset = await _dbContext.Assets.FirstOrDefaultAsync(item => item.Id == mediaId, cancellationToken);
+        if (asset is not null)
+        {
+            await DeleteAsync(asset, cancellationToken);
+        }
+    }
+
+    public async Task DeleteExpiredStoryMediaAsync(CancellationToken cancellationToken = default)
+    {
+        var expiredAssets = await _dbContext.Assets
+            .Where(asset => asset.Purpose == MediaPurpose.TeamStory && asset.ExpiresAtUtc <= _clock.UtcNow)
+            .OrderBy(asset => asset.ExpiresAtUtc)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+
+        foreach (var asset in expiredAssets)
+        {
+            await DeleteAsync(asset, cancellationToken);
+        }
+    }
+
     /// <summary>The name is built from server-side values only (visibility, asset id, variant, format); the client's file name is never used.</summary>
-    internal static string StorageKey(MediaAsset asset, string variant) => KeyFor(asset, variant, asset.ContentType);
+    internal static string StorageKey(MediaAsset asset, string variant) => asset.Purpose == MediaPurpose.TeamStory
+        ? $"team-stories/{asset.Id:N}/{variant}.webp"
+        : KeyFor(asset, variant, asset.ContentType);
 
     private static string KeyFor(MediaAsset asset, string variant, string contentType) =>
         $"{asset.Visibility.ToString().ToLowerInvariant()}/{asset.Id:N}/{variant}.{(contentType == ImageProcessor.PdfContentType ? "pdf" : "webp")}";

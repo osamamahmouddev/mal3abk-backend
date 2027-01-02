@@ -16,6 +16,12 @@ public enum SecurityAlertKind
 
     /// <summary>Sent to a new venue owner's number with the link that activates the account (proves the number).</summary>
     AccountActivation,
+
+    /// <summary>Sent to a new platform staff member's phone with a single-use password setup link.</summary>
+    AdminAccountSetup,
+
+    /// <summary>Sent to the account phone for a single-use password reset.</summary>
+    PasswordReset,
 }
 
 /// <summary>
@@ -48,6 +54,8 @@ public sealed record SecurityAlert
 
     public string? ActivationLink { get; private init; }
 
+    public string? SetupLink { get; private init; }
+
     public static SecurityAlert PhoneChanged(string newPhoneNumber, string recoveryLink) =>
         new(SecurityAlertKind.PhoneChanged) { NewPhoneNumber = newPhoneNumber, RecoveryLink = recoveryLink };
 
@@ -61,6 +69,12 @@ public sealed record SecurityAlert
 
     public static SecurityAlert AccountActivation(string activationLink) =>
         new(SecurityAlertKind.AccountActivation) { ActivationLink = activationLink };
+
+    public static SecurityAlert AdminAccountSetup(string setupLink) =>
+        new(SecurityAlertKind.AdminAccountSetup) { SetupLink = setupLink };
+
+    public static SecurityAlert PasswordReset(string resetLink) =>
+        new(SecurityAlertKind.PasswordReset) { SetupLink = resetLink };
 
     public override string ToString() => $"{nameof(SecurityAlert)} {{ {nameof(Kind)} = {Kind} }}";
 }

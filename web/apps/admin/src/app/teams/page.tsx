@@ -2,6 +2,7 @@
 
 import { TrashButton } from "@/components/TrashButton";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
 import { Page, PageHeader, Pill, ReasonModal, type ReasonRequest, SearchBox, Tabs, btnDanger, btnOutline, btnPrimary, btnSmall, card, inputClass, muted } from "@/components/ui";
@@ -13,24 +14,24 @@ type Tab = "teams" | "reports" | "results";
 const PAGE_SIZE = 20;
 
 export default function TeamsModerationPage() {
-  const [tab, setTab] = useState<Tab>("reports");
+  const [tab, setTab] = useState<Tab>("teams");
   const notice = useNotice();
   return (
     <Page>
-      <PageHeader title="الفرق والمجتمع" sub="بلاغات اللعب النظيف والطعون، النتائج المتنازع عليها، وإيقاف الفرق. كل قرار بيتسجل في التدقيق." />
+      <PageHeader title="الفرق والمجتمع" sub="إدارة الفرق، بلاغات اللعب النظيف والطعون، والنتائج المتنازع عليها. كل قرار بيتسجل في التدقيق." />
       <Tabs<Tab>
         tabs={[
+          ["teams", "الفرق"],
           ["reports", "البلاغات والطعون"],
           ["results", "نتائج متنازع عليها"],
-          ["teams", "الفرق"],
         ]}
         value={tab}
         onChange={(t) => { setTab(t); notice.clear(); }}
       />
       {notice.node}
+      {tab === "teams" && <Teams notice={notice} />}
       {tab === "reports" && <Reports notice={notice} />}
       {tab === "results" && <Results notice={notice} />}
-      {tab === "teams" && <Teams notice={notice} />}
     </Page>
   );
 }
@@ -45,7 +46,7 @@ const REPORT_STATUS: [string, string][] = [
   ["5", "الطعن اترفض"],
   ["6", "الطعن اتقبل"],
 ];
-const CATEGORY: Record<number, string> = { 1: "عنف", 2: "غياب", 3: "تزوير قائمة", 4: "إساءة للحكم", 5: "سلوك غير رياضي" };
+const CATEGORY: Record<number, string> = { 1: "عنف", 2: "غياب", 3: "تزوير قائمة", 4: "إساءة للحكم", 5: "سلوك غير رياضي", 6: "عدم الالتزام باتفاق العربون" };
 const PENALTY: [string, string][] = [
   ["1", "إنذار"],
   ["2", "خصم نقاط"],
@@ -120,6 +121,7 @@ function Reports({ notice }: { notice: Notice }) {
                   <span className={`text-xs ${muted} ms-auto`}>{fmtDateTime(r.createdAtUtc)}</span>
                 </div>
                 <p className="text-sm leading-[1.7]">{r.description}</p>
+                {r.challengeId && <p className={`text-xs ${muted}`}>التحدي المرتبط: {r.challengeId} · الفريق المبلّغ: {r.reporterTeamId}</p>}
                 {r.appealReason && <p className="text-sm bg-[#F6F7FA] rounded-xl p-2">الطعن: {r.appealReason}</p>}
                 {r.adminDecisionNotes && <p className={`text-xs ${muted}`}>قرار سابق: {r.adminDecisionNotes}</p>}
                 {(r.status === 1 || r.status === 4) && open !== r.id && (
@@ -336,7 +338,15 @@ function Teams({ notice }: { notice: Notice }) {
               rows={data.items}
               rowKey={(t) => t.id}
               columns={[
-                { title: "الفريق", cell: (t) => <strong>{t.name}</strong> },
+                {
+                  title: "الفريق",
+                  cell: (t) => (
+                    <Link href={`/teams/${t.id}`} className="group inline-flex items-center gap-2 text-ink hover:text-brand-red transition-colors">
+                      <strong>{t.name}</strong>
+                      <span className="text-[11px] font-semibold text-[#8A93A3] group-hover:text-brand-red">عرض التفاصيل</span>
+                    </Link>
+                  ),
+                },
                 { title: "المدينة", cell: (t) => t.city },
                 { title: "الأعضاء", cell: (t) => num(t.members) },
                 { title: "التقييم", cell: (t) => num(t.rating) },

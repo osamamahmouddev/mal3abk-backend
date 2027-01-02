@@ -34,7 +34,8 @@ public sealed class ChatRealtimeBroadcaster : IChatRealtimeBroadcaster
                 message.IsGlobal,
                 message.TeamId,
                 message.ReplyToMessageId,
-                message.Mentions));
+                message.Mentions,
+                message.SenderIsMalabakMemberVerified));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -100,6 +101,22 @@ public sealed class ChatRealtimeBroadcaster : IChatRealtimeBroadcaster
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Failed to broadcast chat typing for user {UserId}", typing.UserId);
+        }
+    }
+
+    public async Task BroadcastRoomReadAsync(ChatRealtimeRoomRead read, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var client = read.IsGlobal
+                ? _hubContext.Clients.Group(ChatHub.GlobalGroupName)
+                : _hubContext.Clients.Group(ChatHub.RoomGroupName(read.RoomId));
+            await client.ChatRoomRead(new ChatRoomReadNotification(
+                read.RoomId, read.IsGlobal, read.TeamId, read.ReaderUserId, read.ReadAtUtc));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Failed to broadcast chat read for room {RoomId}", read.RoomId);
         }
     }
 }

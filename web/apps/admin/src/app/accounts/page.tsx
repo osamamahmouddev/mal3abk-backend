@@ -118,10 +118,10 @@ export default function AccountsPage() {
                 ),
               },
               {
-                title: "البريد الإلكتروني",
+                title: "رقم الهاتف",
                 cell: (a) => (
                   <span dir="ltr" className="font-inter text-xs text-slate-600 font-mono">
-                    {a.email}
+                    {a.phoneNumber}
                   </span>
                 ),
               },
@@ -244,7 +244,7 @@ export default function AccountsPage() {
           onClose={() => setCreating(false)}
           onDone={async () => {
             setCreating(false);
-            notice.ok("تم إنشاء الحساب بنجاح وإرسال رابط تعيين كلمة المرور إلى البريد الإلكتروني.");
+            notice.ok("تم إنشاء الحساب وإرسال رابط تعيين كلمة المرور إلى رقم واتساب.");
             await refresh();
           }}
         />
@@ -303,10 +303,10 @@ function CreateAccount({ onClose, onDone }: { onClose: () => void; onDone: () =>
   const stepUp = useStepUp();
   const notice = useNotice();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [roles, setRoles] = useState<string[]>(["SupportAgent"]);
   const create = useMutation({
-    mutationFn: () => stepUp((headers) => unwrap(api.POST("/api/v1/admin/accounts", { headers, body: { fullName: name, email, phoneNumber: null, roles } }))),
+    mutationFn: () => stepUp((headers) => unwrap(api.POST("/api/v1/admin/accounts", { headers, body: { fullName: name, email: null, phoneNumber, roles } }))),
     onSuccess: onDone,
     onError: notice.fail,
   });
@@ -317,8 +317,8 @@ function CreateAccount({ onClose, onDone }: { onClose: () => void; onDone: () =>
         <Field label="الاسم الكامل">
           <TextInput placeholder="مثال: أحمد محمود" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="البريد الإلكتروني">
-          <TextInput dir="ltr" type="email" placeholder="agent@malabak.app" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="رقم الهاتف المرتبط بواتساب">
+          <TextInput dir="ltr" type="tel" placeholder="+2010xxxxxxxx" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
         </Field>
         <RolePicker value={roles} onChange={setRoles} />
         <div className="flex gap-2 justify-end pt-2 border-t border-[#EEF2F6]">
@@ -328,7 +328,7 @@ function CreateAccount({ onClose, onDone }: { onClose: () => void; onDone: () =>
           <button
             type="button"
             className={btnPrimary}
-            disabled={!name.trim() || !email.includes("@") || roles.length === 0 || create.isPending}
+            disabled={!name.trim() || phoneNumber.trim().length < 8 || roles.length === 0 || create.isPending}
             onClick={() => create.mutate()}
           >
             {create.isPending ? "جاري الإنشاء..." : "إنشاء الحساب"}

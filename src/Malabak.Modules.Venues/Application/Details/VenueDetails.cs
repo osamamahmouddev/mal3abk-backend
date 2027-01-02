@@ -65,7 +65,8 @@ public sealed record PitchDetailsDto(
     IReadOnlyList<string> Photos,
     decimal? BaseHourlyPrice,
     string Currency,
-    IReadOnlyList<OpeningHoursDay>? CustomHours);
+    IReadOnlyList<OpeningHoursDay>? CustomHours,
+    bool IsCovered = false);
 
 public static class VenueDetailsErrors
 {
@@ -157,7 +158,8 @@ public sealed class VenueDetailsQuery
                 return new PitchDetailsDto(
                     p.Id, p.Name, PitchType(p.Capacity), p.Capacity, LocalizeSurface(p.TurfType), p.LengthMeters, p.WidthMeters,
                     p.Photos.ToList(), BaseRate(rates, p.Id), currency,
-                    hours.Count == 0 ? null : Week(hours.Where(h => !h.IsClosed).Select(h => (h.DayOfWeek, new OpeningWindow(h.OpenTime, h.CloseTime)))));
+                    hours.Count == 0 ? null : Week(hours.Where(h => !h.IsClosed).Select(h => (h.DayOfWeek, new OpeningWindow(h.OpenTime, h.CloseTime)))),
+                    p.IsCovered);
             })
             .ToList();
         return Result.Success(result);

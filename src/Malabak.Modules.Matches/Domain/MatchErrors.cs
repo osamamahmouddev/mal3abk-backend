@@ -31,6 +31,9 @@ public static class MatchErrors
     public static readonly Error BookingMismatch =
         Error.Validation("Match.BookingMismatch", "The provided booking identifier is invalid.");
 
+    public static readonly Error VenueNotBooked =
+        Error.Validation("Match.VenueNotBooked", "The pitch must be booked before a match result can be submitted.");
+
     public static readonly Error ResultAlreadySubmitted =
         Error.Conflict("Match.ResultAlreadySubmitted", "A match result has already been submitted and is pending verification or confirmed.");
 

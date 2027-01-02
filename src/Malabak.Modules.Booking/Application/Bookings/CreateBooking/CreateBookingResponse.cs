@@ -18,5 +18,8 @@ public sealed record CreateBookingResponse(
     decimal PlatformCommission = 0m,
     decimal VenueNetAmount = 0m,
     decimal OnlineDepositAmount = 0m,
-    decimal VenuePayAmount = 0m
+    decimal VenuePayAmount = 0m,
+    int HoldDurationMinutes = 15,
+    decimal SquadPromoDiscount = 0m,
+    Guid? SquadPromoTeamId = null
 );

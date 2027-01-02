@@ -85,6 +85,7 @@ public sealed class AdminAuthHandlers :
 
     private readonly IdentityDbContext _dbContext;
     private readonly IPasswordHasher _hasher;
+    private readonly IPhoneNumberNormalizer _phoneNormalizer;
     private readonly ITotpService _totp;
     private readonly IFieldCipher _cipher;
     private readonly ITokenService _tokenService;
@@ -98,6 +99,7 @@ public sealed class AdminAuthHandlers :
     public AdminAuthHandlers(
         IdentityDbContext dbContext,
         IPasswordHasher hasher,
+        IPhoneNumberNormalizer phoneNormalizer,
         ITotpService totp,
         IFieldCipher cipher,
         ITokenService tokenService,
@@ -110,6 +112,7 @@ public sealed class AdminAuthHandlers :
     {
         _dbContext = dbContext;
         _hasher = hasher;
+        _phoneNormalizer = phoneNormalizer;
         _totp = totp;
         _cipher = cipher;
         _tokenService = tokenService;
@@ -124,9 +127,15 @@ public sealed class AdminAuthHandlers :
     public async Task<Result<AdminLoginResponse>> HandleAsync(AdminLoginCommand command, CancellationToken cancellationToken = default)
     {
         var nowUtc = _clock.UtcNow;
-        var user = PasswordAuthSupport.TryNormalizeEmail(command.Email, out var email)
-            ? await _dbContext.Users.FirstOrDefaultAsync(u => u.Email == email && !u.IsDeleted, cancellationToken)
-            : null;
+        User? user = null;
+        if (PasswordAuthSupport.TryNormalizeEmail(command.Email, out var email))
+        {
+            user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Email == email && !u.IsDeleted, cancellationToken);
+        }
+        else if (_phoneNormalizer.Normalize(command.Email) is { IsSuccess: true } phone)
+        {
+            user = await _dbContext.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone.Value && !u.IsDeleted, cancellationToken);
+        }
 
         if (user?.PasswordHash is null)
         {
@@ -146,7 +155,7 @@ public sealed class AdminAuthHandlers :
         }
 
         if (_hasher.Verify(user.PasswordHash, command.Password ?? string.Empty) == PasswordVerification.Failed
-            || !user.Roles.Any(AdminRoles.Contains) || !user.IsEmailConfirmed)
+            || !user.Roles.Any(AdminRoles.Contains) || !user.IsAccountActivated)
         {
             return await FailAsync(user, nowUtc, PasswordAuthErrors.InvalidCredentials, cancellationToken);
         }

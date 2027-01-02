@@ -75,11 +75,11 @@ jobs:
           PROD_URL: "http://mal3abk.runasp.net"
 
           # Staging Credentials & Endpoints (MonsterASP site109978)
-          STAGING_FTP_HOST: ${{ secrets.MONSTERASP_STAGING_FTP_SERVER || 'site109978.siteasp.net' }}
-          STAGING_FTP_USER: ${{ secrets.MONSTERASP_STAGING_FTP_USERNAME || 'site109978' }}
-          STAGING_FTP_PASS: ${{ secrets.MONSTERASP_STAGING_FTP_PASSWORD || '5d!XiF7?=8gL' }}
-          STAGING_POSTGRES_CONNECTION: ${{ secrets.MALABAK_STAGING_POSTGRES_CONNECTION || 'Host=db81811.databaseasp.net;Port=5432;Database=db81811;Username=db81811;Password=8Mg?_5Gbx-9L;' }}
-          STAGING_REDIS_CONNECTION: ${{ secrets.MALABAK_STAGING_REDIS_CONNECTION || secrets.MALABAK_PRODUCTION_REDIS_CONNECTION }}
+          STAGING_FTP_HOST: ${{ secrets.MONSTERASP_STAGING_FTP_SERVER }}
+          STAGING_FTP_USER: ${{ secrets.MONSTERASP_STAGING_FTP_USERNAME }}
+          STAGING_FTP_PASS: ${{ secrets.MONSTERASP_STAGING_FTP_PASSWORD }}
+          STAGING_POSTGRES_CONNECTION: ${{ secrets.MALABAK_STAGING_POSTGRES_CONNECTION }}
+          STAGING_REDIS_CONNECTION: ${{ secrets.MALABAK_STAGING_REDIS_CONNECTION }}
           STAGING_URL: "http://mal3abk-staging.runasp.net"
 
           # Shared Security & Integration Settings
@@ -119,6 +119,7 @@ jobs:
               postgres_conn = os.environ.get("PROD_POSTGRES_CONNECTION")
               redis_conn = os.environ.get("PROD_REDIS_CONNECTION", "")
               target_url = os.environ.get("PROD_URL", "http://mal3abk.runasp.net").rstrip("/")
+              venue_dashboard_url = "https://mal3abk-app-venue.vercel.app/venue"
           else:
               host = os.environ.get("STAGING_FTP_HOST")
               user = os.environ.get("STAGING_FTP_USER")
@@ -126,6 +127,7 @@ jobs:
               postgres_conn = os.environ.get("STAGING_POSTGRES_CONNECTION")
               redis_conn = os.environ.get("STAGING_REDIS_CONNECTION", "")
               target_url = os.environ.get("STAGING_URL", "http://mal3abk-staging.runasp.net").rstrip("/")
+              venue_dashboard_url = "https://mal3abk-venue-staging.vercel.app/venue"
 
           if not host or not user or not ftp_auth:
               print(f"Error: Missing FTP credentials for {target_env} environment.")
@@ -150,6 +152,7 @@ jobs:
           development_settings.setdefault("Database", {})["ConnectionString"] = postgres_conn
           development_settings.setdefault("Database", {})["ResetOnStartup"] = False
           development_settings.setdefault("Database", {})["SeedOnStartup"] = True
+          development_settings.setdefault("App", {})["VenueDashboardUrl"] = venue_dashboard_url
 
           if redis_conn:
               development_settings.setdefault("ConnectionStrings", {})["Redis"] = redis_conn
@@ -410,9 +413,9 @@ jobs:
           PROD_FTP_HOST: ${{ secrets.MONSTERASP_FTP_SERVER }}
           PROD_FTP_USER: ${{ secrets.MONSTERASP_FTP_USERNAME }}
           PROD_FTP_PASS: ${{ secrets.MONSTERASP_FTP_PASSWORD }}
-          STAGING_FTP_HOST: ${{ secrets.MONSTERASP_STAGING_FTP_SERVER || 'site109978.siteasp.net' }}
-          STAGING_FTP_USER: ${{ secrets.MONSTERASP_STAGING_FTP_USERNAME || 'site109978' }}
-          STAGING_FTP_PASS: ${{ secrets.MONSTERASP_STAGING_FTP_PASSWORD || '5d!XiF7?=8gL' }}
+          STAGING_FTP_HOST: ${{ secrets.MONSTERASP_STAGING_FTP_SERVER }}
+          STAGING_FTP_USER: ${{ secrets.MONSTERASP_STAGING_FTP_USERNAME }}
+          STAGING_FTP_PASS: ${{ secrets.MONSTERASP_STAGING_FTP_PASSWORD }}
         run: |
           python3 - << 'EOF'
           import ftplib, os, pathlib

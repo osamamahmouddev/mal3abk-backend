@@ -41,7 +41,8 @@ public sealed record ExploreQuery(
     int Page = 1,
     int PageSize = 20,
     MapBounds? Bounds = null,
-    IReadOnlyCollection<Guid>? VenueIds = null);
+    IReadOnlyCollection<Guid>? VenueIds = null,
+    bool? IsCovered = null);
 
 /// <summary>Visible map area in degrees (south-west and north-east corners).</summary>
 public sealed record MapBounds(double South, double West, double North, double East);
@@ -234,7 +235,9 @@ public sealed partial class VenueExplore
         foreach (var c in candidates)
         {
             var pitches = c.Pitches
-                .Where(p => (capacity is null || p.Capacity == capacity) && (query.Surface is null || string.Equals(p.TurfType, query.Surface, StringComparison.OrdinalIgnoreCase)))
+                .Where(p => (capacity is null || p.Capacity == capacity)
+                    && (query.Surface is null || string.Equals(p.TurfType, query.Surface, StringComparison.OrdinalIgnoreCase))
+                    && (query.IsCovered is null || p.IsCovered == query.IsCovered.Value))
                 .ToList();
             double? distance = query.Latitude is { } lat && query.Longitude is { } lng && c.Latitude is { } vLat && c.Longitude is { } vLng
                 ? GeoMath.HaversineKm(lat, lng, vLat, vLng)

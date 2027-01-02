@@ -17,6 +17,8 @@ public static class DeepLinks
     public static string Venue(string venueId) => $"malabak://venue/{Uri.EscapeDataString(venueId)}";
     public static string VenueManage(string venueId) => $"malabak://venue-manager/venue/{Uri.EscapeDataString(venueId)}";
     public static string Team(string teamId) => $"malabak://team/{Uri.EscapeDataString(teamId)}";
+    public static string TeamJoin(string inviteCode) => $"malabak://join/{Uri.EscapeDataString(inviteCode)}";
+    public static string InternalGame(string gameId) => $"malabak://internal-game/{Uri.EscapeDataString(gameId)}";
     public static string Match(string matchId) => $"malabak://match/{Uri.EscapeDataString(matchId)}";
     public static string Challenge(string challengeId) => $"malabak://challenge/{Uri.EscapeDataString(challengeId)}";
     public const string SecuritySettings = "malabak://settings/security";
@@ -32,6 +34,14 @@ public static class NotificationCatalog
 {
     private static readonly IReadOnlyDictionary<string, NotificationTemplate> _templates = new Dictionary<string, NotificationTemplate>(StringComparer.Ordinal)
     {
+        [NotificationTypes.InternalGameChanged] = new(NotificationCategory.Teams,
+            "تحديث تقسيمة داخلية", "{title}: {actionAr}",
+            "Internal game update", "{title}: {actionEn}",
+            d => DeepLinks.From(d, "internalGameId", DeepLinks.InternalGame)),
+        [NotificationTypes.InternalGameReminder] = new(NotificationCategory.Teams,
+            "أكد حضورك للتقسيمة", "مهلة الرد على {title} هتنتهي قريب. أكد حضورك.",
+            "Confirm your attendance", "The RSVP deadline for {title} is approaching. Confirm your attendance.",
+            d => DeepLinks.From(d, "internalGameId", DeepLinks.InternalGame)),
         [NotificationTypes.BookingConfirmed] = new(NotificationCategory.Bookings,
             "تم تأكيد حجزك", "تم تأكيد حجزك في {venueName} يوم {date}.",
             "Booking confirmed", "Your booking at {venueName} on {date} is confirmed.",
@@ -103,6 +113,18 @@ public static class NotificationCatalog
         [NotificationTypes.TeamInvitationReceived] = new(NotificationCategory.Teams,
             "دعوة للانضمام إلى فريق", "تمت دعوتك للانضمام إلى فريق {teamName}. كود الدعوة: {inviteCode}",
             "Team invitation", "You have been invited to join {teamName}. Invite code: {inviteCode}",
+            d => DeepLinks.From(d, "inviteCode", DeepLinks.TeamJoin) ?? DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.TeamCaptaincyOffered] = new(NotificationCategory.Teams,
+            "عرض كابتنية جديد", "عرض عليك كابتن فريق {teamName} نقل الكابتنية إليك. وافق أو ارفض العرض خلال ٤٨ ساعة.",
+            "Captaincy offer", "The captain of {teamName} offered to hand captaincy to you. Accept or decline within 48 hours.",
+            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.TeamCaptaincyAccepted] = new(NotificationCategory.Teams,
+            "تم قبول نقل الكابتنية", "تم قبول نقل الكابتنية في فريق {teamName}.",
+            "Captaincy accepted", "The captaincy transfer in {teamName} was accepted.",
+            d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.TeamCaptaincyDeclined] = new(NotificationCategory.Teams,
+            "تم رفض عرض الكابتنية", "تم رفض عرض نقل الكابتنية في فريق {teamName}.",
+            "Captaincy declined", "The captaincy offer in {teamName} was declined.",
             d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.ChatMention] = new(NotificationCategory.Teams,
             "تم ذكرك في الشات", "ذكرك {senderName} في شات الفريق.",
@@ -117,8 +139,8 @@ public static class NotificationCatalog
             "New challenge", "{teamName} challenged your team!",
             d => DeepLinks.From(d, "challengeId", DeepLinks.Challenge) ?? DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.TeamChallengeAccepted] = new(NotificationCategory.Teams,
-            "تم قبول التحدي!", "وافق فريق {teamName} على التحدي وتمت جدولة المباراة يوم {matchDate}.",
-            "Challenge accepted!", "{teamName} accepted your challenge! Match is scheduled for {matchDate}.",
+            "تم قبول التحدي!", "تم قبول التحدي من فريق {teamName} ضد {opponentTeam} يوم {matchDate} لمدة {duration} دقيقة. الملعب: {venueName}. برجاء حجز الملعب قبل الموعد بساعة حتى لا يُلغى التحدي.",
+            "Challenge accepted!", "{teamName} accepted the challenge against {opponentTeam} on {matchDate} for {duration} minutes. Venue: {venueName}. Please book the venue at least one hour before kick-off or the challenge will be cancelled.",
             d => DeepLinks.From(d, "matchId", DeepLinks.Match) ?? DeepLinks.From(d, "teamId", DeepLinks.Team)),
         [NotificationTypes.TeamChallengeDeclined] = new(NotificationCategory.Teams,
             "تم رفض التحدي", "اعتذر فريق {teamName} عن قبول التحدي. السبب: {reason}",
@@ -136,6 +158,18 @@ public static class NotificationCatalog
             "تحديث تصنيف الفريق", "تم تحديث تصنيف فريقك {teamName} ليصبح {newRating} نقطة.",
             "Team ranking updated", "Your team {teamName} rating was updated to {newRating} pts.",
             d => DeepLinks.From(d, "teamId", DeepLinks.Team)),
+        [NotificationTypes.MatchBookingReminder] = new(NotificationCategory.Teams,
+            "الملعب لسه ما اتحجزش", "مباراتكم مع {opponentTeam} يوم {matchDate} والملعب لسه ما اتحجزش. احجزوه دلوقتي، وإلا هتتلغي قبل ميعادها بساعة.",
+            "Pitch not booked yet", "Your match with {opponentTeam} on {matchDate} has no booked pitch yet. Book it now or it is called off an hour before kick-off.",
+            d => DeepLinks.From(d, "matchId", DeepLinks.Match)),
+        [NotificationTypes.MatchSlotTaken] = new(NotificationCategory.Teams,
+            "الساعة مبقتش متاحة", "ساعة مباراتكم مع {opponentTeam} يوم {matchDate} اتحجزت في {venueName}. اختاروا ساعة تانية متاحة.",
+            "That hour is gone", "The hour of your match with {opponentTeam} on {matchDate} was booked at {venueName}. Pick another free hour.",
+            d => DeepLinks.From(d, "matchId", DeepLinks.Match)),
+        [NotificationTypes.MatchCancelledNotBooked] = new(NotificationCategory.Teams,
+            "المباراة اتلغت", "مباراتكم مع {opponentTeam} يوم {matchDate} اتلغت لأن الملعب ما اتحجزش قبل ميعادها بساعة.",
+            "Match called off", "Your match with {opponentTeam} on {matchDate} was called off because the pitch was not booked an hour before kick-off.",
+            d => DeepLinks.From(d, "matchId", DeepLinks.Match)),
         [NotificationTypes.MatchScheduled] = new(NotificationCategory.Teams,
             "مباراة جديدة مجدولة", "تم تحديد موعد مباراة جديدة لفريقك يوم {matchDate}.",
             "Match scheduled", "A new match has been scheduled for your team on {matchDate}.",

@@ -12,6 +12,12 @@ public interface IUpcomingBookingsReader
         IReadOnlyCollection<Guid> pitchIds, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Which of the given bookings hold their slot, including a booking completed after its match ended.</summary>
+public interface IBookingActivityReader
+{
+    Task<IReadOnlySet<Guid>> GetHoldingAsync(IReadOnlyCollection<Guid> bookingIds, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Venues-module contract to drop cached availability after a change other modules make (bookings created, holds placed
 /// or released, status changes). Call it after the change is committed.

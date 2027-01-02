@@ -28,12 +28,15 @@ public static class BookingModule
     {
         // The use cases depend on this abstraction, never on the concrete context (architecture rule)
         services.AddScoped<IBookingDbContext>(sp => sp.GetRequiredService<BookingDbContext>());
+        services.AddScoped<Malabak.SharedKernel.Contracts.ISquadPromoBookingRedemptionReader, Application.SquadPromoBookingRedemptionReader>();
 
         // Reference Generator
         services.AddScoped<IBookingReferenceGenerator, BookingReferenceGenerator>();
 
         // Cross-module contracts
-        services.AddScoped<IUpcomingBookingsReader, UpcomingBookingsReader>();
+        services.AddScoped<UpcomingBookingsReader>();
+        services.AddScoped<IUpcomingBookingsReader>(sp => sp.GetRequiredService<UpcomingBookingsReader>());
+        services.AddScoped<IBookingActivityReader>(sp => sp.GetRequiredService<UpcomingBookingsReader>());
         services.AddScoped<IPlayedBookingsReader, PlayedBookingsReader>();
         services.AddScoped<Malabak.SharedKernel.Contracts.IUserActivityProvider, Application.Admin.BookingUserActivityProvider>();
         services.AddScoped<Malabak.SharedKernel.Contracts.IVenueBookingStatsReader, Application.Admin.VenueBookingStatsReader>();
@@ -47,6 +50,7 @@ public static class BookingModule
         services.AddScoped<IBookingPaymentConfirmationContract, BookingPaymentConfirmationService>();
         services.AddScoped<IBookingPaymentDetailsProvider, BookingPaymentConfirmationService>();
         services.AddScoped<IBookingMatchReceiptProvider, BookingPaymentConfirmationService>();
+        services.AddScoped<IBookingMatchLinkValidator, BookingPaymentConfirmationService>();
 
         // Handlers
         services.AddScoped<ICommandHandler<CreateBookingCommand, Result<CreateBookingResponse>>, CreateBookingHandler>();

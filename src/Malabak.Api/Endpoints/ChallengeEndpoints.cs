@@ -4,6 +4,8 @@ using Malabak.Api.Infrastructure.Authorization;
 using Malabak.Modules.Matches.Application.Challenges.GetAllChallenges;
 using Malabak.Modules.Matches.Application.Challenges.GetChallengeById;
 using Malabak.Modules.Matches.Application.Challenges.GetTeamChallenges;
+using Malabak.Modules.Matches.Application.Challenges.GetTeamAvailability;
+using Malabak.Modules.Matches.Application.Challenges.GetChallengeHistory;
 using Malabak.Modules.Matches.Application.Challenges.LinkBooking;
 using Malabak.Modules.Matches.Application.Challenges.CancelChallenge;
 using Malabak.Modules.Matches.Application.Challenges.RespondToChallenge;
@@ -143,6 +145,18 @@ public static class ChallengeEndpoints
         .WithName("GetChallengeById")
         .WithSummary("Get match challenge details");
 
+        matches.MapGet("/{id:guid}/history", async (
+            Guid id,
+            ClaimsPrincipal user,
+            IQueryHandler<GetChallengeHistoryQuery, Result<IReadOnlyList<ChallengeEventDto>>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(new GetChallengeHistoryQuery(id, user.GetUserId()!.Value), ct);
+            return ToResult(result);
+        })
+        .WithName("GetChallengeHistory")
+        .WithSummary("Get the chronological challenge events for either participating captain");
+
         // 5. List team challenges
         var teamChallenges = app.MapGroup("/api/v{version:apiVersion}/teams/{teamId:guid}/challenges")
             .WithApiVersionSet(apiVersionSet)
@@ -163,6 +177,28 @@ public static class ChallengeEndpoints
         })
         .WithName("GetTeamChallenges")
         .WithSummary("List challenges (sent and received) for a team (Captain or ViceCaptain only)");
+
+        app.MapGet("/api/v{version:apiVersion}/teams/{teamId:guid}/availability", async (
+            Guid teamId,
+            [FromQuery] Guid callerTeamId,
+            [FromQuery] DateTime fromUtc,
+            [FromQuery] DateTime toUtc,
+            [FromQuery] int durationMinutes,
+            ClaimsPrincipal user,
+            IQueryHandler<GetTeamAvailabilityQuery, Result<TeamAvailabilityDto>> handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(
+                new GetTeamAvailabilityQuery(teamId, callerTeamId, user.GetUserId()!.Value, fromUtc, toUtc, durationMinutes),
+                ct);
+            return ToResult(result);
+        })
+        .WithApiVersionSet(apiVersionSet)
+        .MapToApiVersion(1, 0)
+        .RequireAuthorization(Permissions.TeamsParticipate)
+        .WithTags("Matches", "Challenges")
+        .WithName("GetTeamAvailability")
+        .WithSummary("Show available challenge start times for a team");
     }
 
     private static IResult ToResult<T>(Result<T> result, int successStatus = StatusCodes.Status200OK, string? locationUri = null)

@@ -10,6 +10,8 @@ public sealed record DiscoverTeamsQuery(
     string? District = null,
     double? MinRating = null,
     double? MaxRating = null,
+    int? MinAge = null,
+    int? MaxAge = null,
     bool? IsRecruiting = null,
     bool? IsOpenForChallenges = null,
     string? SortBy = null,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -72,6 +73,9 @@ type UserOption = {
 export default function ChatModerationPage() {
     const [tab, setTab] = useState<ChatTab>("messages");
     const notice = useNotice();
+    const searchParams = useSearchParams();
+    const teamId = searchParams.get("teamId") || undefined;
+    const teamName = searchParams.get("teamName") || undefined;
     return (
         <Page>
             <PageHeader
@@ -92,7 +96,7 @@ export default function ChatModerationPage() {
             />
             {notice.node}
             {tab === "reports" && <Reports notice={notice} />}
-            {tab === "messages" && <Messages notice={notice} />}
+            {tab === "messages" && <Messages notice={notice} teamId={teamId} teamName={teamName} />}
             {tab === "bans" && <Bans notice={notice} />}
         </Page>
     );
@@ -209,12 +213,12 @@ function Reports({ notice }: { notice: Notice }) {
     );
 }
 
-function Messages({ notice }: { notice: Notice }) {
+function Messages({ notice, teamId, teamName }: { notice: Notice; teamId?: string; teamName?: string }) {
     const queryClient = useQueryClient();
     const [page, setPage] = useState(1);
-    const [scope, setScope] = useState<MessageScope>("all");
+    const [scope, setScope] = useState<MessageScope>(teamId ? "teams" : "all");
     const messages = useQuery({
-        queryKey: ["chat-messages", scope, page],
+        queryKey: ["chat-messages", scope, page, teamId],
         queryFn: () =>
             unwrap<ChatPage<ChatMessage>>(
                 chatApi.GET("/api/v1/admin/chat/messages", {
@@ -222,6 +226,7 @@ function Messages({ notice }: { notice: Notice }) {
                         query: {
                             page,
                             pageSize: PAGE_SIZE,
+                            teamId,
                             isGlobal:
                                 scope === "all"
                                     ? undefined
@@ -249,6 +254,12 @@ function Messages({ notice }: { notice: Notice }) {
     });
     return (
         <div className="flex flex-col gap-3">
+            {teamId && (
+                <div className="rounded-2xl border border-[#F4D27A] bg-[#FFF8E7] px-4 py-3 text-sm flex flex-wrap items-center gap-2">
+                    <span className="font-bold">رسائل فريق: {teamName || "فريق محدد"}</span>
+                    <a href="/chat" className="ms-auto text-xs font-bold text-brand-red hover:underline">عرض كل الشات</a>
+                </div>
+            )}
             <Tabs<MessageScope>
                 tabs={[
                     ["all", "كل الرسائل"],

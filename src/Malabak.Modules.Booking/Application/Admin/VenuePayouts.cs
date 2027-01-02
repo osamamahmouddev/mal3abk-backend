@@ -20,7 +20,8 @@ public sealed record VenuePayoutBalance(
     decimal PaidOut,
     decimal Balance,
     DateTime? LastPayoutAtUtc,
-    string Currency = "EGP");
+    string Currency = "EGP",
+    decimal PlatformPromoSubsidy = 0m);
 
 public sealed record VenuePayoutItem(
     Guid Id,
@@ -43,7 +44,8 @@ public sealed record VenuePayoutBookingLine(
     decimal DepositReceived,
     decimal Commission,
     decimal Refunded,
-    decimal VenueShare);
+    decimal VenueShare,
+    decimal PlatformPromoSubsidy = 0m);
 
 public sealed record VenuePayoutStatement(
     VenuePayoutBalance Balance,
@@ -133,7 +135,7 @@ public sealed class VenuePayoutService
             .OrderByDescending(l => l.StartUtc)
             .Take(StatementBookingLimit)
             .Select(l => new VenuePayoutBookingLine(l.BookingId, l.Reference, l.Status.ToString(), l.StartUtc, l.TotalPrice,
-                l.DepositReceived, l.Commission, l.Refunded, l.VenueShare))
+                l.DepositReceived, l.Commission, l.Refunded, l.VenueShare, l.PlatformPromoSubsidy))
             .ToList();
 
         return Result.Success(new VenuePayoutStatement(balance, payouts.Select(ToItem).ToList(), bookings));
@@ -250,6 +252,7 @@ public sealed class VenuePayoutService
                 Total = b.TotalPrice.Amount,
                 Received = b.OnlinePaidAmount.Amount,
                 Commission = b.PlatformCommission.Amount,
+                PromoSubsidy = b.PlatformPromoSubsidy.Amount,
             })
             .ToListAsync(cancellationToken);
 
@@ -265,8 +268,11 @@ public sealed class VenuePayoutService
             var refunded = Math.Min(r.Received, refunds.GetValueOrDefault(r.Id));
             var kept = r.Received - refunded;
             var commission = Math.Min(r.Commission, kept);
+            // The platform funds the 15% customer discount. Subsidy follows the amount retained from this booking
+            // so the venue receives its usual share while partial payments and refunds remain proportional.
+            var promoSubsidy = r.Total <= 0 ? 0m : Math.Min(r.PromoSubsidy, kept * r.PromoSubsidy / r.Total);
             return new Line(r.Id, r.VenueId, r.BookingReference, r.Status, r.StartUtc, r.Total, r.Received, commission, refunded,
-                kept - commission);
+                kept - commission + promoSubsidy, promoSubsidy);
         }).ToList();
     }
 
@@ -274,7 +280,7 @@ public sealed class VenuePayoutService
     {
         var share = lines.Sum(l => l.VenueShare);
         return new VenuePayoutBalance(venueId, venueName, lines.Count, lines.Sum(l => l.DepositReceived), lines.Sum(l => l.Commission),
-            lines.Sum(l => l.Refunded), share, paid, share - paid, lastPayout);
+            lines.Sum(l => l.Refunded), share, paid, share - paid, lastPayout, PlatformPromoSubsidy: lines.Sum(l => l.PlatformPromoSubsidy));
     }
 
     private static VenuePayoutItem ToItem(VenuePayout p) =>
@@ -290,5 +296,6 @@ public sealed class VenuePayoutService
         decimal DepositReceived,
         decimal Commission,
         decimal Refunded,
-        decimal VenueShare);
+        decimal VenueShare,
+        decimal PlatformPromoSubsidy);
 }

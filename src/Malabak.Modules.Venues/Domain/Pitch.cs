@@ -16,6 +16,7 @@ public sealed class Pitch : Entity<Guid>
     public int Capacity { get; private set; }
     public decimal? LengthMeters { get; private set; }
     public decimal? WidthMeters { get; private set; }
+    public bool IsCovered { get; private set; }
     public bool IsActive { get; private set; }
 
     public IReadOnlyCollection<string> Photos => _photos.AsReadOnly();
@@ -33,7 +34,8 @@ public sealed class Pitch : Entity<Guid>
         decimal? lengthMeters,
         decimal? widthMeters,
         IEnumerable<string>? photos,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        bool isCovered = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(turfType);
@@ -72,6 +74,7 @@ public sealed class Pitch : Entity<Guid>
             Capacity = capacityResult.Value.PlayersPerTeam,
             LengthMeters = lengthMeters,
             WidthMeters = widthMeters,
+            IsCovered = isCovered,
             IsActive = true,
             CreatedAtUtc = createdAtUtc
         };
@@ -91,7 +94,8 @@ public sealed class Pitch : Entity<Guid>
         decimal? lengthMeters,
         decimal? widthMeters,
         IEnumerable<string>? photos,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        bool isCovered = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(turfType);
@@ -126,6 +130,7 @@ public sealed class Pitch : Entity<Guid>
         Capacity = capacityResult.Value.PlayersPerTeam;
         LengthMeters = lengthMeters;
         WidthMeters = widthMeters;
+        IsCovered = isCovered;
 
         _photos.Clear();
         if (photos != null)

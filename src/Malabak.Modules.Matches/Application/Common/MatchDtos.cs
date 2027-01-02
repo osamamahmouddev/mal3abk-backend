@@ -36,7 +36,28 @@ public sealed record MatchDto(
     string VenueBookingStatus = nameof(Domain.VenueBookingStatus.NotRequired),
     Guid? VenueBookedByTeamId = null,
     DateTime? VenueBookedAtUtc = null,
-    MatchBookingReceiptDto? BookingReceipt = null);
+    MatchBookingReceiptDto? BookingReceipt = null)
+{
+    /// <summary>Why the match was called off (None, TeamWithdrew, LateWithdrawal, NotBooked, SlotTaken).</summary>
+    public string CancellationKind { get; init; } = nameof(Domain.MatchCancellationKind.None);
+
+    public string? CancellationReason { get; init; }
+
+    public Guid? CancelledByTeamId { get; init; }
+
+    /// <summary>The pitch must be booked by then or the match is called off.</summary>
+    public DateTime BookingDeadlineUtc { get; init; }
+
+    /// <summary>Set when the hour was booked by someone else at the venue; the teams should pick another one.</summary>
+    public DateTime? SlotTakenAtUtc { get; init; }
+}
+
+/// <summary>How reliable a team is about matches it agreed to, over the last <see cref="Days"/> days.</summary>
+public sealed record TeamReliabilityDto(Guid TeamId, int Days, int Played, int Withdrawals, int LateWithdrawals, int NotBooked);
+
+public sealed record WithdrawFromMatchRequest(string? Reason);
+
+public sealed record ProposeNewMatchTimeRequest(DateTime NewStartUtc, int? DurationMinutes = null, Guid? PitchId = null);
 
 public sealed record MatchBookingReceiptDto(
     Guid BookingId,
@@ -47,6 +68,20 @@ public sealed record MatchBookingReceiptDto(
     string Currency,
     bool IsDepositPaid,
     DateTime? PaidAtUtc);
+
+public sealed record MatchAttendanceDto(
+    Guid PlayerId,
+    string PlayerName,
+    string? AvatarUrl,
+    Domain.MatchAttendanceStatus Status,
+    DateTime UpdatedAtUtc);
+
+public sealed record MatchAttendanceSummaryDto(
+    IReadOnlyList<MatchAttendanceDto> Items,
+    int GoingCount,
+    int MaybeCount,
+    int NotGoingCount,
+    Domain.MatchAttendanceStatus? MyStatus);
 
 public sealed record SubmitMatchResultRequest(
     int HomeScore,
@@ -86,6 +121,18 @@ public sealed record CancelMatchRequest(
 
 public sealed record LinkMatchBookingRequest(
     Guid BookingId);
+
+public sealed record UpdateMatchAttendanceRequest(
+    Domain.MatchAttendanceStatus Status);
+
+public sealed record ChallengeEventDto(
+    Guid Id,
+    string EventType,
+    Guid? ActorTeamId,
+    string? ActorTeamName,
+    DateTime? ProposedDateUtc,
+    string? Reason,
+    DateTime OccurredAtUtc);
 
 public sealed record ResolveMatchDisputeRequest(
     Domain.MatchDisputeResolutionAction Action,

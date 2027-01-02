@@ -45,6 +45,26 @@ public sealed class BookingQuoteTests
     }
 
     [Fact]
+    public async Task SquadPromo_IsAppliedByServerAndRecheckedWhenQuoteIsValidatedAsync()
+    {
+        await using var db = await SeedAsync();
+        var reward = new FakeSquadPromoRewardService();
+        var service = Service(db, reward);
+
+        var quote = (await service.QuoteAsync(_playerId, _pitchId, Local(19), Local(21), reward.TeamId)).Value;
+
+        quote.Total.Should().Be(680m);
+        quote.SquadPromoDiscount.Should().Be(120m);
+        quote.SquadPromoTeamId.Should().Be(reward.TeamId);
+        quote.Deposit.Should().Be(204m);
+        reward.Requests.Should().ContainSingle().Which.Should().Be((_playerId, reward.TeamId));
+
+        reward.CanRedeem = false;
+        (await service.ValidateAsync(quote.QuoteToken, _playerId, _pitchId, Local(19), Local(21))).Error
+            .Should().Be(QuoteErrors.SquadPromoUnavailable);
+    }
+
+    [Fact]
     public async Task HeldOrBlockedSlots_CannotBeQuotedAsync()
     {
         await using var db = await SeedAsync();
@@ -112,10 +132,10 @@ public sealed class BookingQuoteTests
         (await service.ValidateAsync(token, _playerId, _pitchId, Local(19), Local(21))).Error.Should().Be(QuoteErrors.SlotUnavailable);
     }
 
-    private BookingQuoteService Service(VenuesDbContext db)
+    private BookingQuoteService Service(VenuesDbContext db, ISquadPromoRewardService? squadPromoRewards = null)
     {
         var bookings = new FakeBookings(_bookings);
-        return new BookingQuoteService(db, new PricingService(db, _clock), new PitchAvailabilityChecker(db, _clock), bookings, _policies, new TestSigner(), _clock);
+        return new BookingQuoteService(db, new PricingService(db, _clock), new PitchAvailabilityChecker(db, _clock), bookings, _policies, new TestSigner(), _clock, squadPromoRewards);
     }
 
     [Fact]
@@ -187,6 +207,21 @@ public sealed class BookingQuoteTests
         public Task<IReadOnlyList<UpcomingBookingRef>> GetActiveAsync(
             IReadOnlyCollection<Guid> pitchIds, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<UpcomingBookingRef>>(items.Where(b => pitchIds.Contains(b.PitchId) && b.EndUtc > fromUtc && b.StartUtc < toUtc).ToList());
+    }
+
+    private sealed class FakeSquadPromoRewardService : ISquadPromoRewardService
+    {
+        public Guid TeamId { get; } = Guid.NewGuid();
+        public bool CanRedeem { get; set; } = true;
+        public List<(Guid PlayerId, Guid TeamId)> Requests { get; } = [];
+
+        public Task<Result<SquadPromoRewardStatus>> GetStatusAsync(Guid teamId, Guid playerId, CancellationToken cancellationToken = default)
+        {
+            Requests.Add((playerId, teamId));
+            return Task.FromResult(Result.Success(new SquadPromoRewardStatus(
+                CanRedeem ? "available" : "consumed", CanRedeem ? "reward_ready" : "reward_already_used", true,
+                true, CanRedeem, 5, 5, 4, 4, 15, DateTime.UtcNow, CanRedeem ? null : DateTime.UtcNow)));
+        }
     }
 
     private sealed class MutableClock : IClock

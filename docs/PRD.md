@@ -6,6 +6,8 @@ Malabak (ملعبك) is a comprehensive football ecosystem tailored for the Egyp
 2. **Venue Dashboard (Web, Desktop-First):** Manage pitches, configure operating hours (including overnight slots crossing midnight), set dynamic pricing rules, review payment proofs, confirm reservations, and analyze operational KPIs.
 3. **Admin Dashboard (Web):** System governance, venue verification and approval queues, subscription tier management (SaaS), audit log inspections, and dispute moderation.
 
+Venue availability is closed by default. A venue owner must explicitly activate a weekday and set its operating window before players can request bookings for that day. Inactive weekdays remain unavailable and are not represented as real bookings.
+
 ---
 
 ## 2. Core Market Specifications
@@ -24,3 +26,7 @@ Malabak (ملعبك) is a comprehensive football ecosystem tailored for the Egyp
 - **Teams & Matches:** Football squads, captaincy permissions, invitations, match challenges, bilateral result reporting, dispute handling, and ranking strategy calculation.
 - **Subscriptions:** Venue SaaS tier limits, quota verification (`IEntitlementService`), billing records.
 - **Notifications & Audit:** Outbox-driven transactional notifications (In-app + FCM), immutable audit logs.
+
+## Internal team games (first release)
+
+Team captains and vice-captains can create private internal games for active team members. Members submit their own Going/Maybe/NotGoing RSVP before the response deadline; non-responders are visible. Leaders manually allocate confirmed attendees to A, B or bench, and finalize only when both playing sides contain exactly 5, 7 or 11 players. Withdrawals or departures that leave a playing side short require finalization again; a reserve withdrawal does not invalidate complete sides. Changing the time, duration or location clears RSVPs and allocation. Management writes check the game version and active membership. Games are independent of competitive results/rankings and do not create or confirm bookings. The mobile app owns player flows, while the admin team page provides inspection and reasoned audited cancellation. Outbox notifications cover creation, rescheduling, finalization, reopening, cancellation and a reminder to unanswered active members.

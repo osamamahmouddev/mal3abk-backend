@@ -8,6 +8,7 @@ public sealed class TeamFairPlayReport : Entity<Guid>
     public Guid ReporterPlayerId { get; private set; }
     public Guid ReportedTeamId { get; private set; }
     public Guid? MatchId { get; private set; }
+    public Guid? ChallengeId { get; private set; }
     public FairPlayReportCategory Category { get; private set; }
     public string Description { get; private set; } = string.Empty;
     public string? EvidenceUrls { get; private set; }
@@ -36,7 +37,8 @@ public sealed class TeamFairPlayReport : Entity<Guid>
         string description,
         DateTime nowUtc,
         Guid? matchId = null,
-        string? evidenceUrls = null)
+        string? evidenceUrls = null,
+        Guid? challengeId = null)
     {
         if (reporterTeamId == reportedTeamId)
         {
@@ -50,6 +52,13 @@ public sealed class TeamFairPlayReport : Entity<Guid>
                 Error.Validation("FairPlay.DescriptionRequired", "A clear report description is required."));
         }
 
+        if (category == FairPlayReportCategory.DepositCommitmentBroken && !challengeId.HasValue)
+        {
+            return Result.Failure<TeamFairPlayReport>(Error.Validation(
+                "FairPlay.ChallengeRequired",
+                "A challenge is required for a deposit commitment report."));
+        }
+
         var report = new TeamFairPlayReport
         {
             Id = Guid.NewGuid(),
@@ -57,6 +66,7 @@ public sealed class TeamFairPlayReport : Entity<Guid>
             ReporterPlayerId = reporterPlayerId,
             ReportedTeamId = reportedTeamId,
             MatchId = matchId,
+            ChallengeId = challengeId,
             Category = category,
             Description = description.Trim(),
             EvidenceUrls = evidenceUrls?.Trim(),

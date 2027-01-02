@@ -61,6 +61,21 @@ public sealed class UserAccountsContract : IUserAccountsContract
             .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
     }
 
+    public async Task<IReadOnlySet<Guid>> GetVerifiedMalabakMemberIdsAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var verifiedIds = await _dbContext.Users.AsNoTracking()
+            .Where(user => userIds.Contains(user.Id) && !user.IsDeleted && user.IsMalabakMemberVerified)
+            .Select(user => user.Id)
+            .ToListAsync(cancellationToken);
+        return verifiedIds.ToHashSet();
+    }
+
     public async Task<IReadOnlyDictionary<Guid, UserAccountSummary>> GetSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
     {
         if (userIds.Count == 0)
@@ -92,6 +107,34 @@ public sealed class UserAccountsContract : IUserAccountsContract
                 u => u.Id,
                 u => new PublicUserProfileSummary(u.Id, u.FullName, u.AvatarUrl),
                 cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PublicPlayerSearchResult>> SearchPlayersAsync(
+        string query, Guid excludeUserId, int limit = 20, CancellationToken cancellationToken = default)
+    {
+        var term = query.Trim();
+        if (term.Length < 2 || term.Length > 100)
+        {
+            return [];
+        }
+
+        var normalized = term.ToLowerInvariant();
+        var safeLimit = Math.Clamp(limit, 1, 30);
+        // Roles is persisted as a JSON string for backwards compatibility. EF cannot translate
+        // IReadOnlyCollection.Contains after that value conversion, so keep the role predicate
+        // in SQL and let EF compose the privacy and search predicates on top of it.
+        var playerRolePattern = $"%\"{UserRole.Player}\"%";
+        return await _dbContext.Users
+            .FromSqlInterpolated($"SELECT * FROM \"identity\".\"users\" WHERE \"Roles\" LIKE {playerRolePattern}")
+            .AsNoTracking()
+            .Where(u => u.Id != excludeUserId
+                && !u.IsDeleted
+                && u.OnboardingCompletedAtUtc != null
+                && u.FullName.ToLower().Contains(normalized))
+            .OrderBy(u => u.FullName)
+            .Take(safeLimit)
+            .Select(u => new PublicPlayerSearchResult(u.Id, u.FullName, u.AvatarUrl, u.City))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)

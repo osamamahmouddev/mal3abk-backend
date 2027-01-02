@@ -62,7 +62,8 @@ public sealed class UpdateVenueSchedulesHandler : ICommandHandler<UpdateVenueSch
                     openTime: item.OpenTime,
                     closeTime: item.CloseTime,
                     slotDurationMinutes: item.SlotDurationMinutes,
-                    createdAtUtc: nowUtc);
+                    createdAtUtc: nowUtc,
+                    isActive: item.IsActive);
 
                 _dbContext.OperatingSchedules.Add(newSchedule);
                 updatedSchedules.Add(newSchedule);

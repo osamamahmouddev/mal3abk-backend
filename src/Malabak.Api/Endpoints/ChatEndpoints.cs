@@ -31,6 +31,13 @@ public static class ChatEndpoints
             .WithName("GetGlobalChatMessages")
             .WithSummary("Get retained messages from the global chat");
 
+        v1.MapGet("/chat/global/permissions", async (
+            ClaimsPrincipal user,
+            ChatService service,
+            CancellationToken ct) => Results.Ok(await service.GetGlobalPermissionsAsync(user.GetUserId()!.Value, ct)))
+            .WithName("GetGlobalChatPermissions")
+            .WithSummary("Get the current user's global chat link-sharing permission");
+
         v1.MapPost("/chat/global/messages", async (
             ClaimsPrincipal user,
             [FromBody] SendChatMessageRequest request,
@@ -76,6 +83,71 @@ public static class ChatEndpoints
             .RequireDistributedRateLimiting("chat-message", permitLimit: 20, windowSeconds: 60)
             .WithName("SendTeamChatMessage")
             .WithSummary("Send a text message to a team chat");
+
+        v1.MapGet("/teams/{teamId:guid}/chat-with/{otherTeamId:guid}", async (
+            Guid teamId,
+            Guid otherTeamId,
+            ClaimsPrincipal user,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.GetTeamDirectRoomAsync(teamId, otherTeamId, user.GetUserId()!.Value, ct)))
+            .RequireAuthorization(Permissions.TeamsParticipate)
+            .WithName("GetTeamDirectChatRoom")
+            .WithSummary("Open the private captain chat between two teams");
+
+        v1.MapGet("/teams/{teamId:guid}/chat-with/{otherTeamId:guid}/messages", async (
+            Guid teamId,
+            Guid otherTeamId,
+            ClaimsPrincipal user,
+            [FromQuery] DateTime? beforeUtc,
+            [FromQuery] Guid? beforeId,
+            [FromQuery] int? pageSize,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.GetTeamDirectMessagesAsync(
+                teamId,
+                otherTeamId,
+                user.GetUserId()!.Value,
+                beforeUtc,
+                beforeId,
+                pageSize ?? 30,
+                ct)))
+            .RequireAuthorization(Permissions.TeamsParticipate)
+            .WithName("GetTeamDirectChatMessages")
+            .WithSummary("Get retained messages from a private team-to-team chat");
+
+        v1.MapPost("/teams/{teamId:guid}/chat-with/{otherTeamId:guid}/messages", async (
+            Guid teamId,
+            Guid otherTeamId,
+            ClaimsPrincipal user,
+            [FromBody] SendChatMessageRequest request,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.SendTeamDirectMessageAsync(
+                teamId,
+                otherTeamId,
+                user.GetUserId()!.Value,
+                request,
+                ct), StatusCodes.Status201Created))
+            .RequireAuthorization(Permissions.TeamsParticipate)
+            .RequireDistributedRateLimiting("chat-message", permitLimit: 20, windowSeconds: 60)
+            .WithName("SendTeamDirectChatMessage")
+            .WithSummary("Send a message to a private team-to-team chat");
+
+        v1.MapPost("/teams/{teamId:guid}/chat-with/{otherTeamId:guid}/read", async (
+            Guid teamId,
+            Guid otherTeamId,
+            ClaimsPrincipal user,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.MarkTeamDirectReadAsync(
+                teamId,
+                otherTeamId,
+                user.GetUserId()!.Value,
+                ct), StatusCodes.Status204NoContent))
+            .RequireAuthorization(Permissions.TeamsParticipate)
+            .WithName("MarkTeamDirectChatRead")
+            .WithSummary("Mark a private team-to-team chat as read");
 
         v1.MapGet("/teams/{teamId:guid}/chat/mute", async (Guid teamId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
             ToResult(await service.GetTeamMuteAsync(teamId, user.GetUserId()!.Value, ct)))
@@ -128,6 +200,15 @@ public static class ChatEndpoints
             ToResult(await service.ClearReactionAsync(messageId, user.GetUserId()!.Value, ct), StatusCodes.Status200OK))
             .RequireDistributedRateLimiting("chat-message", permitLimit: 40, windowSeconds: 60)
             .WithName("ClearChatMessageReaction");
+
+        v1.MapGet("/chat/messages/{messageId:guid}/readers", async (
+            Guid messageId,
+            ClaimsPrincipal user,
+            ChatService service,
+            CancellationToken ct) =>
+            ToResult(await service.GetMessageReadersAsync(messageId, user.GetUserId()!.Value, ct)))
+            .WithName("GetChatMessageReaders")
+            .WithSummary("Get players who have seen a retained chat message");
 
         v1.MapPost("/chat/global/read", async (ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
             ToResult(await service.MarkGlobalReadAsync(user.GetUserId()!.Value, ct), StatusCodes.Status204NoContent))
@@ -232,6 +313,9 @@ public static class ChatEndpoints
     private static IResult ToResult(Result<ChatMessagePageDto> result) =>
         result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
 
+    private static IResult ToResult(Result<ChatDirectRoomDto> result) =>
+        result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
+
     private static IResult ToResult(Result<ChatMessageDto> result, int successStatus) =>
         result.IsSuccess
             ? Results.Json(result.Value, statusCode: successStatus)
@@ -244,6 +328,9 @@ public static class ChatEndpoints
         result.IsSuccess ? Results.Json(result.Value, statusCode: successStatus) : Problem(result.Error);
 
     private static IResult ToResult(Result<ChatUnreadSummaryDto> result) =>
+        result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
+
+    private static IResult ToResult(Result<ChatMessageReadersDto> result) =>
         result.IsSuccess ? Results.Ok(result.Value) : Problem(result.Error);
 
     private static IResult ToResult(Result result, int successStatus)

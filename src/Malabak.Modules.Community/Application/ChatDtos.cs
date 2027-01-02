@@ -11,7 +11,13 @@ public sealed record ChatMessageDto(
     IReadOnlyList<ChatMentionDto> Mentions,
     IReadOnlyList<ChatReactionCountDto>? Reactions = null,
     string? SenderName = null,
-    bool IsMine = false);
+    bool IsMine = false,
+    int SeenCount = 0,
+    bool SenderIsMalabakMemberVerified = false);
+
+public sealed record ChatMessageReaderDto(Guid UserId, string DisplayName, DateTime SeenAtUtc);
+
+public sealed record ChatMessageReadersDto(Guid MessageId, int TotalCount, IReadOnlyList<ChatMessageReaderDto> Readers);
 
 public sealed record ChatMentionDto(Guid TargetId, string Type);
 
@@ -27,13 +33,21 @@ public sealed record SendChatMessageRequest(
     IReadOnlyList<Guid>? MentionedTeamIds = null);
 
 public sealed record ChatMuteDto(bool IsMuted, DateTime? MutedUntilUtc);
+public sealed record GlobalChatPermissionsDto(bool CanSendLinks);
 public sealed record SetChatMuteRequest(DateTime? MutedUntilUtc);
 
 public sealed record SetChatReactionRequest(string Reaction);
 public sealed record ChatReactionCountDto(string Reaction, int Count, bool ReactedByMe);
 public sealed record ChatMessageReactionsDto(Guid MessageId, IReadOnlyList<ChatReactionCountDto> Items);
-public sealed record ChatUnreadRoomDto(Guid RoomId, Guid? TeamId, bool IsGlobal, int UnreadCount, int MentionCount);
+public sealed record ChatUnreadRoomDto(Guid RoomId, Guid? TeamId, bool IsGlobal, int UnreadCount, int MentionCount, Guid? OtherTeamId = null);
 public sealed record ChatUnreadSummaryDto(int TotalUnread, int TotalMentions, IReadOnlyList<ChatUnreadRoomDto> Rooms);
+
+public sealed record ChatDirectRoomDto(
+    Guid RoomId,
+    Guid TeamId,
+    string TeamName,
+    Guid OtherTeamId,
+    string OtherTeamName);
 
 public sealed record ReportChatMessageRequest(string Reason);
 
@@ -46,7 +60,8 @@ public sealed record AdminChatMessageDto(
     string Status,
     string? SenderName = null,
     bool IsGlobal = false,
-    string? TeamName = null);
+    string? TeamName = null,
+    string? OtherTeamName = null);
 
 public sealed record AdminChatMessagePageDto(
     IReadOnlyList<AdminChatMessageDto> Items,

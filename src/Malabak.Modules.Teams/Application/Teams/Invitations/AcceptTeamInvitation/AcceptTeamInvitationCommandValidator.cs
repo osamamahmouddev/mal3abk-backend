@@ -1,4 +1,6 @@
 using FluentValidation;
+using Malabak.Modules.Teams.Application.Common;
+using Malabak.Modules.Teams.Application.SquadPromo;
 
 namespace Malabak.Modules.Teams.Application.Teams.Invitations.AcceptTeamInvitation;
 
@@ -13,7 +15,7 @@ public sealed class AcceptTeamInvitationCommandValidator : AbstractValidator<Acc
         RuleFor(x => x.InviteCode)
             .NotEmpty()
             .WithMessage("Invite code is required.")
-            .Length(6)
-            .WithMessage("Invite code must be exactly 6 characters.");
+            .Must(code => code?.Trim().Length is TeamInviteCodes.Length or SquadPromoInviteCode.Length)
+            .WithMessage("Invite code must be a team code or a squad campaign code.");
     }
 }

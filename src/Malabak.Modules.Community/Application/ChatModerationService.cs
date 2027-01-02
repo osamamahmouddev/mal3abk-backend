@@ -27,7 +27,7 @@ public static class ChatModerationService
         }
 
         var compact = normalized.Replace(" ", string.Empty, StringComparison.Ordinal);
-        if (ContainsLink(normalized) || _prohibitedTokens.Any(compact.Contains))
+        if (_prohibitedTokens.Any(compact.Contains))
         {
             return Result.Failure<string>(ChatErrors.MessageRejected);
         }
@@ -57,9 +57,4 @@ public static class ChatModerationService
         return Regex.Replace(builder.ToString().Trim(), @"\s+", " ");
     }
 
-    private static bool ContainsLink(string body) =>
-        body.Contains("http://", StringComparison.OrdinalIgnoreCase)
-        || body.Contains("https://", StringComparison.OrdinalIgnoreCase)
-        || body.Contains("www.", StringComparison.OrdinalIgnoreCase)
-        || body.Contains("t.me/", StringComparison.OrdinalIgnoreCase);
 }

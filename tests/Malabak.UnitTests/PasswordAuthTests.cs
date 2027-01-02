@@ -155,6 +155,22 @@ public sealed class PasswordAuthTests
     }
 
     [Fact]
+    public async Task Register_ArabicName_NewNumberSucceeds_ButExistingNumberFailsAsync()
+    {
+        await using var db = NewDb();
+        var accounts = Accounts(db);
+
+        var first = await accounts.HandleAsync(new RegisterVenueOwnerCommand(
+            "first.owner@example.com", "01001112222", "مالك ملعب تجريبي", _password));
+        first.IsSuccess.Should().BeTrue();
+
+        var second = await accounts.HandleAsync(new RegisterVenueOwnerCommand(
+            "another.owner@example.com", "01001112222", "مالك ملعب تجريبي", _password));
+        second.Error.Code.Should().Be("Identity.RegistrationFailed");
+        (await db.Users.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
     public async Task Login_UnknownEmailAndWrongPassword_SameGenericErrorAsync()
     {
         await using var db = NewDb();
@@ -241,6 +257,29 @@ public sealed class PasswordAuthTests
 
         (await db.Users.SingleAsync()).IsEmailConfirmed.Should().BeTrue();
         (await Login(db).HandleAsync(LoginCmd() with { Password = fresh })).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ForgotPassword_ByPhone_SendsWhatsAppResetLink_AndConfirmsPhoneOnUseAsync()
+    {
+        await using var db = NewDb();
+        var user = User.CreateStaff(Guid.NewGuid(), null, "+201001112299", _hasher.Hash(_password), "Phone Staff", UserRole.Admin, _clock.UtcNow);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var accounts = Accounts(db);
+
+        (await accounts.HandleAsync(new ForgotPasswordCommand(null, user.PhoneNumber))).IsSuccess.Should().BeTrue();
+        _phone.Sent.Should().ContainSingle(m => m.Phone == user.PhoneNumber && m.Alert.Kind == SecurityAlertKind.PasswordReset);
+        _mailbox.Sent.Should().BeEmpty();
+
+        var link = _phone.Sent.Single().Alert.SetupLink!;
+        var token = link[(link.IndexOf("token=", StringComparison.Ordinal) + "token=".Length)..];
+        const string freshPassword = "a fresh staff password phrase";
+        (await accounts.HandleAsync(new ResetPasswordCommand(token, freshPassword))).IsSuccess.Should().BeTrue();
+
+        var saved = await db.Users.SingleAsync(u => u.Id == user.Id);
+        saved.IsPhoneNumberConfirmed.Should().BeTrue();
+        _hasher.Verify(saved.PasswordHash!, freshPassword).Should().Be(PasswordVerification.Success);
     }
 
     [Fact]

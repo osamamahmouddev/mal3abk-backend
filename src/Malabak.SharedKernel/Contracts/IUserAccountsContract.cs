@@ -12,6 +12,10 @@ public interface IUserAccountsContract
     /// <summary>Display names for the given users (deleted or unknown users are left out), e.g. for a venue's staff list.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetFullNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
 
+    /// <summary>Returns only active accounts explicitly verified by platform administrators as Mal3abk members.</summary>
+    Task<IReadOnlySet<Guid>> GetVerifiedMalabakMemberIdsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
+
     /// <summary>Basic account summaries (name, phone, email) for the given users.</summary>
     Task<IReadOnlyDictionary<Guid, UserAccountSummary>> GetSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, UserAccountSummary>>(new Dictionary<Guid, UserAccountSummary>());
@@ -21,6 +25,11 @@ public interface IUserAccountsContract
         IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, PublicUserProfileSummary>>(
             new Dictionary<Guid, PublicUserProfileSummary>());
+
+    /// <summary>Privacy-safe name/avatar search used when a captain invites an existing player.</summary>
+    Task<IReadOnlyList<PublicPlayerSearchResult>> SearchPlayersAsync(
+        string query, Guid excludeUserId, int limit = 20, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<PublicPlayerSearchResult>>([]);
 
     /// <summary>Verified E.164 phone numbers for explicitly selected transactional recipients.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetVerifiedPhonesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
@@ -50,3 +59,5 @@ public sealed record InvitedStaffAccount(
 public sealed record UserAccountSummary(Guid Id, string FullName, string? MaskedPhone, string? Email);
 
 public sealed record PublicUserProfileSummary(Guid Id, string FullName, string? AvatarUrl);
+
+public sealed record PublicPlayerSearchResult(Guid Id, string FullName, string? AvatarUrl, string? City);

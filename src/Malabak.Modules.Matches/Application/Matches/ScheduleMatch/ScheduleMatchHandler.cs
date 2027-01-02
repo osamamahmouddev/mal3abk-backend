@@ -12,17 +12,20 @@ public sealed class ScheduleMatchHandler : ICommandHandler<ScheduleMatchCommand,
     private readonly ITeamCaptaincyChecker _captaincyChecker;
     private readonly INotificationPublisher _notificationPublisher;
     private readonly IClock _clock;
+    private readonly IBookingMatchLinkValidator _bookingValidator;
 
     public ScheduleMatchHandler(
         IMatchesDbContext dbContext,
         ITeamCaptaincyChecker captaincyChecker,
         INotificationPublisher notificationPublisher,
-        IClock clock)
+        IClock clock,
+        IBookingMatchLinkValidator bookingValidator)
     {
         _dbContext = dbContext;
         _captaincyChecker = captaincyChecker;
         _notificationPublisher = notificationPublisher;
         _clock = clock;
+        _bookingValidator = bookingValidator;
     }
 
     public async Task<Result<MatchDto>> HandleAsync(ScheduleMatchCommand command, CancellationToken cancellationToken = default)
@@ -55,6 +58,29 @@ public sealed class ScheduleMatchHandler : ICommandHandler<ScheduleMatchCommand,
         if (hasConflict)
         {
             return Result.Failure<MatchDto>(MatchErrors.ScheduleConflict);
+        }
+
+        if (command.BookingId is { } bookingId)
+        {
+            if (command.VenueId is not { } venueId || command.PitchId is not { } pitchId)
+            {
+                return Result.Failure<MatchDto>(Error.Validation(
+                    "Match.InvalidBooking",
+                    "A booking requires a venue and pitch."));
+            }
+
+            var booking = await _bookingValidator.ValidateForMatchAsync(
+                bookingId,
+                command.CallerPlayerId,
+                venueId,
+                pitchId,
+                proposedStart,
+                proposedEnd,
+                cancellationToken);
+            if (booking.IsFailure)
+            {
+                return Result.Failure<MatchDto>(booking.Error);
+            }
         }
 
         var matchResult = Match.Schedule(

@@ -68,7 +68,8 @@ public sealed class CreatePitchHandler : ICommandHandler<CreatePitchCommand, Res
             lengthMeters: command.LengthMeters,
             widthMeters: command.WidthMeters,
             photos: command.Photos,
-            createdAtUtc: _clock.UtcNow);
+            createdAtUtc: _clock.UtcNow,
+            isCovered: command.IsCovered);
 
         _pitchRepository.Add(pitch);
         venue.AddPitch(pitch);

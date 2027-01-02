@@ -235,6 +235,7 @@ builder.Services.AddDbContext<MediaDbContext>(options =>
         npgsql.MigrationsHistoryTable("__EFMigrationsHistory", MediaDbContext.Schema)));
 builder.Services.AddMediaStorage(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<MediaService>();
+builder.Services.AddHostedService<ExpiredTeamStoryMediaCleanupService>();
 builder.Services.AddScoped<Malabak.Modules.Booking.Application.Abstractions.IProofFileStore, MediaProofFileStore>();
 builder.Services.AddScoped<Malabak.SharedKernel.Contracts.IPersonalDataContributor, MediaPersonalData>();
 
@@ -372,6 +373,8 @@ else
 
 builder.Services.AddNotificationsModule(fcmOptions);
 builder.Services.AddHostedService<NotificationDispatchService>();
+builder.Services.AddHostedService<Malabak.Api.Infrastructure.MatchBookingWatchService>();
+builder.Services.AddHostedService<Malabak.Api.Infrastructure.InternalGameReminderService>();
 
 var app = builder.Build();
 
@@ -642,10 +645,12 @@ app.MapRealtimeEndpoints(apiVersionSet);
 app.MapBookingEndpoints(apiVersionSet);
 app.MapPaymentEndpoints(apiVersionSet);
 app.MapTeamEndpoints(apiVersionSet);
+app.MapSquadPromoEndpoints(apiVersionSet);
 app.MapChatEndpoints(apiVersionSet);
 app.MapInviteLinkEndpoints();
 app.MapChallengeEndpoints(apiVersionSet);
 app.MapMatchEndpoints(apiVersionSet);
+app.MapInternalGameEndpoints(apiVersionSet);
 app.MapWaitlistEndpoints(apiVersionSet);
 
 // WebSockets only (SECURITY.md): long polling and server-sent events would validate the single-use ticket on every request.

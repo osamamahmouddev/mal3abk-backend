@@ -2,6 +2,7 @@ using FluentAssertions;
 using Malabak.Api.Endpoints;
 using Malabak.Modules.Identity.Application.Admin;
 using Malabak.Modules.Identity.Application.Authorization;
+using Malabak.Modules.Identity.Application.Common;
 using Malabak.Modules.Identity.Application.PasswordAuth;
 using Malabak.Modules.Identity.Domain;
 using Malabak.Modules.Identity.Infrastructure;
@@ -10,6 +11,7 @@ using Malabak.SharedKernel;
 using Malabak.SharedKernel.Authorization;
 using Malabak.SharedKernel.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Malabak.UnitTests;
@@ -20,7 +22,7 @@ public sealed class AdminUserTests
 
     private readonly Clock _clock = new();
     private readonly AuditRecorder _audit = new();
-    private readonly ResetRecorder _reset = new();
+    private readonly SmsRecorder _sms = new();
 
     [Fact]
     public async Task Search_FiltersByTextRoleAndStatus_AndMasksPhonesAsync()
@@ -107,6 +109,39 @@ public sealed class AdminUserTests
     }
 
     [Fact]
+    public async Task VerifyMalabakMember_RequiresReason_AndAuditsAdminDecisionAsync()
+    {
+        await using var db = NewDb();
+        var player = Player(db, "Ahmed", "+201012345678");
+        await db.SaveChangesAsync();
+        var admin = Guid.NewGuid();
+        var service = Users(db);
+
+        (await service.SetMalabakMemberVerificationAsync(player.Id, true, " ", admin)).Error
+            .Should().Be(AdminUserErrors.ReasonRequired);
+
+        var detail = (await service.SetMalabakMemberVerificationAsync(player.Id, true, "Official team member", admin)).Value;
+
+        detail.IsMalabakMemberVerified.Should().BeTrue();
+        _audit.Entries.Should().ContainSingle(entry =>
+            entry.Action == "admin.user.malabak_member_verification_changed"
+            && entry.ActorId == admin
+            && entry.Reason == "Official team member");
+
+        (await service.SetMalabakMemberVerificationAsync(player.Id, false, "No longer with Mal3abk", admin)).Value
+            .IsMalabakMemberVerified.Should().BeFalse();
+    }
+
+    [Fact]
+    public void OnlySuperAdmin_CanGrantMalabakMemberVerificationPermission()
+    {
+        RolePermissions.For([UserRole.SuperAdmin])
+            .Should().Contain(Permissions.AdminMalabakMemberVerificationManage);
+        RolePermissions.For([UserRole.Admin])
+            .Should().NotContain(Permissions.AdminMalabakMemberVerificationManage);
+    }
+
+    [Fact]
     public async Task CreatingStaff_GivesNoUsablePassword_SendsAResetLink_AndRejectsNonStaffRolesAsync()
     {
         await using var db = NewDb();
@@ -114,19 +149,24 @@ public sealed class AdminUserTests
         await db.SaveChangesAsync();
         var service = Accounts(db);
 
-        (await service.CreateAsync(new CreateAdminAccountInput("Eve", "eve@example.com", null, [UserRole.VenueOwner]), root.Id)).Error
+        (await service.CreateAsync(new CreateAdminAccountInput("Eve", "eve@example.com", "+201012340001", [UserRole.VenueOwner]), root.Id)).Error
             .Should().Be(AdminAccountErrors.InvalidRoles);
-        (await service.CreateAsync(new CreateAdminAccountInput("Dup", "ROOT@example.com", null, [UserRole.Finance]), root.Id)).Error
+        (await service.CreateAsync(new CreateAdminAccountInput("Dup", "ROOT@example.com", "+201012340002", [UserRole.Finance]), root.Id)).Error
             .Should().Be(AdminAccountErrors.EmailInUse);
 
-        var created = (await service.CreateAsync(new CreateAdminAccountInput("Sara", "Sara@Example.com", null, ["supportagent", "Finance"]), root.Id)).Value;
+        var created = (await service.CreateAsync(new CreateAdminAccountInput("Sara", null, "+201012340003", ["supportagent", "Finance"]), root.Id)).Value;
 
-        created.Email.Should().Be("sara@example.com");
+        created.Email.Should().BeNull();
+        created.PhoneNumber.Should().Be("+201012340003");
         created.Roles.Should().BeEquivalentTo(UserRole.SupportAgent, UserRole.Finance);
         created.TwoFactorEnabled.Should().BeFalse();
-        _reset.Emails.Should().ContainSingle("sara@example.com");
+        _sms.Messages.Should().ContainSingle(m => m.PhoneNumber == "+201012340003" && m.Alert.Kind == SecurityAlertKind.AdminAccountSetup);
+        _sms.Messages.Single().Alert.SetupLink.Should()
+            .StartWith("https://mal3abk-app-venue.vercel.app/venue/reset-password?token=");
+        (await db.Users.SingleAsync(u => u.Id == created.Id)).IsPhoneNumberConfirmed.Should().BeFalse();
+        (await db.UserActionTokens.SingleAsync(t => t.UserId == created.Id)).Purpose.Should().Be(UserActionTokenPurpose.PasswordReset);
         _audit.Entries.Should().Contain(e => e.Action == "admin.account.created");
-        (await service.ListAsync()).Select(a => a.Email).Should().BeEquivalentTo("root@example.com", "sara@example.com");
+        (await service.ListAsync()).Select(a => a.FullName).Should().BeEquivalentTo("Root", "Sara");
     }
 
     [Fact]
@@ -186,7 +226,8 @@ public sealed class AdminUserTests
     private AdminUserService Users(IdentityDbContext db) => new(db, TestSessions.Create(db, _clock), _audit, _clock);
 
     private AdminAccountService Accounts(IdentityDbContext db) =>
-        new(db, new Pbkdf2PasswordHasher(), new PhoneNumberNormalizer(), _reset, TestSessions.Create(db, _clock), _audit, _clock);
+        new(db, new Pbkdf2PasswordHasher(), new PhoneNumberNormalizer(), _sms, TestSessions.Create(db, _clock), _audit, _clock,
+            new ConfigurationBuilder().Build());
 
     private static User Player(IdentityDbContext db, string name, string phone)
     {
@@ -216,14 +257,14 @@ public sealed class AdminUserTests
         }
     }
 
-    private sealed class ResetRecorder : ICommandHandler<ForgotPasswordCommand, Result>
+    private sealed class SmsRecorder : ISmsAlertService
     {
-        public List<string> Emails { get; } = [];
+        public List<(string PhoneNumber, SecurityAlert Alert)> Messages { get; } = [];
 
-        public Task<Result> HandleAsync(ForgotPasswordCommand command, CancellationToken cancellationToken = default)
+        public Task SendSecurityAlertAsync(string phoneNumber, SecurityAlert alert, CancellationToken cancellationToken = default)
         {
-            Emails.Add(command.Email);
-            return Task.FromResult(Result.Success());
+            Messages.Add((phoneNumber, alert));
+            return Task.CompletedTask;
         }
     }
 

@@ -27,5 +27,36 @@
       "Completed": "Completed",
       "NoShow": "No Show"
     }
+  },
+  "internalGames": {
+    "title": "Internal games",
+    "empty": "No internal games for this team.",
+    "details": "View details",
+    "cancel": "Cancel internal game",
+    "cancelBody": "Team members will be notified. Record the cancellation reason.",
+    "cancelled": "Internal game cancelled.",
+    "members": "Players and attendance",
+    "deadline": "RSVP deadline",
+    "reason": "Cancellation reason",
+    "noBooking": "Internal games do not confirm pitch bookings or affect rankings.",
+    "noPlayers": "No players.",
+    "status": {
+      "1": "Open",
+      "2": "Squads finalized",
+      "3": "Completed",
+      "4": "Cancelled"
+    },
+    "attendance": {
+      "0": "No response",
+      "1": "Going",
+      "2": "Maybe",
+      "3": "Not going"
+    },
+    "side": {
+      "0": "Unassigned",
+      "1": "Side A",
+      "2": "Side B",
+      "3": "Bench"
+    }
   }
 }

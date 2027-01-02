@@ -14,6 +14,10 @@ const SLOTS: [string, string][] = [
   ["Home", "الصفحة الرئيسية"],
   ["Explore", "أعلى الاستكشاف"],
 ];
+const DESTINATIONS: [string, string][] = [
+  ["Venue", "ملعب"],
+  ["Teams", "الفرق والتحديات"],
+];
 
 function localInput(offsetDays: number) {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
@@ -29,6 +33,7 @@ export default function FeaturedPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [destinationType, setDestinationType] = useState("Venue");
   const [slot, setSlot] = useState("Explore");
   const [title, setTitle] = useState("");
   const [starts, setStarts] = useState(localInput(0));
@@ -91,19 +96,27 @@ export default function FeaturedPage() {
     mutationFn: async () => {
       let uploadedImageUrl = imageUrl.trim() || null;
       if (imageFile) {
+        if (imageFile.size > 8 * 1024 * 1024) throw new Error("حجم صورة الإعلان أكبر من ٨ ميجابايت.");
         const ticket = await unwrap(
           api.POST("/api/v1/media/uploads", { body: { purpose: 4 } }),
         );
-        const uploadPath = ticket.uploadUrl.startsWith("http")
-          ? ticket.uploadUrl
-          : `${BASE_PATH}/bff${ticket.uploadUrl}`;
+        // Upload tickets may be returned as a relative API path or as an absolute API URL.
+        // Always proxy the PUT through this dashboard's BFF so the server-side session token
+        // is attached; sending an absolute API URL directly from the browser loses that token.
+        const uploadUrl = new URL(ticket.uploadUrl, window.location.origin);
+        const uploadPath = `${BASE_PATH}/bff${uploadUrl.pathname}${uploadUrl.search}`;
+        const cookies = document.cookie.split("; ");
+        const csrfCookie = cookies.find((entry) => entry.startsWith("malabak-admin-csrf="))
+          ?? cookies.find((entry) => entry.startsWith("malabak-csrf="));
+        const csrfToken = csrfCookie ? decodeURIComponent(csrfCookie.slice(csrfCookie.indexOf("=") + 1)) : "";
+        if (!csrfToken) throw new Error("انتهت جلسة الإدارة. حدّث الصفحة وسجّل الدخول مجددًا.");
         const uploaded = await fetch(uploadPath, {
           method: "PUT",
           credentials: "same-origin",
-          headers: { "Content-Type": imageFile.type },
+          headers: { "Content-Type": imageFile.type, "x-csrf-token": csrfToken },
           body: imageFile,
         });
-        if (!uploaded.ok) throw new Error("تعذّر رفع صورة الإعلان.");
+        if (!uploaded.ok) throw new Error("تعذّر رفع صورة الإعلان. تأكد من صيغة الصورة وحجمها ثم حاول مجددًا.");
         const result = (await uploaded.json()) as { urls?: Record<string, string> };
         uploadedImageUrl = result.urls?.large ?? result.urls?.medium ?? null;
         if (!uploadedImageUrl) throw new Error("لم يتم تجهيز صورة الإعلان.");
@@ -113,6 +126,7 @@ export default function FeaturedPage() {
           body: {
             venueId: venueId.trim() || null,
             imageUrl: uploadedImageUrl,
+            destinationType,
             slot,
             title: title || null,
             startsAtUtc: new Date(starts).toISOString(),
@@ -123,12 +137,13 @@ export default function FeaturedPage() {
       );
     },
     onSuccess: async () => {
-      notice.ok("تمت جدولة الملعب المميز بنجاح.");
+      notice.ok("تمت جدولة الإعلان بنجاح.");
       setVenueId("");
       setImageUrl("");
       setImageFile(null);
       setImagePreview("");
       setTitle("");
+      setDestinationType("Venue");
       await refresh();
     },
     onError: notice.fail,
@@ -210,10 +225,24 @@ export default function FeaturedPage() {
 
       {/* Scheduling Form */}
       <section className={`${card} rounded-[18px] p-5 grid md:grid-cols-3 gap-3 items-end`}>
-        <Field label="الملعب (اختياري للإعلان العام)">
-          <Select label="الملعب" value={venueId} onChange={setVenueId} options={venueOptions} />
+        <Field label="وجهة الإعلان">
+          <Select
+            label="وجهة الإعلان"
+            value={destinationType}
+            onChange={(value) => {
+              setDestinationType(value);
+              setVenueId("");
+              if (value === "Teams") setSlot("Home");
+            }}
+            options={DESTINATIONS}
+          />
         </Field>
-        <Field label="صورة الإعلان العام">
+        {destinationType === "Venue" && (
+          <Field label="الملعب">
+            <Select label="الملعب" value={venueId} onChange={setVenueId} options={venueOptions} />
+          </Field>
+        )}
+        <Field label="صورة البانر (اختيارية لإعلان الملعب)">
           <div className="flex flex-col gap-2">
             <input
               type="file"
@@ -230,7 +259,12 @@ export default function FeaturedPage() {
           </div>
         </Field>
         <Field label="المكان">
-          <Select label="المكان" value={slot} onChange={setSlot} options={SLOTS} />
+          <Select
+            label="المكان"
+            value={slot}
+            onChange={setSlot}
+            options={destinationType === "Teams" ? [SLOTS[0]] : SLOTS}
+          />
         </Field>
         <Field label="العنوان الترويجي (اختياري، ٨٠ حرف)">
           <TextInput
@@ -269,8 +303,10 @@ export default function FeaturedPage() {
           type="button"
           className={`${btnPrimary} md:col-span-3`}
           disabled={
-            (!/^[0-9a-f-]{36}$/i.test(venueId.trim()) && !imageUrl.trim()) ||
-            (selectedVenue ? !selectedVenue.isPublished : false) ||
+            (destinationType === "Venue" &&
+              (!/^[0-9a-f-]{36}$/i.test(venueId.trim()) ||
+                (selectedVenue ? !selectedVenue.isPublished : false))) ||
+            (destinationType === "Teams" && !imageUrl.trim() && !imageFile) ||
             create.isPending
           }
           onClick={() => create.mutate()}
@@ -295,7 +331,7 @@ export default function FeaturedPage() {
         query={placements}
         isEmpty={(d) => d.length === 0}
         emptyTitle="لا توجد عروض ترويجية مجدولة"
-        emptyDescription="لم يتم جدولة أي ملاعب مميزة في الصفحة الرئيسية أو قوائم البحث حتى الآن."
+        emptyDescription="لم يتم جدولة أي إعلانات في الصفحة الرئيسية أو قوائم البحث حتى الآن."
         emptyIcon="sparkles"
         emptyBadge="المساحات الإعلانية شاغرة"
       >
@@ -306,7 +342,7 @@ export default function FeaturedPage() {
             rowKey={(p) => p.id}
             columns={[
               {
-                title: "الملعب",
+                title: "وجهة الإعلان",
                 cell: (p) => (
                   <div className="flex flex-col">
                     <strong className="text-navy-900">{p.venueName || p.venueId?.slice(0, 8) || "إعلان عام"}</strong>

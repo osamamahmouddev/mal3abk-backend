@@ -7,4 +7,5 @@ public sealed record VerifyOtpCommand(
     string PhoneNumber,
     string Code,
     string? FullName = null,
-    bool RestoreAccount = false) : ICommand<Result<VerifyOtpResponse>>;
+    bool RestoreAccount = false,
+    string? SquadPromoCode = null) : ICommand<Result<VerifyOtpResponse>>;

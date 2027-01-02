@@ -19,7 +19,7 @@ export interface DayHours {
 }
 
 export const DEFAULT_WEEK: Record<number, DayHours> = Object.fromEntries(
-  DAY_ORDER.map((d) => [d, { on: true, open: d === 5 ? "14:00" : "16:00", close: "02:00", slot: 60 }]),
+  DAY_ORDER.map((d) => [d, { on: false, open: "10:00", close: "11:00", slot: 60 }]),
 ) as Record<number, DayHours>;
 
 /** Players per team a pitch can be set up for. */

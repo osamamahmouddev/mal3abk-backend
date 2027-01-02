@@ -4,10 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Malabak.Modules.Booking.Infrastructure;
 
-public sealed class UpcomingBookingsReader : IUpcomingBookingsReader
+public sealed class UpcomingBookingsReader : IUpcomingBookingsReader, IBookingActivityReader
 {
+    // Completed remains valid for match result submission: the booking job may complete it after the final whistle.
     private static readonly BookingStatus[] _slotHoldingStatuses =
-        [BookingStatus.PendingDeposit, BookingStatus.ProofSubmitted, BookingStatus.UnderReview, BookingStatus.Confirmed];
+        [BookingStatus.PendingDeposit, BookingStatus.ProofSubmitted, BookingStatus.UnderReview, BookingStatus.Confirmed, BookingStatus.Completed];
 
     private readonly BookingDbContext _dbContext;
 
@@ -27,5 +28,19 @@ public sealed class UpcomingBookingsReader : IUpcomingBookingsReader
 
         return bookings.Select(b => new UpcomingBookingRef(b.Id, b.BookingReference, b.PitchId, b.StartUtc, b.EndUtc, b.Status.ToString(),
             b.Status == BookingStatus.PendingDeposit ? b.HoldExpiresAtUtc : null)).ToList();
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetHoldingAsync(IReadOnlyCollection<Guid> bookingIds, CancellationToken cancellationToken = default)
+    {
+        if (bookingIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var holding = await _dbContext.Bookings.AsNoTracking()
+            .Where(b => bookingIds.Contains(b.Id) && _slotHoldingStatuses.Contains(b.Status))
+            .Select(b => b.Id)
+            .ToListAsync(cancellationToken);
+        return holding.ToHashSet();
     }
 }

@@ -41,6 +41,12 @@ public sealed class SmsSecurityAlertService : ISmsAlertService
             SecurityAlertKind.AccountActivation =>
                 $"ملعبك: أهلاً بيك! فعّل حساب ملعبك من اللينك ده: {alert.ActivationLink}\n" +
                 $"Malabak: welcome! Activate your venue account: {alert.ActivationLink}",
+            SecurityAlertKind.AdminAccountSetup =>
+                $"ملعبك: اتعملك حساب مشرف. عيّن كلمة المرور من الرابط ده خلال 30 دقيقة: {alert.SetupLink}\n" +
+                $"Malabak: your staff account is ready. Set your password within 30 minutes: {alert.SetupLink}",
+            SecurityAlertKind.PasswordReset =>
+                $"ملعبك: طلبت تغيير كلمة المرور. استخدم الرابط ده خلال 30 دقيقة: {alert.SetupLink}\n" +
+                $"Malabak: you requested a password reset. Use this link within 30 minutes: {alert.SetupLink}",
             _ => throw new ArgumentOutOfRangeException(nameof(alert), alert.Kind, "Unknown security alert kind."),
         };
     }

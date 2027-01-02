@@ -26,7 +26,13 @@ public enum SlotState
 
 public sealed record SlotDto(DateTime StartUtc, DateTime EndUtc, DateTime StartLocal, DateTime EndLocal, SlotState State, decimal? Price);
 
-public sealed record PitchSlotsDto(Guid PitchId, string Name, int SlotMinutes, int IncrementMinutes, IReadOnlyList<SlotDto> Slots);
+public sealed record PitchSlotsDto(
+    Guid PitchId,
+    string Name,
+    int SlotMinutes,
+    int IncrementMinutes,
+    IReadOnlyList<SlotDto> Slots,
+    int MaxDurationMinutes = BookingRules.DefaultMaxDurationMinutes);
 
 /// <param name="NextChangeUtc">Earliest moment the result changes by itself (a hold lapses or a slot passes the minimum notice).</param>
 public sealed record VenueAvailabilityDto(
@@ -134,7 +140,13 @@ public sealed class VenueAvailabilityQuery
                 }
             }
 
-            result.Add(new PitchSlotsDto(pitch.Id, pitch.Name, rules.MinDurationMinutes, rules.IncrementMinutes, slots));
+            result.Add(new PitchSlotsDto(
+                pitch.Id,
+                pitch.Name,
+                rules.MinDurationMinutes,
+                rules.IncrementMinutes,
+                slots,
+                rules.MaxDurationMinutes));
         }
 
         var currency = priceRules.Select(r => r.Currency).FirstOrDefault() ?? Money.DefaultCurrency;

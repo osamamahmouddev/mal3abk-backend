@@ -70,7 +70,7 @@ public sealed class CommunityNotificationsTests
     }
 
     [Theory]
-    [InlineData(NotificationTypes.TeamInvitationReceived, "malabak://team/11111111-1111-1111-1111-111111111111")]
+    [InlineData(NotificationTypes.TeamInvitationReceived, "malabak://join/ABCXYZ")]
     [InlineData(NotificationTypes.TeamChallengeReceived, "malabak://challenge/22222222-2222-2222-2222-222222222222")]
     [InlineData(NotificationTypes.TeamChallengeAccepted, "malabak://match/33333333-3333-3333-3333-333333333333")]
     [InlineData(NotificationTypes.TeamChallengeDeclined, "malabak://team/11111111-1111-1111-1111-111111111111")]
@@ -88,9 +88,12 @@ public sealed class CommunityNotificationsTests
         {
             ["teamId"] = "11111111-1111-1111-1111-111111111111",
             ["teamName"] = "الأهلي",
+            ["opponentTeam"] = "الزمالك",
             ["challengeId"] = "22222222-2222-2222-2222-222222222222",
             ["matchId"] = "33333333-3333-3333-3333-333333333333",
             ["matchDate"] = "2026-11-10 18:00",
+            ["duration"] = "60",
+            ["venueName"] = "ملعب النصر",
             ["newDate"] = "2026-11-11 20:00",
             ["inviteCode"] = "ABCXYZ",
             ["submittingTeam"] = "الزمالك",
@@ -209,11 +212,15 @@ public sealed class CommunityNotificationsTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        publisher.Requests.Should().HaveCount(2);
+        publisher.Requests.Should().HaveCount(3);
 
-        var acceptNotif = publisher.Requests.First(r => r.Type == NotificationTypes.TeamChallengeAccepted);
-        acceptNotif.UserId.Should().Be(challengerCaptainId);
-        acceptNotif.Data["teamName"].Should().Be("Lions");
+        var acceptNotifs = publisher.Requests.Where(r => r.Type == NotificationTypes.TeamChallengeAccepted).ToList();
+        acceptNotifs.Should().HaveCount(2);
+        acceptNotifs.Select(r => r.UserId).Should().BeEquivalentTo([challengerCaptainId, challengedCaptainId]);
+        acceptNotifs.Should().OnlyContain(r => r.Data["teamName"] == "Lions");
+        acceptNotifs.Should().OnlyContain(r => r.Data["opponentTeam"] == "Tigers");
+        acceptNotifs.Should().OnlyContain(r => r.Data.ContainsKey("matchId") && r.Data.ContainsKey("challengeId"));
+        acceptNotifs.Should().OnlyContain(r => r.Data.ContainsKey("duration") && r.Data.ContainsKey("venueName"));
 
         var schedNotif = publisher.Requests.First(r => r.Type == NotificationTypes.MatchScheduled);
         schedNotif.UserId.Should().Be(challengerCaptainId);

@@ -39,6 +39,7 @@ public sealed class AdminAuthorizationMatrixTests : IClassFixture<AdminAuthoriza
     private static readonly string[] _stepUpEndpoints =
     [
         "POST /api/v{version:apiVersion}/admin/users/{userId:guid}/suspend",
+        "PUT /api/v{version:apiVersion}/admin/users/{userId:guid}/malabak-member-verification",
         "POST /api/v{version:apiVersion}/admin/accounts/",
         "PUT /api/v{version:apiVersion}/admin/accounts/{accountId:guid}/roles",
         "POST /api/v{version:apiVersion}/admin/accounts/{accountId:guid}/disable",
@@ -107,7 +108,7 @@ public sealed class AdminAuthorizationMatrixTests : IClassFixture<AdminAuthoriza
         foreach (var endpoint in _endpoints.Where(e => !e.IsAnonymous))
         {
             var roles = AllowedRoles(endpoint);
-            roles.Should().Contain(UserRole.Admin, endpoint.Key);
+            roles.Should().Contain(role => role == UserRole.Admin || role == UserRole.SuperAdmin, endpoint.Key);
             roles.Should().NotContain([UserRole.Player, UserRole.VenueOwner, UserRole.VenueStaff], endpoint.Key);
         }
     }
@@ -115,6 +116,7 @@ public sealed class AdminAuthorizationMatrixTests : IClassFixture<AdminAuthoriza
     [Theory]
     [InlineData("GET /api/v{version:apiVersion}/admin/users/", "Admin,SuperAdmin,SupportAgent")]
     [InlineData("POST /api/v{version:apiVersion}/admin/users/{userId:guid}/suspend", "Admin,SuperAdmin")]
+    [InlineData("PUT /api/v{version:apiVersion}/admin/users/{userId:guid}/malabak-member-verification", "SuperAdmin")]
     [InlineData("GET /api/v{version:apiVersion}/admin/accounts/", "Admin,SuperAdmin")]
     [InlineData("GET /api/v{version:apiVersion}/admin/settings", "Admin,SuperAdmin")]
     [InlineData("GET /api/v{version:apiVersion}/admin/support/tickets/", "Admin,SuperAdmin,SupportAgent")]

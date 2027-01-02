@@ -8,10 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Malabak.Modules.Venues.Application.Featured;
 
-public sealed record FeaturedPlacementInput(Guid? VenueId, string? ImageUrl, string? Slot, string? Title, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder);
+public sealed record FeaturedPlacementInput(Guid? VenueId, string? ImageUrl, string? Slot, string? Title, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder,
+    string? DestinationType = null);
 
 public sealed record FeaturedPlacementDto(
-    Guid Id, Guid? VenueId, string VenueName, string Slot, string? Title, string? ImageUrl, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder, bool IsLive, bool IsCancelled,
+    Guid Id, Guid? VenueId, string VenueName, string Slot, string? Title, string? ImageUrl, string DestinationType, DateTime StartsAtUtc, DateTime EndsAtUtc, int SortOrder, bool IsLive, bool IsCancelled,
     DateTime CreatedAtUtc);
 
 /// <summary>
@@ -72,7 +73,7 @@ public sealed class FeaturedVenueService
             : (await _explore.RankAsync(new ExploreQuery(VenueIds: ids), [ExploreSort.Name], ids.Count, userId, cancellationToken))[0]
                 .ToDictionary(c => c.VenueId);
         return placements.Where(p => p.VenueId is null || cards.ContainsKey(p.VenueId.Value))
-            .Select(p => new SponsoredItem(FeaturedPlacement.SponsoredLabel, p.Title ?? (p.VenueId is { } id && cards.TryGetValue(id, out var card) ? card.Name : ""), p.VenueId is { } venueId ? cards[venueId] : null, p.ImageUrl))
+            .Select(p => new SponsoredItem(FeaturedPlacement.SponsoredLabel, p.Title ?? (p.VenueId is { } id && cards.TryGetValue(id, out var card) ? card.Name : ""), p.VenueId is { } venueId ? cards[venueId] : null, p.ImageUrl, p.DestinationType.ToString()))
             .ToList();
     }
 
@@ -94,21 +95,24 @@ public sealed class FeaturedVenueService
 
     public async Task<Result<FeaturedPlacementDto>> CreateAsync(FeaturedPlacementInput input, Guid adminId, CancellationToken cancellationToken = default)
     {
-        if (!Enum.TryParse<FeaturedPlacementSlot>(input.Slot, ignoreCase: true, out var slot))
+        if (!Enum.TryParse<FeaturedPlacementSlot>(input.Slot, ignoreCase: true, out var slot)
+            || !TryDestination(input, out var destinationType))
         {
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
         }
 
-        if (input.VenueId is null && string.IsNullOrWhiteSpace(input.ImageUrl))
+        if ((destinationType == FeaturedDestinationType.None && string.IsNullOrWhiteSpace(input.ImageUrl))
+            || (destinationType == FeaturedDestinationType.Teams && string.IsNullOrWhiteSpace(input.ImageUrl)))
         {
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
         }
-        if (input.VenueId is { } venueId && !await _dbContext.Venues.AnyAsync(v => v.Id == venueId && !v.IsDeleted && v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished, cancellationToken))
+        if (destinationType == FeaturedDestinationType.Venue && input.VenueId is { } venueId
+            && !await _dbContext.Venues.AnyAsync(v => v.Id == venueId && !v.IsDeleted && v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished, cancellationToken))
         {
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.VenueNotLive);
         }
 
-        var placement = FeaturedPlacement.Schedule(input.VenueId, input.ImageUrl, slot, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, adminId, _clock.UtcNow);
+        var placement = FeaturedPlacement.Schedule(input.VenueId, input.ImageUrl, slot, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, adminId, _clock.UtcNow, destinationType);
         if (placement.IsFailure)
         {
             return Result.Failure<FeaturedPlacementDto>(placement.Error);
@@ -127,11 +131,16 @@ public sealed class FeaturedVenueService
 
     public async Task<Result<FeaturedPlacementDto>> UpdateAsync(Guid id, FeaturedPlacementInput input, Guid adminId, CancellationToken cancellationToken = default)
     {
-        if (!Enum.TryParse<FeaturedPlacementSlot>(input.Slot, ignoreCase: true, out var slot))
+        if (!Enum.TryParse<FeaturedPlacementSlot>(input.Slot, ignoreCase: true, out var slot)
+            || !TryDestination(input, out var destinationType))
         {
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
         }
 
+        if ((destinationType == FeaturedDestinationType.None || destinationType == FeaturedDestinationType.Teams) && string.IsNullOrWhiteSpace(input.ImageUrl))
+        {
+            return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
+        }
         var placement = await _dbContext.FeaturedPlacements.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         if (placement is null)
         {
@@ -144,16 +153,14 @@ public sealed class FeaturedVenueService
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Cancelled);
         }
 
-        if (input.VenueId is null && string.IsNullOrWhiteSpace(input.ImageUrl))
-        {
-            return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.Invalid);
-        }
-        if (input.VenueId is { } venueId && !await _dbContext.Venues.AnyAsync(v => v.Id == venueId && !v.IsDeleted && v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished, cancellationToken))
+        if (destinationType == FeaturedDestinationType.Venue && input.VenueId is { } venueId
+            && !await _dbContext.Venues.AnyAsync(v => v.Id == venueId && !v.IsDeleted && v.ApprovalStatus == VenueApprovalStatus.Approved && v.IsPublished, cancellationToken))
         {
             return Result.Failure<FeaturedPlacementDto>(FeaturedErrors.VenueNotLive);
         }
+
         placement.SetTarget(input.VenueId);
-        var changed = placement.Change(slot, input.ImageUrl, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, _clock.UtcNow);
+        var changed = placement.Change(slot, input.ImageUrl, input.Title, input.StartsAtUtc, input.EndsAtUtc, input.SortOrder, _clock.UtcNow, destinationType);
         if (changed.IsFailure)
         {
             return Result.Failure<FeaturedPlacementDto>(changed.Error);
@@ -194,7 +201,7 @@ public sealed class FeaturedVenueService
 
     private Task AuditAsync(string action, FeaturedPlacement p, Guid adminId, CancellationToken cancellationToken) =>
         _audit.RecordAsync(new AuditEntry(action, nameof(FeaturedPlacement), p.Id.ToString("D"), adminId, AuditActorType.Admin,
-            After: new { p.VenueId, Slot = p.Slot.ToString(), p.Title, p.StartsAtUtc, p.EndsAtUtc, p.SortOrder, p.CancelledAtUtc }), cancellationToken);
+            After: new { p.VenueId, p.DestinationType, Slot = p.Slot.ToString(), p.Title, p.StartsAtUtc, p.EndsAtUtc, p.SortOrder, p.CancelledAtUtc }), cancellationToken);
 
     private async Task<FeaturedPlacementDto> DtoAsync(FeaturedPlacement p, CancellationToken cancellationToken) =>
         ToDto(p, await NamesAsync(p.VenueId is { } id ? [id] : [], cancellationToken), _clock.UtcNow);
@@ -205,7 +212,28 @@ public sealed class FeaturedVenueService
         return await _dbContext.Venues.AsNoTracking().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Name, cancellationToken);
     }
 
-    private static FeaturedPlacementDto ToDto(FeaturedPlacement p, Dictionary<Guid, string> names, DateTime now) =>
-        new(p.Id, p.VenueId, p.VenueId is { } id ? names.GetValueOrDefault(id, string.Empty) : "إعلان عام", p.Slot.ToString(), p.Title, p.ImageUrl, p.StartsAtUtc, p.EndsAtUtc, p.SortOrder,
-            p.IsLiveAt(now), p.CancelledAtUtc is not null, p.CreatedAtUtc);
+    private static bool TryDestination(FeaturedPlacementInput input, out FeaturedDestinationType destinationType)
+    {
+        if (string.IsNullOrWhiteSpace(input.DestinationType))
+        {
+            destinationType = input.VenueId is null ? FeaturedDestinationType.None : FeaturedDestinationType.Venue;
+            return true;
+        }
+
+        return Enum.TryParse(input.DestinationType, ignoreCase: true, out destinationType)
+            && Enum.IsDefined(destinationType);
+    }
+
+    private static FeaturedPlacementDto ToDto(FeaturedPlacement p, Dictionary<Guid, string> names, DateTime now)
+    {
+        var targetName = p.DestinationType switch
+        {
+            FeaturedDestinationType.Teams => "الفرق والتحديات",
+            FeaturedDestinationType.Venue when p.VenueId is { } id => names.GetValueOrDefault(id, string.Empty),
+            _ => "إعلان عام"
+        };
+
+        return new FeaturedPlacementDto(p.Id, p.VenueId, targetName, p.Slot.ToString(), p.Title, p.ImageUrl, p.DestinationType.ToString(), p.StartsAtUtc, p.EndsAtUtc,
+            p.SortOrder, p.IsLiveAt(now), p.CancelledAtUtc is not null, p.CreatedAtUtc);
+    }
 }

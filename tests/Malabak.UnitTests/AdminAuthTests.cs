@@ -46,6 +46,21 @@ public sealed class AdminAuthTests
     }
 
     [Fact]
+    public async Task Login_AcceptsConfirmedPhoneForPhoneFirstStaffAccountsAsync()
+    {
+        await using var db = NewDb();
+        var admin = User.CreateStaff(Guid.NewGuid(), null, "+201001119998", _hasher.Hash(_password), "Phone Admin", UserRole.Admin, _clock.UtcNow);
+        admin.ConfirmPhoneNumber(_clock.UtcNow);
+        db.Users.Add(admin);
+        await db.SaveChangesAsync();
+
+        var result = await Handlers(db).HandleAsync(new AdminLoginCommand(admin.PhoneNumber, _password, null, null, "token", null));
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Tokens.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task ResetWord_InTheRecoveryBox_NoLongerTurnsTwoFactorOffAsync()
     {
         await using var db = NewDb();
@@ -288,7 +303,7 @@ public sealed class AdminAuthTests
         _db = db;
         var stepUp = new StepUpService(Options.Create(new StepUpOptions { SecretKey = TestSecrets.StepUpSecretKey }), _clock);
 
-        return new AdminAuthHandlers(db, _hasher, _totp, _cipher, TokenService(), TestSessions.Create(db, _clock), stepUp,
+        return new AdminAuthHandlers(db, _hasher, new PhoneNumberNormalizer(), _totp, _cipher, TokenService(), TestSessions.Create(db, _clock), stepUp,
             new AllowTurnstile(), _clock, _jwtOptions, NullLogger<AdminAuthHandlers>.Instance);
     }
 

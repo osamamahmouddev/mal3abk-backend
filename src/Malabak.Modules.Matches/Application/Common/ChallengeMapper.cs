@@ -4,7 +4,12 @@ namespace Malabak.Modules.Matches.Application.Common;
 
 public static class ChallengeMapper
 {
-    public static TeamChallengeDto ToDto(TeamChallenge challenge, string? challengerName, string? challengedName, Guid? viewingTeamId)
+    public static TeamChallengeDto ToDto(
+        TeamChallenge challenge,
+        string? challengerName,
+        string? challengedName,
+        Guid? viewingTeamId,
+        bool isPitchBooked = false)
     {
         return new TeamChallengeDto(
             challenge.Id,
@@ -29,6 +34,9 @@ public static class ChallengeMapper
             challenge.BookingId,
             challenge.Status == ChallengeStatus.Accepted ? challenge.GetBookingDeepLink() : null,
             challenge.CreatedAtUtc,
-            challenge.ProposedExternalVenue is { } external ? MatchMapper.ToDto(external) : null);
+            challenge.ProposedExternalVenue is { } external ? MatchMapper.ToDto(external) : null)
+        {
+            IsPitchBooked = isPitchBooked || challenge.BookingId is not null,
+        };
     }
 }

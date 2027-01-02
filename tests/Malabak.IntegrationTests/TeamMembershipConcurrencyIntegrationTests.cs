@@ -2,8 +2,10 @@ using FluentAssertions;
 using Malabak.IntegrationTests.Infrastructure;
 using Malabak.Modules.Teams.Application.Common;
 using Malabak.Modules.Teams.Application.Teams.Invitations.AcceptTeamInvitation;
+using Malabak.Modules.Teams.Application.Teams.Settings.UpdateTeamProfile;
 using Malabak.Modules.Teams.Domain;
 using Malabak.Modules.Teams.Infrastructure;
+using Malabak.Modules.Teams.Infrastructure.Services;
 using Malabak.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -36,6 +38,48 @@ public sealed class TeamMembershipConcurrencyIntegrationTests
 
     private static Team NewTeam(Guid captainId, string code) =>
         Team.Create(Guid.NewGuid(), "Race FC", $"race-{Guid.NewGuid():N}", "Cairo", "Cairo", captainId, code, _nowUtc).Value;
+
+    [Fact]
+    public async Task UpdateTeamProfile_UpdatesColorUsingPostgresTranslatableSuspensionPredicateAsync()
+    {
+        await MigrateAsync();
+        var captainId = Guid.NewGuid();
+        var team = Team.Create(
+            Guid.NewGuid(),
+            "Profile Color FC",
+            $"profile-color-{Guid.NewGuid():N}",
+            "Cairo",
+            "Cairo",
+            captainId,
+            Code(),
+            _nowUtc).Value;
+
+        await using (var seed = new TeamsDbContext(Options()))
+        {
+            seed.Teams.Add(team);
+            await seed.SaveChangesAsync();
+        }
+
+        await using var db = new TeamsDbContext(Options());
+        var handler = new UpdateTeamProfileHandler(db, new FakeClock(_nowUtc), new TeamSlugGenerator());
+        var result = await handler.HandleAsync(new UpdateTeamProfileCommand(
+            team.Id,
+            captainId,
+            team.Name,
+            team.Description,
+            team.City,
+            team.Governorate,
+            team.District,
+            null,
+            false,
+            "#1B6E3E",
+            team.IsPublic,
+            team.IsRecruiting,
+            team.IsOpenForChallenges));
+
+        result.IsSuccess.Should().BeTrue();
+        (await db.Teams.AsNoTracking().SingleAsync(item => item.Id == team.Id)).TeamColor.Should().Be("#1B6E3E");
+    }
 
     [Fact]
     public async Task AcceptInvitation_PlayerInFourTeamsJoiningThreeAtOnce_EndsInExactlyFiveTeamsAsync()

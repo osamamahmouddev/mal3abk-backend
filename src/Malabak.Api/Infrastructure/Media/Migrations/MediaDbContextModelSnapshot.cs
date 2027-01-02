@@ -46,6 +46,9 @@ namespace Malabak.Api.Infrastructure.Media.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("Height")
                         .HasColumnType("integer");
 
@@ -88,6 +91,8 @@ namespace Malabak.Api.Infrastructure.Media.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerUserId", "CreatedAtUtc");
+
+                    b.HasIndex("Purpose", "ExpiresAtUtc");
 
                     b.ToTable("assets", "media");
                 });

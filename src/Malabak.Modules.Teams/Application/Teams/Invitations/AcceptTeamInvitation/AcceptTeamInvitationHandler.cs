@@ -10,11 +10,17 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
 {
     private readonly ITeamsDbContext _dbContext;
     private readonly IUserAccountsContract? _accounts;
+    private readonly ISquadPromoCampaignService? _campaigns;
     private readonly IClock _clock;
 
-    public AcceptTeamInvitationHandler(ITeamsDbContext dbContext, IClock clock, IUserAccountsContract? accounts = null)
+    public AcceptTeamInvitationHandler(
+        ITeamsDbContext dbContext,
+        IClock clock,
+        IUserAccountsContract? accounts = null,
+        ISquadPromoCampaignService? campaigns = null)
     {
         _accounts = accounts;
+        _campaigns = campaigns;
         _dbContext = dbContext;
         _clock = clock;
     }
@@ -22,12 +28,20 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
     public async Task<Result<TeamDetailDto>> HandleAsync(AcceptTeamInvitationCommand command, CancellationToken cancellationToken = default)
     {
         var normalizedCode = TeamInviteCodes.Normalize(command.InviteCode);
-        if (normalizedCode is null)
+        // Not a team code: it may be a squad campaign link, which opens the same way (see T09).
+        var campaignTeamId = normalizedCode is null && _campaigns is not null
+            ? await _campaigns.FindTeamAsync(command.InviteCode, cancellationToken)
+            : null;
+        if (normalizedCode is null && campaignTeamId is null)
         {
             return Result.Failure<TeamDetailDto>(TeamErrors.InvalidInviteCode);
         }
 
-        var teamId = await _dbContext.Teams
+        var targetedInvitation = normalizedCode is null
+            ? null
+            : await _dbContext.TeamInvitations
+                .FirstOrDefaultAsync(x => x.InviteCode == normalizedCode && x.Status == TeamInvitationStatus.Pending, cancellationToken);
+        var teamId = campaignTeamId ?? targetedInvitation?.TeamId ?? await _dbContext.Teams
             .Where(t => t.InviteCode == normalizedCode)
             .Select(t => (Guid?)t.Id)
             .FirstOrDefaultAsync(cancellationToken);
@@ -50,6 +64,20 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
             return Result.Failure<TeamDetailDto>(TeamErrors.InvalidInviteCode);
         }
 
+        if (targetedInvitation is not null)
+        {
+            if (targetedInvitation.ExpireIfNeeded(_clock.UtcNow))
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return Result.Failure<TeamDetailDto>(TeamErrors.InvitationExpired);
+            }
+
+            if (targetedInvitation.InvitedPlayerId != command.PlayerId)
+            {
+                return Result.Failure<TeamDetailDto>(TeamErrors.InvitationNotForPlayer);
+            }
+        }
+
         var activeTeamsCount = await _dbContext.TeamMembers
             .CountAsync(m => m.PlayerId == command.PlayerId && m.IsActive, cancellationToken);
 
@@ -58,7 +86,12 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
             .IgnoreQueryFilters()
             .AnyAsync(m => m.TeamId == team.Id && m.PlayerId == command.PlayerId && !m.IsActive && m.RejoinBlocked, cancellationToken);
 
-        var joinResult = team.JoinWithInviteCode(normalizedCode, command.PlayerId, _clock.UtcNow, activeTeamsCount, rejoinBlocked);
+        // A targeted invitation's one-time code authenticates the invite above; the domain method
+        // receives the team's shared code because it validates the shared-link path itself.
+        var teamInviteCode = targetedInvitation is null ? normalizedCode : team.InviteCode;
+        var joinResult = teamInviteCode is null
+            ? team.JoinFromCampaign(command.PlayerId, _clock.UtcNow, activeTeamsCount, rejoinBlocked)
+            : team.JoinWithInviteCode(teamInviteCode, command.PlayerId, _clock.UtcNow, activeTeamsCount, rejoinBlocked);
         if (!joinResult.IsSuccess)
         {
             return Result.Failure<TeamDetailDto>(joinResult.Error);
@@ -68,6 +101,15 @@ public sealed class AcceptTeamInvitationHandler : ICommandHandler<AcceptTeamInvi
         if (_dbContext.TeamMembers.Entry(member).State == EntityState.Detached)
         {
             _dbContext.TeamMembers.Add(member);
+        }
+
+        if (targetedInvitation is not null)
+        {
+            var accepted = targetedInvitation.Accept(_clock.UtcNow);
+            if (!accepted.IsSuccess)
+            {
+                return Result.Failure<TeamDetailDto>(accepted.Error);
+            }
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);

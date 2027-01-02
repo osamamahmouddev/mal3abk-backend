@@ -55,6 +55,14 @@ public sealed class SlackSmsAlertService : ISmsAlertService
                 النوع: تفعيل حساب ملعب جديد
                 فعّل حسابك من اللينك ده: {alert.ActivationLink}
                 """,
+            SecurityAlertKind.AdminAccountSetup => $"""
+                {header}
+                حساب مشرف جديد. عيّن كلمة المرور خلال 30 دقيقة من الرابط: {alert.SetupLink}
+                """,
+            SecurityAlertKind.PasswordReset => $"""
+                {header}
+                طلب تغيير كلمة المرور. استخدم الرابط خلال 30 دقيقة: {alert.SetupLink}
+                """,
             _ => $"""
                 {header}
                 النوع: {alert.Kind}

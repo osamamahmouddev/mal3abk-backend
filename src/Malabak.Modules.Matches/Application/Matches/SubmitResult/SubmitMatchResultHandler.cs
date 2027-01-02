@@ -1,4 +1,5 @@
 using Malabak.Modules.Matches.Application.Common;
+using Malabak.Modules.Matches.Application.Matches.BookingWatch;
 using Malabak.Modules.Matches.Domain;
 using Malabak.SharedKernel;
 using Malabak.SharedKernel.Contracts;
@@ -9,17 +10,20 @@ namespace Malabak.Modules.Matches.Application.Matches.SubmitResult;
 public sealed class SubmitMatchResultHandler : ICommandHandler<SubmitMatchResultCommand, Result<MatchDto>>
 {
     private readonly IMatchesDbContext _dbContext;
+    private readonly IBookingActivityReader _bookings;
     private readonly ITeamCaptaincyChecker _captaincyChecker;
     private readonly INotificationPublisher _notificationPublisher;
     private readonly IClock _clock;
 
     public SubmitMatchResultHandler(
         IMatchesDbContext dbContext,
+        IBookingActivityReader bookings,
         ITeamCaptaincyChecker captaincyChecker,
         INotificationPublisher notificationPublisher,
         IClock clock)
     {
         _dbContext = dbContext;
+        _bookings = bookings;
         _captaincyChecker = captaincyChecker;
         _notificationPublisher = notificationPublisher;
         _clock = clock;
@@ -39,6 +43,13 @@ public sealed class SubmitMatchResultHandler : ICommandHandler<SubmitMatchResult
         if (match is null)
         {
             return Result.Failure<MatchDto>(MatchErrors.NotFound);
+        }
+
+        IReadOnlyCollection<Guid> linkedBookingIds = match.BookingId is { } bookingId ? [bookingId] : [];
+        var holdingBookings = await _bookings.GetHoldingAsync(linkedBookingIds, cancellationToken);
+        if (!MatchBookingWatch.IsBooked(match, holdingBookings))
+        {
+            return Result.Failure<MatchDto>(MatchErrors.VenueNotBooked);
         }
 
         var submitResult = match.SubmitResult(
