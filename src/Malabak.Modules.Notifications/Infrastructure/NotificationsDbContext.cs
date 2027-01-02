@@ -7,6 +7,10 @@ public sealed class NotificationsDbContext : DbContext
 {
     public const string Schema = NotificationsModule.Schema;
 
+    public DbSet<Domain.Campaigns.NotificationCampaign> Campaigns => Set<Domain.Campaigns.NotificationCampaign>();
+    public DbSet<Domain.Campaigns.CampaignRun> CampaignRuns => Set<Domain.Campaigns.CampaignRun>();
+    public DbSet<Domain.Campaigns.CampaignDailyReservation> CampaignReservations => Set<Domain.Campaigns.CampaignDailyReservation>();
+
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationPreference> Preferences => Set<NotificationPreference>();
     public DbSet<NotificationOutboxMessage> Outbox => Set<NotificationOutboxMessage>();
@@ -21,6 +25,7 @@ public sealed class NotificationsDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(NotificationsDbContext).Assembly);
 
         modelBuilder.Entity<Notification>(b =>
         {
@@ -32,6 +37,8 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.DeepLink).HasMaxLength(300);
             b.Property(n => n.DedupeKey).HasMaxLength(200).IsRequired();
             b.Property(n => n.RowVersion).IsRowVersion();
+            b.Property(n => n.InAppVisible).HasDefaultValue(true).ValueGeneratedNever();
+            b.HasIndex(n => n.CampaignRunId);
             b.Ignore(n => n.Data);
             b.HasIndex(n => new { n.UserId, n.DedupeKey }).IsUnique();
             b.HasIndex(n => new { n.UserId, n.CreatedAtUtc });
@@ -53,6 +60,7 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(m => m.DataJson).IsRequired();
             b.Property(m => m.DedupeKey).HasMaxLength(200).IsRequired();
             b.Property(m => m.Error).HasMaxLength(500);
+            b.HasIndex(m => m.CampaignRunId);
             b.Ignore(m => m.Data);
             b.HasIndex(m => new { m.ProcessedAtUtc, m.CreatedAtUtc });
         });

@@ -13,6 +13,9 @@ public static class NotificationsModule
     /// <param name="fcm">Firebase settings; null disables push (in-app notifications still work).</param>
     public static IServiceCollection AddNotificationsModule(this IServiceCollection services, FcmOptions? fcm = null)
     {
+        services.AddScoped<Application.Campaigns.CampaignService>();
+        services.AddScoped<Application.Campaigns.CampaignWorker>();
+        services.AddScoped<Application.Campaigns.DefaultCampaignSeeder>();
         services.AddScoped<INotificationPublisher, OutboxNotificationPublisher>();
         services.AddScoped<DeviceTokenService>();
         services.AddScoped<NotificationDispatcher>();

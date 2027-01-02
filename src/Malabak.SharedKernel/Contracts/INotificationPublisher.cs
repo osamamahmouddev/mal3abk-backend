@@ -16,6 +16,7 @@ public sealed record NotificationRequest(Guid UserId, string Type, IReadOnlyDict
 
 public static class NotificationTypes
 {
+    public const string MarketingCampaign = "marketing.campaign";
     public const string BookingConfirmed = "booking.confirmed";
     public const string BookingRejected = "booking.rejected";
     public const string BookingExpired = "booking.expired";

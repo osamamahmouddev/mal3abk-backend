@@ -57,13 +57,15 @@ public sealed class NotificationDispatcher
     private readonly IClock _clock;
     private readonly ILogger<NotificationDispatcher> _logger;
     private readonly DeviceTokenService? _push;
+    private readonly IUserAccountsContract? _accounts;
 
-    public NotificationDispatcher(NotificationsDbContext dbContext, IClock clock, ILogger<NotificationDispatcher> logger, DeviceTokenService? push = null)
+    public NotificationDispatcher(NotificationsDbContext dbContext, IClock clock, ILogger<NotificationDispatcher> logger, DeviceTokenService? push = null, IUserAccountsContract? accounts = null)
     {
         _dbContext = dbContext;
         _clock = clock;
         _logger = logger;
         _push = push;
+        _accounts = accounts;
     }
 
     public async Task<int> ProcessPendingAsync(int batchSize = 100, CancellationToken cancellationToken = default)
@@ -102,7 +104,15 @@ public sealed class NotificationDispatcher
         var preference = await _dbContext.Preferences.AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == message.UserId && p.Category == template.Category, cancellationToken);
         var inApp = preference?.InAppEnabled ?? NotificationPreference.Defaults(template.Category).InApp;
-        if (!inApp)
+        var push = preference?.PushEnabled ?? NotificationPreference.Defaults(template.Category).Push;
+        if (message.CampaignRunId is { } runId)
+        {
+            if (!await Campaigns.CampaignDeliveryGate.CanDeliverAsync(_dbContext, runId, cancellationToken)) return;
+            var consent = _accounts is null ? null : await _accounts.GetMarketingConsentAsync(message.UserId, cancellationToken);
+            if (consent == false) return;
+            if (consent == true && preference is null) { inApp = true; push = true; }
+        }
+        if (!inApp && !(message.CampaignRunId.HasValue && push))
         {
             return; // opted out: processed, nothing to show
         }
@@ -117,10 +127,9 @@ public sealed class NotificationDispatcher
 
         var data = message.Data;
         var notification = Notification.Create(
-            message.UserId, message.Type, template.Category, data, template.DeepLink(data), message.DedupeKey, _clock.UtcNow);
+            message.UserId, message.Type, template.Category, data, template.DeepLink(data), message.DedupeKey, _clock.UtcNow, message.CampaignRunId, inApp);
         _dbContext.Notifications.Add(notification);
 
-        var push = preference?.PushEnabled ?? NotificationPreference.Defaults(template.Category).Push;
         if (push && _push is not null)
         {
             await _push.QueueAsync(notification, cancellationToken);
@@ -135,11 +144,13 @@ public sealed class UserNotificationService
 
     private readonly NotificationsDbContext _dbContext;
     private readonly IClock _clock;
+    private readonly IUserAccountsContract? _accounts;
 
-    public UserNotificationService(NotificationsDbContext dbContext, IClock clock)
+    public UserNotificationService(NotificationsDbContext dbContext, IClock clock, IUserAccountsContract? accounts = null)
     {
         _dbContext = dbContext;
         _clock = clock;
+        _accounts = accounts;
     }
 
     public async Task<NotificationPageDto> ListAsync(Guid userId, int page, int pageSize, bool arabic, NotificationSurface? surface = null, CancellationToken cancellationToken = default)
@@ -147,7 +158,7 @@ public sealed class UserNotificationService
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
-        var query = ForSurface(_dbContext.Notifications.AsNoTracking().Where(n => n.UserId == userId), surface);
+        var query = ForSurface(_dbContext.Notifications.AsNoTracking().Where(n => n.UserId == userId && n.InAppVisible), surface);
         var total = await query.CountAsync(cancellationToken);
         var unread = await query.CountAsync(n => n.ReadAtUtc == null, cancellationToken);
         var items = await query.OrderByDescending(n => n.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
@@ -156,7 +167,7 @@ public sealed class UserNotificationService
     }
 
     public Task<int> UnreadCountAsync(Guid userId, NotificationSurface? surface = null, CancellationToken cancellationToken = default) =>
-        ForSurface(_dbContext.Notifications.Where(n => n.UserId == userId && n.ReadAtUtc == null), surface).CountAsync(cancellationToken);
+        ForSurface(_dbContext.Notifications.Where(n => n.UserId == userId && n.InAppVisible && n.ReadAtUtc == null), surface).CountAsync(cancellationToken);
 
     /// <summary>All of the user's notifications when no surface is given (older clients); otherwise only the types shown in that app.</summary>
     private static IQueryable<Notification> ForSurface(IQueryable<Notification> query, NotificationSurface? surface)
@@ -190,7 +201,7 @@ public sealed class UserNotificationService
 
     public async Task<int> MarkAllReadAsync(Guid userId, NotificationSurface? surface = null, CancellationToken cancellationToken = default)
     {
-        var unread = await ForSurface(_dbContext.Notifications.Where(n => n.UserId == userId && n.ReadAtUtc == null), surface).ToListAsync(cancellationToken);
+        var unread = await ForSurface(_dbContext.Notifications.Where(n => n.UserId == userId && n.InAppVisible && n.ReadAtUtc == null), surface).ToListAsync(cancellationToken);
         unread.ForEach(n => n.MarkRead(_clock.UtcNow));
         await _dbContext.SaveChangesAsync(cancellationToken);
         return unread.Count;
@@ -199,10 +210,16 @@ public sealed class UserNotificationService
     public async Task<IReadOnlyList<NotificationPreferenceDto>> GetPreferencesAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var stored = await _dbContext.Preferences.AsNoTracking().Where(p => p.UserId == userId).ToListAsync(cancellationToken);
+        var marketingConsent = _accounts is null ? null : await _accounts.GetMarketingConsentAsync(userId, cancellationToken);
         return Enum.GetValues<NotificationCategory>().Select(category =>
         {
             var preference = stored.Find(p => p.Category == category);
             var (inApp, push) = preference is null ? NotificationPreference.Defaults(category) : (preference.InAppEnabled, preference.PushEnabled);
+            if (category == NotificationCategory.Marketing)
+            {
+                if (marketingConsent == false) { inApp = false; push = false; }
+                else if (marketingConsent == true && preference is null) { inApp = true; push = true; }
+            }
             return new NotificationPreferenceDto(category.ToString(), inApp, push, category != NotificationCategory.Security);
         }).ToList();
     }
@@ -233,6 +250,12 @@ public sealed class UserNotificationService
             var data = n.Data;
             title = NotificationCatalog.Render(arabic ? template.TitleAr : template.TitleEn, data);
             body = NotificationCatalog.Render(arabic ? template.BodyAr : template.BodyEn, data);
+        }
+
+        if (n.Type == NotificationTypes.MarketingCampaign)
+        {
+            title = n.Data.GetValueOrDefault(arabic ? "titleAr" : "titleEn") ?? title;
+            body = n.Data.GetValueOrDefault(arabic ? "bodyAr" : "bodyEn") ?? body;
         }
 
         return new NotificationDto(

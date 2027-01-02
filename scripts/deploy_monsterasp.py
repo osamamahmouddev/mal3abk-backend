@@ -1,149 +1,177 @@
-import os
-import sys
-import time
-import ftplib
-import io
-import urllib.request
-import urllib.error
+"""Verified FTPS deployment with backups, fail-fast uploads and binary rollback.
 
-HOST = os.environ.get("MONSTERASP_FTP_SERVER", "site103465.siteasp.net")
-USER = os.environ.get("MONSTERASP_FTP_USERNAME", "site103465")
-PASSWORD = os.environ.get("MONSTERASP_FTP_PASSWORD", "Js6!a7#ZXe2_")
-LOCAL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "publish"))
+Password is read only from MONSTERASP_FTP_PASSWORD. Defaults to a read-only
+preflight; pass --apply after completing the release checks. Server settings
+and web.config are preserved. Additive startup migrations are not rolled back.
+"""
+import argparse
+import ftplib
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import ssl
+import time
+import urllib.request
+
 REMOTE_ROOT = "/wwwroot"
 
-def get_ftp():
-    ftp = ftplib.FTP(HOST, timeout=30)
-    ftp.login(USER, PASSWORD)
+
+def connect():
+    ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=45)
+    ftp.connect(os.environ.get("MONSTERASP_FTP_SERVER", "site103465.siteasp.net"))
+    ftp.login(os.environ.get("MONSTERASP_FTP_USERNAME", "site103465"), os.environ["MONSTERASP_FTP_PASSWORD"])
+    ftp.prot_p()
+    ftp.cwd(REMOTE_ROOT)
     return ftp
 
-def ensure_remote_dir(ftp, remote_dir):
-    parts = [p for p in remote_dir.replace("\\", "/").split("/") if p]
-    current = ""
-    for part in parts:
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def files_to_publish(root):
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root)
+        name = relative.name.lower()
+        if name == "web.config" or name.startswith("appsettings") or name == "app_offline.htm":
+            continue
+        if name.endswith(".pdb") or str(relative).startswith(("runtimes/linux", "runtimes/osx")):
+            continue
+        yield path, relative.as_posix()
+
+
+def ensure_parent(ftp, relative):
+    current = REMOTE_ROOT
+    for part in Path(relative).parts[:-1]:
+        entries = dict(ftp.mlsd(current))
+        if part not in entries:
+            ftp.mkd(current + "/" + part)
+        elif entries[part].get("type") != "dir":
+            raise RuntimeError("Remote path is not a directory")
         current += "/" + part
+
+
+def store_verified(ftp, relative, path):
+    ensure_parent(ftp, relative)
+    target = REMOTE_ROOT + "/" + relative
+    with path.open("rb") as source:
+        ftp.storbinary("STOR " + target, source)
+    actual = hashlib.sha256()
+    ftp.retrbinary("RETR " + target, actual.update)
+    if actual.hexdigest() != digest(path):
+        raise RuntimeError("Uploaded file hash mismatch: " + relative)
+
+
+def ready(url, contract_url=None, required_paths=()):
+    for _ in range(18):
         try:
-            ftp.cwd(current)
-        except ftplib.error_perm:
-            try:
-                ftp.mkd(current)
-            except ftplib.error_perm:
-                pass
+            with urllib.request.urlopen(url, timeout=15) as response:
+                if response.status == 200 and b"Healthy" in response.read():
+                    if contract_url:
+                        with urllib.request.urlopen(contract_url, timeout=15) as contract:
+                            paths = json.load(contract).get("paths", {})
+                        if not all(path in paths for path in required_paths):
+                            time.sleep(5)
+                            continue
+                    return True
+        except (OSError, ValueError):
+            pass
+        time.sleep(5)
+    return False
+
 
 def main():
-    print(f"==> Connecting to MonsterASP FTP {HOST}...")
-    ftp = get_ftp()
-    print("==> Connected successfully.")
-
-    print("==> Stopping IIS process with app_offline.htm...")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--publish-dir", type=Path, default=Path(__file__).resolve().parent.parent / "publish")
+    parser.add_argument("--backup-dir", type=Path, required=True)
+    parser.add_argument("--health-url", default="http://mal3abk.runasp.net/health/ready")
+    parser.add_argument("--contract-url", help="Optional anonymous OpenAPI endpoint for the release smoke check")
+    parser.add_argument("--require-path", action="append", default=[])
+    parser.add_argument("--apply", action="store_true")
+    args = parser.parse_args()
+    if not (args.publish_dir / "Malabak.Api.dll").is_file():
+        raise RuntimeError("Publish artifact is missing Malabak.Api.dll")
+    args.backup_dir.mkdir(parents=True, exist_ok=False, mode=0o700)
+    ftp = connect()
     try:
-        ftp.cwd(REMOTE_ROOT)
-    except:
-        pass
-    ftp.storbinary("STOR app_offline.htm", io.BytesIO(b"<!DOCTYPE html><html><body><h1>Deploying updates to Malabak API...</h1></body></html>"))
-    print("==> App offline page deployed. Waiting 4 seconds for IIS unlock...")
-    time.sleep(4)
-
-    files = []
-    for root, _, filenames in os.walk(LOCAL_DIR):
-        for f in filenames:
-            lp = os.path.join(root, f)
-            rp = os.path.relpath(lp, LOCAL_DIR).replace("\\", "/")
-            # Skip OS-specific non-Windows runtimes and sensitive server config files
-            if rp.startswith("runtimes/linux") or rp.startswith("runtimes/osx"):
-                continue
-            if rp == "web.config":
-                continue
-            if rp in ("appsettings.json", "appsettings.Development.json"):
-                continue
-            files.append((lp, rp))
-
-    total = len(files)
-    print(f"==> Uploading {total} files from {LOCAL_DIR}...")
-    uploaded = 0
-    skipped_count = 0
-
-    # Get remote file size map to speed up upload for identical files
-    remote_sizes = {}
-    try:
-        for item in ftp.nlst():
-            try:
-                remote_sizes[item] = ftp.size(item)
-            except:
-                pass
-    except:
-        pass
-
-    for lp, rp in files:
-        rdir = os.path.dirname(rp)
-        rfile = os.path.basename(rp)
-        local_size = os.path.getsize(lp)
-
-        # Quick skip for identical root DLLs/files with same size
-        if not rdir and rfile in remote_sizes and remote_sizes[rfile] == local_size and not rfile.startswith("Malabak."):
-            skipped_count += 1
-            uploaded += 1
-            if uploaded % 20 == 0 or uploaded == total:
-                print(f"    Progress: [{uploaded}/{total}] (skipped unchanged dependencies: {skipped_count})")
-            continue
-
-        for attempt in range(3):
-            try:
-                ftp.cwd(REMOTE_ROOT)
-                if rdir:
-                    ensure_remote_dir(ftp, rdir)
-                    ftp.cwd(REMOTE_ROOT.rstrip("/") + "/" + rdir)
-                with open(lp, "rb") as fh:
-                    ftp.storbinary(f"STOR {rfile}", fh)
-                uploaded += 1
-                if uploaded % 20 == 0 or uploaded == total:
-                    print(f"    Progress: [{uploaded}/{total}] (skipped unchanged: {skipped_count})")
-                break
-            except Exception as e:
-                print(f"    [Retry {attempt+1}] {rp}: {e}")
-                time.sleep(1)
-                try:
-                    ftp.quit()
-                except:
-                    pass
-                ftp = get_ftp()
-
-    print("==> Starting app by removing app_offline.htm...")
-    try:
-        ftp.cwd(REMOTE_ROOT)
-        ftp.delete("app_offline.htm")
-    except Exception as e:
-        print(f"Notice on deleting app_offline: {e}")
-
-    try:
-        ftp.quit()
-    except:
-        pass
-
-    print("==> Waiting 6 seconds for IIS worker boot...")
-    time.sleep(6)
-
-    print("==> Verifying Health at http://mal3abk.runasp.net/health/ready...")
-    health_url = "http://mal3abk.runasp.net/health/ready"
-    success = False
-    for i in range(12):
-        try:
-            req = urllib.request.Request(health_url, headers={"User-Agent": "DeployScript/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as res:
-                body = res.read().decode("utf-8")
-                if res.status == 200:
-                    print(f"==> Deployment Successful! Health: 200 OK\n{body}")
-                    success = True
+        listings = {"": dict(ftp.mlsd(REMOTE_ROOT))}
+        if "app_offline.htm" in listings[""]:
+            raise RuntimeError("Site is already offline; inspect the existing deployment first")
+        changes = []
+        for local, relative in files_to_publish(args.publish_dir):
+            parent = Path(relative).parent.as_posix()
+            parent = "" if parent == "." else parent
+            # Walk only directories confirmed present in their parent's listing.
+            current = ""
+            present = True
+            for part in Path(parent).parts:
+                if part not in listings[current] or listings[current][part].get("type") != "dir":
+                    present = False
                     break
-        except Exception as e:
-            print(f"    Waiting for startup ({i+1}/12): {e}")
-            time.sleep(4)
+                current = (current + "/" + part).lstrip("/")
+                if current not in listings:
+                    listings[current] = dict(ftp.mlsd(REMOTE_ROOT + "/" + current))
+            existing = present and Path(relative).name in listings[current]
+            backup = args.backup_dir / relative
+            if existing:
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                with backup.open("wb") as output:
+                    ftp.retrbinary("RETR " + REMOTE_ROOT + "/" + relative, output.write)
+                backup.chmod(0o600)
+                if digest(local) == digest(backup):
+                    continue
+            changes.append({"path": relative, "existed": bool(existing), "sha256": digest(local)})
+        (args.backup_dir / "manifest.json").write_text(json.dumps(changes, indent=2))
+        print(f"Preflight complete: {len(changes)} changed files; settings preserved; backups saved.", flush=True)
+        if not args.apply or not changes:
+            return
+        touched = []
+        offline = False
+        try:
+            ftp.storbinary("STOR " + REMOTE_ROOT + "/app_offline.htm", io.BytesIO(b"Maintenance in progress"))
+            offline = True
+            time.sleep(5)
+            for index, change in enumerate(changes, 1):
+                relative = change["path"]
+                touched.append(change)  # Includes partial uploads if the connection fails.
+                store_verified(ftp, relative, args.publish_dir / relative)
+                print(f"Verified upload {index}/{len(changes)}", flush=True)
+            ftp.delete(REMOTE_ROOT + "/app_offline.htm")
+            offline = False
+            if not ready(args.health_url, args.contract_url, args.require_path):
+                raise RuntimeError("Readiness failed after deployment")
+            print("Deployment completed; readiness is healthy.", flush=True)
+        except BaseException:
+            # A new connection also handles a dropped upload/control connection.
+            try:
+                ftp.close()
+                ftp = connect()
+                ftp.storbinary("STOR " + REMOTE_ROOT + "/app_offline.htm", io.BytesIO(b"Maintenance in progress"))
+                offline = True
+                time.sleep(5)
+                for change in reversed(touched):
+                    if change["existed"]:
+                        store_verified(ftp, change["path"], args.backup_dir / change["path"])
+                    else:
+                        parent = Path(change["path"]).parent.as_posix()
+                        remote_parent = REMOTE_ROOT if parent == "." else REMOTE_ROOT + "/" + parent
+                        entries = dict(ftp.mlsd(remote_parent))
+                        if Path(change["path"]).name in entries:
+                            ftp.delete(REMOTE_ROOT + "/" + change["path"])
+                ftp.delete(REMOTE_ROOT + "/app_offline.htm")
+                offline = False
+                print("Previous binaries restored; readiness: " + str(ready(args.health_url)), flush=True)
+            finally:
+                if offline:
+                    print("Rollback interrupted; site left offline. Restore from the saved backup.", flush=True)
+            raise
+    finally:
+        ftp.close()
 
-    if not success:
-        print("==> Health verification timed out or failed.")
-        sys.exit(1)
-    else:
-        print("\n🎉 Backend deployed successfully to MonsterASP.NET!")
 
 if __name__ == "__main__":
     main()

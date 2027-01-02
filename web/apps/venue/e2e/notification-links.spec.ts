@@ -37,3 +37,24 @@ test("an info request opens the setup and a payout notice opens the payouts", as
   await page.getByRole("button", { name: /حوّلنالك فلوسك/ }).click();
   await expect(page).toHaveURL(/\/venue\/payouts/, { timeout: 20_000 }); // the dev server compiles the page on first visit
 });
+
+test("a notification load failure has a retry state and is not shown as an empty inbox", async ({ page, api }) => {
+  let attempts = 0;
+  let recovered = false;
+  api.on("GET", /^\/api\/v1\/me\/notifications$/, async (route) => {
+    attempts += 1;
+    if (!recovered) {
+      await route.fulfill({ status: 503, contentType: "application/problem+json", body: JSON.stringify({ title: "temporarily unavailable", status: 503 }) });
+      return undefined;
+    }
+    return { items: [], page: 1, pageSize: 50, totalCount: 0, unreadCount: 0 };
+  });
+
+  await page.goto("/venue/notifications");
+  await expect(page.getByText("تعذّر تحميل الإشعارات")).toBeVisible();
+  await expect(page.getByText("مفيش إشعارات", { exact: true })).toHaveCount(0);
+  recovered = true;
+  await page.getByRole("button", { name: "إعادة المحاولة" }).click();
+  await expect(page.getByText("مفيش إشعارات", { exact: true })).toBeVisible();
+  expect(attempts).toBeGreaterThan(1);
+});

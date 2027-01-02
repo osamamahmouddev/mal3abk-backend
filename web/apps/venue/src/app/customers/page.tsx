@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@malabak/api-client";
-import { Badge, Page, Toast, Tone, card, chip, muted, secondaryBtn, toArabicDigits, useRevealOnSelect } from "@/components/ui";
+import { Badge, Page, PageTitle, Toast, Tone, card, chip, muted, secondaryBtn, toArabicDigits, useRevealOnSelect } from "@/components/ui";
 import { useVenue } from "@/components/Providers";
 import { api, unwrap } from "@/lib/api";
 import { BOOKING_STATUS, cairoDateTime, cairoDay, money } from "@/lib/booking-format";
@@ -90,7 +90,7 @@ export default function CustomersPage() {
     <Page>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex-[1_1_260px] flex flex-col gap-0.5">
-          <h1 className="text-[26px] font-bold">العملاء</h1>
+          <PageTitle count={total}>العملاء</PageTitle>
           <span className={`text-[13px] ${muted}`}>بس اللي حجزوا في ملعبك — بياناتهم مش بتظهر لأي ملعب تاني.</span>
         </div>
         <button type="button" onClick={exportList} disabled={list.length === 0} className={`${secondaryBtn} rounded-xl disabled:opacity-50`}>

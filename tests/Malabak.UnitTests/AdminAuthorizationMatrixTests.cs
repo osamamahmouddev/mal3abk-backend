@@ -24,7 +24,7 @@ namespace Malabak.UnitTests;
 /// </summary>
 public sealed class AdminAuthorizationMatrixTests : IClassFixture<AdminAuthorizationMatrixTests.ApiFactory>
 {
-    private static readonly string[] _staffRoles = [UserRole.Admin, UserRole.SuperAdmin, UserRole.SupportAgent, UserRole.Finance];
+    private static readonly string[] _staffRoles = [UserRole.Admin, UserRole.SuperAdmin, UserRole.SupportAgent, UserRole.Finance, UserRole.VenueSales, UserRole.Marketing];
 
     /// <summary>The only admin-area endpoints reachable without a token: the staff sign-in steps.</summary>
     private static readonly string[] _anonymousAdminEndpoints =
@@ -41,6 +41,9 @@ public sealed class AdminAuthorizationMatrixTests : IClassFixture<AdminAuthoriza
         "POST /api/v{version:apiVersion}/admin/users/{userId:guid}/suspend",
         "PUT /api/v{version:apiVersion}/admin/users/{userId:guid}/malabak-member-verification",
         "POST /api/v{version:apiVersion}/admin/accounts/",
+        "PUT /api/v{version:apiVersion}/admin/accounts/{accountId:guid}",
+        "DELETE /api/v{version:apiVersion}/admin/accounts/{accountId:guid}/email",
+        "DELETE /api/v{version:apiVersion}/admin/accounts/{accountId:guid}",
         "PUT /api/v{version:apiVersion}/admin/accounts/{accountId:guid}/roles",
         "POST /api/v{version:apiVersion}/admin/accounts/{accountId:guid}/disable",
         "POST /api/v{version:apiVersion}/admin/venues/{venueId:guid}/suspend",
@@ -114,23 +117,24 @@ public sealed class AdminAuthorizationMatrixTests : IClassFixture<AdminAuthoriza
     }
 
     [Theory]
-    [InlineData("GET /api/v{version:apiVersion}/admin/users/", "Admin,SuperAdmin,SupportAgent")]
+    [InlineData("GET /api/v{version:apiVersion}/admin/users/", "Admin,Marketing,SuperAdmin,SupportAgent,VenueSales")]
     [InlineData("POST /api/v{version:apiVersion}/admin/users/{userId:guid}/suspend", "Admin,SuperAdmin")]
     [InlineData("PUT /api/v{version:apiVersion}/admin/users/{userId:guid}/malabak-member-verification", "SuperAdmin")]
     [InlineData("GET /api/v{version:apiVersion}/admin/accounts/", "Admin,SuperAdmin")]
     [InlineData("GET /api/v{version:apiVersion}/admin/settings", "Admin,SuperAdmin")]
     [InlineData("GET /api/v{version:apiVersion}/admin/support/tickets/", "Admin,SuperAdmin,SupportAgent")]
-    [InlineData("GET /api/v{version:apiVersion}/admin/bookings/", "Admin,SuperAdmin,SupportAgent,Finance")]
+    [InlineData("GET /api/v{version:apiVersion}/admin/bookings/", "Admin,Finance,SuperAdmin,SupportAgent,VenueSales")]
     [InlineData("POST /api/v{version:apiVersion}/admin/bookings/{bookingId:guid}/force-cancel", "Admin,SuperAdmin")]
     [InlineData("POST /api/v{version:apiVersion}/admin/disputes/{disputeId:guid}/resolve", "Admin,SuperAdmin")]
-    [InlineData("GET /api/v{version:apiVersion}/admin/bookings/deposit-reviews", "Admin,SuperAdmin,Finance")]
-    [InlineData("POST /api/v{version:apiVersion}/admin/bookings/{bookingId:guid}/review-deposit", "Admin,SuperAdmin,Finance")]
+    [InlineData("GET /api/v{version:apiVersion}/admin/bookings/deposit-reviews", "Admin,Finance,SuperAdmin,VenueSales")]
+    [InlineData("POST /api/v{version:apiVersion}/admin/bookings/{bookingId:guid}/review-deposit", "Admin,Finance,SuperAdmin,VenueSales")]
     [InlineData("POST /api/v{version:apiVersion}/admin/bookings/refunds/{refundId:guid}/process", "Admin,SuperAdmin,Finance")]
     [InlineData("GET /api/v{version:apiVersion}/admin/payouts/", "Admin,SuperAdmin,Finance")]
     [InlineData("POST /api/v{version:apiVersion}/admin/payouts/venues/{venueId:guid}", "Admin,SuperAdmin,Finance")]
     [InlineData("GET /api/v{version:apiVersion}/admin/audit-logs", "Admin,SuperAdmin")]
     [InlineData("POST /api/v{version:apiVersion}/admin/impersonate", "Admin,SuperAdmin,SupportAgent")]
-    [InlineData("GET /api/v{version:apiVersion}/admin/navigation", "Admin,SuperAdmin,SupportAgent,Finance")]
+    [InlineData("GET /api/v{version:apiVersion}/admin/navigation", "Admin,Finance,Marketing,SuperAdmin,SupportAgent,VenueSales")]
+    [InlineData("GET /api/v{version:apiVersion}/admin/analytics/landing", "Admin,Marketing,SuperAdmin")]
     public void EachStaffRole_GetsOnlyWhatItsJobNeeds(string key, string expected)
     {
         var endpoint = _endpoints.SingleOrDefault(e => e.Key == key);

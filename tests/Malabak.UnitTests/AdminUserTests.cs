@@ -206,7 +206,68 @@ public sealed class AdminUserTests
         // Money the platform holds (deposits, refunds, venue payouts) is for admins and finance, not support.
         var finance = new UserPermissions(Guid.NewGuid(), [UserRole.Finance], RolePermissions.For([UserRole.Finance]));
         AdminNavigation.For(finance).Select(n => n.Key).Should().BeEquivalentTo("dashboard", "bookings", "deposits", "payouts", "invoices");
+
+        var sales = new UserPermissions(Guid.NewGuid(), [UserRole.VenueSales], RolePermissions.For([UserRole.VenueSales]));
+        AdminNavigation.For(sales).Select(n => n.Key).Should().Contain(["venues", "approvals", "crm", "venue-recommendations", "deposits"])
+            .And.NotContain(["accounts", "settings", "payouts"]);
+
+        var marketing = new UserPermissions(Guid.NewGuid(), [UserRole.Marketing], RolePermissions.For([UserRole.Marketing]));
+        AdminNavigation.For(marketing).Select(n => n.Key).Should().Contain(["users", "notification-campaigns", "meta", "analytics"])
+            .And.NotContain(["venues", "accounts", "payouts"]);
         AdminNavigation.For(null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AdminCanChangeConfirmedStaffPhoneWithSetupVerificationAsync()
+    {
+        await using var db = NewDb();
+        var admin = Staff(db, "Root", "root@example.com", UserRole.Admin);
+        var member = User.CreateStaff(Guid.NewGuid(), "member@example.com", "+201012345678", "hash", "Member", UserRole.SupportAgent, _now);
+        member.ConfirmPhoneNumber(_now);
+        db.Users.Add(member);
+        await db.SaveChangesAsync();
+        var sessions = TestSessions.Create(db, _clock);
+        await sessions.StartAsync(member, isAdminSession: true);
+        var service = Accounts(db);
+
+        var result = await service.UpdateProfileAsync(member.Id,
+            new UpdateAdminAccountInput("Member", "+201112345678", "phone replaced by request"), admin.Id);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.PhoneNumber.Should().Be("+201112345678");
+        result.Value.PhoneNumberConfirmed.Should().BeFalse();
+        result.Value.Email.Should().Be("member@example.com");
+        _sms.Messages.Should().ContainSingle(m => m.PhoneNumber == "+201112345678" && m.Alert.Kind == SecurityAlertKind.AdminAccountSetup);
+        (await db.UserActionTokens.SingleAsync(t => t.UserId == member.Id)).Purpose.Should().Be(UserActionTokenPurpose.AdminPhoneSetup);
+        (await db.UserSessions.Where(s => s.UserId == member.Id && !s.IsRevoked).CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AdminCanRemoveEmailOrDeleteFormerStaffAccountAsync()
+    {
+        await using var db = NewDb();
+        var root = Staff(db, "Root", "root@example.com", UserRole.Admin);
+        var member = Staff(db, "Former teammate", "former@example.com", UserRole.VenueSales);
+        await db.SaveChangesAsync();
+        var sessions = TestSessions.Create(db, _clock);
+        await sessions.StartAsync(member, isAdminSession: true);
+        var service = Accounts(db);
+
+        var withoutEmail = await service.RemoveEmailAsync(member.Id, "email no longer used", root.Id);
+
+        withoutEmail.IsSuccess.Should().BeTrue();
+        withoutEmail.Value.Email.Should().BeNull();
+        _audit.Entries.Should().Contain(e => e.Action == "admin.account.email_removed");
+
+        await service.DeleteAsync(member.Id, "member left company", root.Id);
+
+        var deleted = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == member.Id);
+        deleted.IsDeleted.Should().BeTrue();
+        deleted.AnonymizedAtUtc.Should().Be(_now);
+        deleted.Email.Should().BeNull();
+        deleted.PhoneNumber.Should().Be(member.Id.ToString("N"));
+        _audit.Entries.Should().Contain(e => e.Action == "admin.account.deleted");
+        (await service.DeleteAsync(root.Id, "last admin removal", Guid.NewGuid())).Error.Should().Be(AdminAccountErrors.LastAdmin);
     }
 
     [Fact]
