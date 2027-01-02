@@ -94,7 +94,7 @@ public sealed class DiscoverTeamsEndpointIntegrationTests : IClassFixture<WebApp
             "Bearer",
             tokenService.GenerateTokens(player, sessionId).AccessToken);
 
-        using var response = await client.GetAsync("/api/v1/teams");
+        using var response = await client.GetAsync($"/api/v1/teams?search={Uri.EscapeDataString(team.Name)}");
         var body = await response.Content.ReadAsStringAsync();
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, body);
