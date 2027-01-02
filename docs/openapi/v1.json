@@ -58263,6 +58263,7 @@
           "id",
           "isCallerMember",
           "isFollowedByCallerTeams",
+          "isFollowingCallerTeams",
           "isOpenForChallenges",
           "isPublic",
           "isRecruiting",
@@ -58381,6 +58382,9 @@
           "followerTeamCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "isFollowingCallerTeams": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

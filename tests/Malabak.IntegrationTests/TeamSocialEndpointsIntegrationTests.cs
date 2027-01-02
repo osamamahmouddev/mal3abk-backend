@@ -107,6 +107,13 @@ public sealed class TeamSocialEndpointsIntegrationTests : IClassFixture<WebAppli
         (await emptyListResponse.Content.ReadAsStringAsync()).Should().Contain("\"totalCount\":0");
         var emptyFollowersResponse = await client.GetAsync($"/api/v1/teams/{target.Id}/followers");
         (await emptyFollowersResponse.Content.ReadAsStringAsync()).Should().Contain("\"totalCount\":0");
+
+        var refollowResponse = await client.PostAsync($"/api/v1/teams/{target.Id}/follow", null);
+        refollowResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var refollowedListResponse = await client.GetAsync("/api/v1/me/teams/following");
+        var refollowedListBody = await refollowedListResponse.Content.ReadAsStringAsync();
+        refollowedListResponse.StatusCode.Should().Be(HttpStatusCode.OK, refollowedListBody);
+        refollowedListBody.Should().Contain(target.Name).And.Contain("\"totalCount\":1");
     }
 
     [Fact]

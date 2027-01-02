@@ -11205,6 +11205,7 @@ export interface components {
             isFollowedByCallerTeams: boolean;
             /** Format: int32 */
             followerTeamCount: number;
+            isFollowingCallerTeams: boolean;
         };
         TeamReliabilityDto: {
             /** Format: uuid */
