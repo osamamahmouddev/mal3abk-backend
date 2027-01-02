@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { MetaPixel } from "@/components/MetaPixel";
 import { LandingAnalytics } from "@/components/LandingAnalytics";
 
 const arabic = localFont({
@@ -19,9 +18,22 @@ const description =
   "التطبيق نزل. شوف المواعيد الفاضية في الملاعب اللي جنبك، ادفع العربون بفودافون كاش أو إنستاباي، وخلّي فريقك كله في مكان واحد.";
 
 export const metadata: Metadata = {
-  title: "ملعبك — التطبيق نزل، احجز ملعبك في دقيقة",
+  metadataBase: new URL("https://mal3apk.com"),
+  title: { default: "ملعبك | احجز ملعب كرة قدم قريب منك بسهولة", template: "%s" },
   description,
   applicationName: "ملعبك",
+  alternates: { canonical: "/", languages: { ar: "/", en: "/en" } },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  keywords: [
+    "حجز ملاعب كرة قدم",
+    "حجز ملعب خماسي",
+    "ملاعب قريبة مني",
+    "ملاعب كرة قدم في مصر",
+    "ملعبك",
+    "football pitch booking Egypt",
+    "book a football pitch",
+    "Mal3abk",
+  ],
   openGraph: {
     title: "ملعبك — التطبيق نزل، احجز ملعبك في دقيقة",
     description,
@@ -37,7 +49,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F1B3D",
+  themeColor: "#07151B",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -45,7 +57,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl" className={arabic.variable}>
       <body>
         {children}
-        <MetaPixel />
         <LandingAnalytics />
       </body>
     </html>
